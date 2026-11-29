@@ -471,10 +471,10 @@
         let Flat = -vLat * Math.min(14000, 0.5 * share / dt) * K.lat * (DB ? DB.lat : DR && this.dOn ? 1 - 0.985 * (this.dRamp || 0) * (this.dSpd ?? 1) : 1);   // drift A: de lado las gomas apenas tiran del coche hacia el morro (la trayectoria la lleva el derrape)   // drift B: de lado las gomas apenas sujetan (la trayectoria la lleva el derrape)
         const dA = DR && !DB && this.dOn ? (this.dRamp || 0) * (this.dSpd ?? 1) : 0;   // drift A en marcha: el motor empuja en el sentido de la marcha (abajo), no hacia el morro
         let Flong = (K.thrust ? 0 : DR ? (w.steer || (DB && DB.on) ? 0 : drive * 1.55 * dmul / nRear * (1 - dA)) : drive * dmul / this.ndrive) - vLong * (DB && DB.on ? 2 : 25 - 23 * dA) + Flong0;
-        if (braking) Flong -= Math.sign(vLong) * Math.min(braking * 9 * (F1 ? 4.6 : GP ? GPB : this.derbyMode ? 2.1 : 1) * share, Math.abs(vLong) * share / dt * 0.5);
+        if (braking) Flong -= Math.sign(vLong) * Math.min(braking * 9 * (F1 ? 4.6 : GP ? GPB : this.derbyMode ? 2.1 : def.agile ? 2.8 : 1) * share, Math.abs(vLong) * share / dt * 0.5);
         if (inp.handbrake && !w.steer && !DR) Flong -= Math.sign(vLong) * Math.min(6 * share, Math.abs(vLong) * share / dt * 0.5);
         if (!throttle && !brake && Math.abs(vLong) < 1.5) Flong -= vLong * Math.min(0.3 * share / dt, 6000);
-        const lk = GP && braking ? (F1 ? 2.7 : 1.7) : this.derbyMode && braking ? 1.8 : 1, lim = mu * Fs * 1.15, tot = Math.hypot(Flat, Flong / lk);   // GP: frenos de carreras (la frenada agarra mucho más sin bloquear)
+        const lk = GP && braking ? (F1 ? 2.7 : 1.7) : (this.derbyMode || def.agile) && braking ? 1.8 : 1, lim = mu * Fs * 1.15, tot = Math.hypot(Flat, Flong / lk);   // GP: frenos de carreras (la frenada agarra mucho más sin bloquear)
         // derrape visible (marcas, humo, chirrido): de lado solo si la rueda resbala de verdad (>~1 m/s), no por el tope de agarre
         // en una curva normal (a los coches pequeños les pasaba siempre); de frente (frenazo o acelerón), según el exceso de fuerza
         { const raw = tot > lim ? 1 - lim / tot : 0; w.slip = !raw ? 0 : Math.abs(Flong) > Math.abs(Flat) ? raw * (this.gpMode || this.kartMode ? 0.3 : 0.7) :   /* GP, F1 y karting: patinar un poco al acelerar no es un derrape (ni marcas ni chirrido) */ Math.min(raw, Math.max(0, (Math.abs(vLat) - (this.kartMode ? 2.2 : 0.9)) / (this.kartMode ? 3.5 : 2.5))); }   /* kart: girar no deja marcas, solo deslizar de verdad */
@@ -600,7 +600,11 @@
       if (def.agile && !K.fly) { const wf = V.dot(this.w, fwd), rollE = V.dot(V.cross(up, [0, 1, 0]), fwd), kR = grounded ? 40 : 18;
         T = V.madd(T, fwd, (rollE * kR - wf * (grounded ? 9 : 5)) * this.I[2]);
         if (!grounded) { const hv = Math.hypot(this.v[0], this.v[2]), dir = hv > 3 ? V.norm(this.v) : [fwd[0], 0, fwd[2]], pitchE = V.dot(V.cross(fwd, V.norm([dir[0], dir[1] * 0.6, dir[2]])), right), wr = V.dot(this.w, right);
-          T = V.madd(T, right, (pitchE * 10 - wr * 3) * this.I[0]); this._airH = Math.max(this._airH || 0, hv); this._airT = (this._airT || 0) + dt; }
+          T = V.madd(T, right, (pitchE * 10 - wr * 3) * this.I[0]); this._airT = (this._airT || 0) + dt;
+          if (brake > 0.05) { const k = Math.max(0, 1 - 1.6 * brake * dt); this.v[0] *= k; this.v[2] *= k; F[1] -= this.m * 9.81 * 0.9 * brake; this._airH = Math.hypot(this.v[0], this.v[2]); }   // frenar en el aire: corta el salto y baja antes
+          else this._airH = Math.max(this._airH || 0, hv); }
+        if (grounded && inp.wheelie > 0.3 && vf > 2) { const hf = V.norm([fwd[0], 0, fwd[2]]), want = V.norm(V.madd(hf, [0, 1, 0], 0.5 * inp.wheelie)), pe = V.dot(V.cross(fwd, want), right), wr = V.dot(this.w, right);   // caballito (stick hacia abajo)
+          T = V.madd(T, right, (pe * 26 - wr * 5) * this.I[0]); }
         else if (this._airT) { const hv = Math.hypot(this.v[0], this.v[2]), want = (this._airH || 0) * 0.95; if (this._airT > 0.25 && hv < want && hv > 0.5) { const k = want / hv; this.v[0] *= k; this.v[2] *= k; } this._airT = 0; this._airH = 0; } }
       // integración
       if (!F.every(Number.isFinite)) this._nanAt = 'fuerzas'; else if (!T.every(Number.isFinite)) this._nanAt = 'par';   // diagnóstico: dónde nace un valor imposible
