@@ -242,4 +242,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Moto de nieve, quad y Montés 4x4, logos en los coches nuevos, montañas de hielo enteras, estrellas en la Luna, opciones de neones y daños, Esc en el menú (1.2.1)
 - [x] Quad más pequeño con física del jeep, arreglos del torneo y del emulador del juego original (1.2.2)
 - [x] Kanjo Loop estilo manga (cel shading, letras, líneas de velocidad, kanjis y voces) y pilotos bien sentados en vespa, moto de nieve y quad (1.2.3)
+- [x] Modo Motocross con 8 pistas de Motocross Madness 2, moto de cross y casco (1.2.4)
 - [ ] Ideas: modo fútbol (tipo Rocket League)

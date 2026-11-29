@@ -7,6 +7,12 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.4**
+- Nuevo modo Motocross: 8 pistas de Motocross Madness 2 (10 Lapper, Denver Arena-X, A Run Through The Woods, Arctic Ride, Arizona Acres, Carpal Tunnel SX, Severed 2 y SuiXycle) con su terreno, su suelo, sus objetos (sin marcas) y árboles.
+- Moto de cross (todos los pilotos del modo) y casco de motocross como cabeza.
+- Portadas nuevas de Motocross, Kanjo Loop y Destruction Derby.
+- El modo drift se llama ahora Drift.
+
 **Novedades de la 1.2.3**
 - Kanjo Loop con estilo dibujo (cel shading), activado de serie y con opción para quitarlo.
 - Letras japonesas de manga: rastro al derrapar, golpes y tubo de escape al acelerar o cambiar de marcha.
