@@ -72,8 +72,11 @@
   // ---------- del circuito del editor a los datos del juego ----------
   // devuelve { h, t, S (curva), gates } con el terreno allanado bajo la carretera y la carretera pintada
   function prepare(T, B) {
-    const h = T.h.slice(), hf = Float32Array.from(T.h), t = T.t.slice(), S = spline(T.road), w = (T.w || 14) / CM, half = w / 2; let best = null;
-    if (S.length) {
+    const h = T.h.slice(), hf = T.hf ? Float32Array.from(T.hf) : Float32Array.from(T.h), t = T.t.slice(), S = spline(T.road), w = (T.w || 14) / CM, half = w / 2; let best = null;
+    if (S.length && T.mx) {   /* motocross: el terreno no se toca (saltos, peraltes y baches son la pista); solo la distancia a la línea central */
+      const R = half + 2.2; best = new Float32Array(65536).fill(1e9);
+      for (const p of S) for (let z = Math.floor(p.z - R); z <= Math.ceil(p.z + R); z++) for (let x = Math.floor(p.x - R); x <= Math.ceil(p.x + R); x++) { if (x < 0 || z < 0 || x > 255 || z > 255) continue; const d = Math.hypot(x - p.x, z - p.z), k = z * 256 + x; if (d < best[k]) best[k] = d; }
+    } else if (S.length) {
       // altura de la carretera: el terreno bajo ella suavizado a lo largo (sin baches)
       let y = S.map(p => hAt(T.h, p.x, p.z)); const n = y.length;
       for (let pass = 0; pass < 3; pass++) { const win = 24, out = new Array(n); for (let i = 0; i < n; i++) { let a = 0; for (let k = -win; k <= win; k++) a += y[(i + k + n) % n]; out[i] = a / (2 * win + 1); } y = out; }
@@ -154,7 +157,31 @@
     return { name, files2, P, B };
   }
   // cinta de la carretera (curva suave encima del terreno) y línea de salida a cuadros
+  // motocross: el suelo de la pista (su textura vista desde arriba) cubriendo todo el terreno, siguiendo sus alturas
+  function mxGround(lvl, T, img) {
+    const mb = lvl.mesh; mb.textures.set('MXGROUND', img); const g = mb.group('tex:MXGROUND'), CS = CELL * BRR.S, N1 = 255;
+    const P = new Float32Array(256 * 256 * 3); for (let z = 0; z < 256; z++) for (let x = 0; x < 256; x++) { const k = (z * 256 + x) * 3, wx = x * CS, wz = -z * CS; P[k] = wx; P[k + 1] = lvl.terrain(wx, wz) + 0.03; P[k + 2] = wz; }
+    const V = (x, z) => { const k = (z * 256 + x) * 3; return [P[k], P[k + 1], P[k + 2]]; };
+    for (let z = 0; z < N1; z++) for (let x = 0; x < N1; x++) { const A = V(x, z), Bq = V(x + 1, z), C = V(x + 1, z + 1), D = V(x, z + 1), UV = [[(x + 0.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 1.5) / 256], [(x + 0.5) / 256, (z + 1.5) / 256]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...[A, Bq, C, D][k]); g.uv.push(...UV[k]); g.lay.push(3); } }
+    // alrededores: el resto del terreno de la pista (solo se ve; por debajo de la zona de carrera, que lo tapa)
+    const O = T.outer; if (O && img.outer) {
+      mb.textures.set('MXOUTER', img.outer); const go = mb.group('tex:MXOUTER'), n = O.n, q = new Int16Array(BRR.jsInflate ? new Uint8Array(BRR.jsInflate(unb64(O.hz))).buffer : new ArrayBuffer(n * n * 2)), Y = new Float32Array(n * n);
+      for (let i = 0; i < n * n; i++) Y[i] = q[i] / 16 * 16 * BRR.S;
+      const VO = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L, inside = cx > 0.5 && cz > 0.5 && cx < 254.5 && cz < 254.5; return [cx * CS, Y[j * n + i] - (inside ? 0.6 : 0), -cz * CS]; };
+      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const A = VO(i, j), Bq = VO(i + 1, j), C = VO(i + 1, j + 1), D = VO(i, j + 1), u0 = i / (n - 1), u1 = (i + 1) / (n - 1), v0 = j / (n - 1), v1 = (j + 1) / (n - 1), UV = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        for (const k of [0, 1, 2, 0, 2, 3]) { go.pos.push(...[A, Bq, C, D][k]); go.uv.push(...UV[k]); go.lay.push(0); } } }
+  }
+  const mxImg = async url => { try {   /* la imagen va en un .js (data: URL) para que funcione también abriendo el juego desde el disco (file://) */
+    const id = url.replace(/^mx\//, '').replace(/\.jpg$/, ''); BRR.MX_IMG = BRR.MX_IMG || {};
+    if (!BRR.MX_IMG[id]) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'mx/' + id + '.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    const rd = async key => { if (!BRR.MX_IMG[key]) return null; const im = new Image(); im.src = BRR.MX_IMG[key]; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      return { w: c.width, h: c.height, data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), smooth: true }; };
+    const out = await rd(id); if (out) out.outer = await rd(id + '_o'); return out;
+    const bm = null, c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0);
+    return { w: c.width, h: c.height, data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), smooth: true }; } catch (e) { console.warn('suelo motocross', e); return null; } };
   function ribbon(lvl, P, B, T) {
+    if (T.mx) { if (T._img) mxGround(lvl, T, T._img); return; }
     const tile = B.thumbs[T.roadTile ?? B.roadTile], tg = tile.getContext('2d').getImageData(0, 0, 32, 32).data, W = 64, H = 64, tex = new Uint8Array(W * H * 4);
     const city = /^(CITY|RIG)/.test(T.base);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, q = ((y % 32) * 32 + (x % 32)) * 4; let r = tg[q], g = tg[q + 1], b = tg[q + 2]; const ed = Math.min(x, W - 1 - x);
@@ -180,6 +207,7 @@
   }
   BRR.loadCustomLevel = async function (files, T, progress) {
     const { name, files2, P, B } = await build(files, T); const lvl = await BRR.loadLevel(files2, name, progress);
+    if (T.mx && T.ground && !T._img) T._img = await mxImg(T.ground);
     if (T.kanjo && BRR.kanjo) BRR.kanjo.install(lvl, P, T, CM);   // el loop va sobre un tablero elevado: el "suelo" de la carretera es el tablero
     ribbon(lvl, P, B, T);
     // la carretera tiene su propio suelo (asfalto, tierra, arena o nieve), no el de la baldosa que queda debajo: polvo, agarre y sonidos
@@ -451,10 +479,11 @@
   const z = async (u8, mode) => { try { if (mode === 'c') new CompressionStream('deflate-raw'); else new DecompressionStream('deflate-raw'); } catch (e) { return mode === 'c' ? BRR.jsStore(u8) : new Uint8Array(BRR.jsInflate(u8)); }   // navegadores viejos: en JS
     const S = mode === 'c' ? new CompressionStream('deflate-raw') : new DecompressionStream('deflate-raw'); const w = S.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(S.readable).arrayBuffer()); };
   ED.pack = async t => JSON.stringify({ v: 1, brr: 'track', id: t.gid || t.id, name: t.name, author: t.author || '', pid: t.pid || '', base: t.base, w: t.w, road: t.road.map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]), objs: (t.objs || []).map(o => ({ n: o.n, ...(o.s ? { s: o.s } : {}), x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: o.r | 0 })), laps: t.laps, nitros: t.nitros, roadTile: t.roadTile, surf: t.surf, ...(t.kerbs ? { kerbs: 1 } : {}), ...(t.bridge ? { bridge: 1 } : {}), ...(t.kind && t.kind !== 'normal' ? { kind: t.kind } : {}), ...(t.hora ? { hora: t.hora } : {}), ...(t.clima ? { clima: t.clima } : {}), ...(t.placeName ? { lon: t.lon, lat: t.lat, placeName: t.placeName } : {}), ...(t.desc ? { desc: t.desc } : {}), ...(t.cover ? { cover: t.cover } : {}), rev: t.rev || 0, hz: b64(await z(t.h, 'c')), tz: b64(await z(t.t, 'c')) });
-  ED.unpack = async (s, extra = {}) => { const j = typeof s === 'string' ? JSON.parse(s) : s; if (!j || j.brr !== 'track' || (!(j.kanjo && (BRR.BUILTIN_TRACKS || []).includes(j)) && (!j.hz || !j.tz)) || !Array.isArray(j.road)) throw new Error('No es un circuito de Big Red Report');
+  ED.unpack = async (s, extra = {}) => { const j = typeof s === 'string' ? JSON.parse(s) : s; if (!j || j.brr !== 'track' || (!((j.kanjo || j.mx) && (BRR.BUILTIN_TRACKS || []).includes(j)) && (!j.hz || !j.tz)) || !Array.isArray(j.road)) throw new Error('No es un circuito de Big Red Report');
     const t = { v: 1, id: String(j.id || '').replace(/[^a-z0-9\-_]/gi, '').slice(0, 40), name: String(j.name || 'Circuito').slice(0, 40), author: String(j.author || '').slice(0, 24), pid: String(j.pid || '').slice(0, 12), base: THEMES.includes(j.base) ? j.base : 'CITY1',
-      h: j.hz ? await z(unb64(j.hz), 'd') : new Uint8Array(65536).fill(48), t: j.tz ? await z(unb64(j.tz), 'd') : new Uint8Array(65536).fill(255), road: j.road.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).slice(0, j.kanjo ? 600 : 200).map(p => [Math.max(2, Math.min(253, +p[0])), Math.max(2, Math.min(253, +p[1]))]), w: Math.max(8, Math.min(30, +j.w || 14)),
-      objs: (j.objs || []).slice(0, 4000).map(o => ({ n: String(o.n || '').replace(/[^A-Z0-9_]/gi, '').slice(0, 12).toUpperCase(), ...(/^[A-Z]{3,8}\d$/.test(o.s || '') ? { s: o.s } : {}), x: +o.x || 0, z: +o.z || 0, r: +o.r || 0 })), surf: ['asfalto', 'tierra', 'arena', 'nieve'].includes(j.surf) ? j.surf : undefined, cover: typeof j.cover === 'string' && j.cover.length < 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(j.cover) ? j.cover : undefined, laps: Math.max(1, Math.min(20, j.laps | 0 || 3)), nitros: Math.max(0, Math.min(12, j.nitros | 0)), roadTile: j.roadTile | 0, rev: j.rev | 0, kerbs: !!j.kerbs, bridge: !!j.bridge, ...(j.bridgeFirst ? { bridgeFirst: true } : {}), ...(j.bridgeShort ? { bridgeShort: true } : {}), kind: ['gp', 'drift', 'kart', 'kanjo'].includes(j.kind) ? j.kind : 'normal', ...(['manana', 'dia', 'tarde', 'noche'].includes(j.hora) ? { hora: j.hora } : {}), ...(['despejado', 'nublado', 'niebla', 'lluvia', 'nieve'].includes(j.clima) ? { clima: j.clima } : {}), ...(j.kanjo && !j.hz ? { kanjo: 1, cellK: Math.max(1, Math.min(4, +j.cellK || 1)), hs: j.hs, ...(Array.isArray(j.tun) ? { tun: j.tun.filter(t => Array.isArray(t) && isFinite(t[0]) && isFinite(t[1])).slice(0, 20).map(t => [+t[0], +t[1]]) } : {}), gen: 1 } : {}), ...(typeof j.placeName === 'string' && isFinite(j.lon) && isFinite(j.lat) ? { lon: +j.lon, lat: +j.lat, placeName: j.placeName.slice(0, 30) } : {}), ...(typeof j.desc === 'string' ? { desc: j.desc.slice(0, 80) } : {}), ...extra };
+      h: j.hz ? await z(unb64(j.hz), 'd') : new Uint8Array(65536).fill(48), t: j.tz ? await z(unb64(j.tz), 'd') : new Uint8Array(65536).fill(255), road: j.road.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).slice(0, j.kanjo || j.mx ? 600 : 200).map(p => [Math.max(2, Math.min(253, +p[0])), Math.max(2, Math.min(253, +p[1]))]), w: Math.max(8, Math.min(30, +j.w || 14)),
+      objs: (j.objs || []).slice(0, 4000).map(o => ({ n: String(o.n || '').replace(/[^A-Z0-9_]/gi, '').slice(0, 12).toUpperCase(), ...(/^[A-Z]{3,8}\d$/.test(o.s || '') ? { s: o.s } : {}), x: +o.x || 0, z: +o.z || 0, r: +o.r || 0 })), surf: ['asfalto', 'tierra', 'arena', 'nieve'].includes(j.surf) ? j.surf : undefined, cover: typeof j.cover === 'string' && j.cover.length < 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(j.cover) ? j.cover : undefined, laps: Math.max(1, Math.min(20, j.laps | 0 || 3)), nitros: Math.max(0, Math.min(12, j.nitros | 0)), roadTile: j.roadTile | 0, rev: j.rev | 0, kerbs: !!j.kerbs, bridge: !!j.bridge, ...(j.bridgeFirst ? { bridgeFirst: true } : {}), ...(j.bridgeShort ? { bridgeShort: true } : {}), kind: ['gp', 'drift', 'kart', 'kanjo', 'mx'].includes(j.kind) ? j.kind : 'normal', ...(['manana', 'dia', 'tarde', 'noche'].includes(j.hora) ? { hora: j.hora } : {}), ...(['despejado', 'nublado', 'niebla', 'lluvia', 'nieve'].includes(j.clima) ? { clima: j.clima } : {}), ...(j.kanjo && !j.hz ? { kanjo: 1, cellK: Math.max(1, Math.min(4, +j.cellK || 1)), hs: j.hs, ...(Array.isArray(j.tun) ? { tun: j.tun.filter(t => Array.isArray(t) && isFinite(t[0]) && isFinite(t[1])).slice(0, 20).map(t => [+t[0], +t[1]]) } : {}), gen: 1 } : {}), ...(j.mx && j.hfz && (BRR.BUILTIN_TRACKS || []).includes(j) ? await (async () => { const q = new Uint16Array((await z(unb64(j.hfz), 'd')).buffer.slice(0)), hf = new Float32Array(65536); for (let i = 0; i < 65536; i++) hf[i] = q[i] / 64;   /* motocross: el terreno de la pista tal cual (alturas finas), con su suelo pintado */
+        return { mx: 1, cellK: Math.max(0.05, Math.min(4, +j.cellK || 1)), hf, h: Uint8Array.from(hf, v => Math.max(0, Math.min(255, Math.round(v)))), ground: typeof j.ground === 'string' && /^mx\/[\w\-]+\.jpg$/.test(j.ground) ? j.ground : null, gen: 1, ...(Array.isArray(j.mxObjs) ? { mxObjs: j.mxObjs } : {}), ...(j.outer && typeof j.outer.hz === 'string' ? { outer: j.outer } : {}) }; })() : {}), ...(typeof j.placeName === 'string' && isFinite(j.lon) && isFinite(j.lat) ? { lon: +j.lon, lat: +j.lat, placeName: j.placeName.slice(0, 30) } : {}), ...(typeof j.desc === 'string' ? { desc: j.desc.slice(0, 80) } : {}), ...extra };
     if (!t.id || t.h.length !== 65536 || t.t.length !== 65536) throw new Error('Circuito incompleto'); return t; };
   ED.levelOf = t => t.base + '~' + t.id;
   const BI = new Map();   // circuitos que vienen con el juego (Redrock)
