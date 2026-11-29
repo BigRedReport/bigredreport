@@ -7,6 +7,11 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.6**
+- Motocross: solo carreras Baja (se quitan los circuitos).
+- Moto de cross ágil: se mantiene derecha, se nivela en el aire, no pierde velocidad al caer, frena mucho más, frena en el aire y hace caballito (stick izquierdo abajo).
+- Ruedas de las motos sin llantas de coche y juntas en el menú; pórticos con los postes hasta el suelo; el terreno lejano ya no asoma en la baja.
+
 **Novedades de la 1.2.5**
 - Motocross: carreras Baja en 10 mapas (41 rutas), por libre de punto de control en punto de control, con flecha GPS; una tarjeta por mapa y selector de ruta.
 - Circuitos de motocross agrupados en su recuadro; decoración corregida (estaba desplazada) y nada en medio del trazado; 10 Lapper, Carpal Tunnel SX y Severed 2 en su sentido.
