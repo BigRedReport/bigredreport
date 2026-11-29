@@ -101,8 +101,10 @@
       s.start(0, Math.random() * b.duration);
       return { set: (v, at) => { const t = c.currentTime; g.gain.setTargetAtTime(v, t, 0.25); if (pn && at) this.movePanner(pn, at); }, stop: () => { try { s.stop(); } catch (e) { } } };
     }
-    async civic(bus = 'engine', pos = null) {
-      const [bl, bh] = await Promise.all([this.b64Buf('civ_lo', BRR.CIV_SND && BRR.CIV_SND.lo), this.b64Buf('civ_hi', BRR.CIV_SND && BRR.CIV_SND.hi)]); if (!bl || !bh) return null; const c = this.ctx;
+    dirt(bus = 'engine', pos = null) { return this.civic(bus, pos, 'db'); }   // moto de cross: los mismos dos bucles (ralentí y a fondo) con sus grabaciones
+    async civic(bus = 'engine', pos = null, kind = 'civ') {
+      const SD = kind === 'db' ? BRR.DB_SND : BRR.CIV_SND, DB = kind === 'db';
+      const [bl, bh] = await Promise.all([this.b64Buf(kind + '_lo', SD && SD.lo), this.b64Buf(kind + '_hi', SD && SD.hi)]); if (!bl || !bh) return null; const c = this.ctx;
       const mk = b => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; return s; }, sl = mk(bl), sh = mk(bh), gl = c.createGain(), gh = c.createGain(), lp = c.createBiquadFilter(), out = c.createGain();
       gl.gain.value = 0; gh.gain.value = 0; out.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 2500; lp.Q.value = 0.4;
       sl.connect(gl); sh.connect(gh); gl.connect(lp); gh.connect(lp); lp.connect(out);
@@ -110,7 +112,7 @@
       sl.start(0, Math.random() * bl.duration); sh.start(0, Math.random() * bh.duration);
       return { set: (v, r, x) => { const t = c.currentTime, thr = Array.isArray(x) ? 0.8 : (x ?? 0.5), u = Math.max(0, Math.min(1, (r - 1.42) / 0.3)), h = u * u * (3 - 2 * u);   // r: 0,8 (ralentí) … 1,9 (corte)
           out.gain.setTargetAtTime(v * (0.9 + 0.25 * h), t, 0.05); gl.gain.setTargetAtTime(1 - h, t, 0.06); gh.gain.setTargetAtTime(h * 1.1, t, 0.06);
-          sl.playbackRate.setTargetAtTime(Math.max(0.55, r * 0.92), t, 0.05); sh.playbackRate.setTargetAtTime(Math.max(0.5, r * 0.5), t, 0.05);
+          sl.playbackRate.setTargetAtTime(Math.max(0.55, r * (DB ? 1.0 : 0.92)), t, 0.05); sh.playbackRate.setTargetAtTime(Math.max(0.5, r * (DB ? 0.62 : 0.5)), t, 0.05);
           lp.frequency.setTargetAtTime(1100 + 3800 * thr + 2500 * h, t, 0.08); if (pn && Array.isArray(x)) this.movePanner(pn, x); },
         stop: () => { for (const n of [sl, sh]) try { n.stop(); } catch (e) { } } };
     }
