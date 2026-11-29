@@ -106,6 +106,15 @@ fn main() {
             for (i, n) in t.nodes.iter().enumerate() { o.push_str(&format!("N {} {} {} {:?}\n", i, n.flags, n.width, n.links)); for c in &n.sections { o.push_str(&format!("S {} {} {} {} {} {} {} {} {}\n", c.center[0], c.center[1], c.center[2], c.edges[0][0], c.edges[0][1], c.edges[0][2], c.edges[1][0], c.edges[1][1], c.edges[1][2])); } }
             for (nm, l) in [("START", t.start), ("FINISH", t.finish)] { if let Some(l) = l { o.push_str(&format!("{} {:?} {:?} {:?} {}\n", nm, l.position, l.direction, l.across, l.width)); } }
             std::fs::write(out.join("tdf.lines"), o).unwrap();
+        } else if low.ends_with(".esb") {
+            match esb::parse(data) { Ok(eco) => {
+                let mut o = String::new();
+                for sp in &eco.species { o.push_str(&format!("P {} {} {} {}\n", sp.slot, sp.name.replace(' ', "_"), sp.height[0], sp.width[0])); }
+                for ob in &eco.objects { let s = eco.species.iter().find(|q| q.slot == ob.species);
+                    let (h, w) = s.map(|q| (q.height_of(ob.height), q.width_of(ob.width))).unwrap_or((0.0, 0.0));
+                    o.push_str(&format!("O {} {} {} {} {} {}\n", ob.species, ob.position[0], ob.position[1], ob.position[2], h, w)); }
+                std::fs::write(out.join("esb.lines"), o).unwrap(); }
+              Err(err) => { eprintln!("esb {:?}", err); } }
         } else {
             std::fs::write(out.join(&e.name), data).unwrap();
         }

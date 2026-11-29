@@ -161,6 +161,50 @@
     K.box(-6.3, 3, -3.3, 6.3, 3.2, 3.6, dark, false); for (const x of [-5, -1.8, 1.8, 5]) K.box(x - 0.6, 0.9, 3.01, x + 0.6, 2.1, 3.05, glass, false);
     K.box(-0.06, 5.9, -0.06, 0.06, 8, 0.06, dark, false); K.box(0.06, 7.2, -0.02, 1.4, 8, 0.02, [0.95, 0.95, 0.95], false);   // mástil con bandera
     return K; }
+  // ---------- motocross: balas de paja, carteles, vallas de madera, focos, neumáticos, carpas… (en lugar de los objetos de Motocross Madness 2, sin marcas) ----------
+  const STRAW = [0.86, 0.74, 0.42], STRAW2 = [0.74, 0.62, 0.32], STRAW3 = [0.95, 0.85, 0.55];
+  const wall = (K, x0, x1, h, z = 0) => { for (const [a, b, c] of [[[x0, 0, z], [x1, 0, z], [x1, h, z]], [[x0, 0, z], [x1, h, z], [x0, h, z]]]) K.tris.push([a, b, c]); };
+  function bale(K, x, y, z, L = 1.2, W = 0.5, H = 0.45) { K.box(x - L / 2, y, z - W / 2, x + L / 2, y + H, z + W / 2, STRAW, false, STRAW3, STRAW2);
+    for (const t of [-0.28, 0.28]) K.box(x + t * L - 0.02, y - 0.005, z - W / 2 - 0.006, x + t * L + 0.02, y + H + 0.006, z + W / 2 + 0.006, [0.55, 0.45, 0.25], false); }   // las cuerdas
+  function paca() { const K = kit(); bale(K, 0, 0, 0, 2.4, 0.9, 0.85); wall(K, -1.2, 1.2, 0.85); return K; }
+  function pacaB(col) { return () => { const K = kit(); bale(K, 0, 0, 0, 2.4, 0.9, 0.85); K.box(-1.18, 0.12, 0.45, 1.18, 0.78, 0.47, col, false);   // la lona de color por delante (lisa, sin marcas)
+    K.box(-1.18, 0.4, 0.471, 1.18, 0.5, 0.48, [0.97, 0.97, 0.95], false); wall(K, -1.2, 1.2, 0.85); return K; }; }
+  function paca3() { const K = kit(); bale(K, -0.62, 0, 0, 1.2, 0.5, 0.45); bale(K, 0.62, 0, 0, 1.2, 0.5, 0.45); bale(K, 0, 0.45, 0, 1.2, 0.5, 0.45); wall(K, -1.25, 1.25, 0.9); return K; }
+  function cartel(col) { return () => { const K = kit(), post = [0.42, 0.42, 0.45];
+    for (const x of [-2.6, 2.6]) K.box(x - 0.08, 0, -0.08, x + 0.08, 3.6, 0.08, post, true);
+    K.box(-3.2, 1.2, -0.06, 3.2, 3.6, 0.06, [0.96, 0.96, 0.94], false, [0.3, 0.3, 0.32], [0.3, 0.3, 0.32]);
+    K.box(-3.2, 1.2, 0.061, 3.2, 1.55, 0.07, col, false); K.box(-3.2, 3.25, 0.061, 3.2, 3.6, 0.07, col, false); K.box(-2.9, 1.95, 0.061, 0.4, 2.85, 0.07, col, false);   // franjas de color (sin texto ni marcas)
+    wall(K, -3.2, 3.2, 3.6); return K; }; }
+  function vallaM() { const K = kit(), w = [0.5, 0.36, 0.22], w2 = [0.42, 0.3, 0.18];   // valla de madera de tres travesaños (4 m)
+    for (const x of [-2, 2]) K.box(x - 0.09, 0, -0.09, x + 0.09, 1.25, 0.09, w2, false);
+    for (const y of [0.35, 0.7, 1.05]) K.box(-2.05, y, -0.05, 2.05, y + 0.12, 0.05, w, false, [0.58, 0.44, 0.3], w2);
+    wall(K, -2, 2, 1.2); return K; }
+  function foco() { const K = kit(), m = [0.6, 0.62, 0.65];   // torre de focos (12 m)
+    cyl(K, 0, 0, 0.22, 0.14, 0, 12, 6, m, true, null, null); K.box(-1.6, 12, -0.35, 1.6, 13.2, 0.1, [0.3, 0.3, 0.32], false);
+    for (let i = 0; i < 4; i++) K.box(-1.45 + i * 0.75, 12.15, 0.1, -0.85 + i * 0.75, 13.05, 0.16, [1, 0.97, 0.85], false); return K; }
+  function pilaN() { const K = kit(), blk = [0.09, 0.09, 0.1];   // montón de neumáticos
+    for (let j = 0; j < 4; j++) cyl(K, 0, 0, 0.4, 0.4, j * 0.25, j * 0.25 + 0.25, 8, j === 3 ? [0.12, 0.12, 0.13] : blk, false, j === 3 ? [0.04, 0.04, 0.04] : null, null);
+    for (const [a, b] of [[-0.4, 0.4]]) { wall(K, a, b, 1, -0.3); wall(K, a, b, 1, 0.3); } return K; }
+  function carpa() { const K = kit(), c = [0.92, 0.92, 0.9], r = [0.8, 0.14, 0.1], m = [0.5, 0.5, 0.52];   // carpa de equipo (6×6 m)
+    for (const x of [-3, 3]) for (const z of [-3, 3]) K.box(x - 0.05, 0, z - 0.05, x + 0.05, 2.5, z + 0.05, m, true);
+    K.tri([-3, 2.5, -3], [3, 2.5, -3], [0, 3.6, 0], c, false); K.tri([3, 2.5, -3], [3, 2.5, 3], [0, 3.6, 0], r, false); K.tri([3, 2.5, 3], [-3, 2.5, 3], [0, 3.6, 0], c, false); K.tri([-3, 2.5, 3], [-3, 2.5, -3], [0, 3.6, 0], r, false);
+    K.box(-3, 2.2, 2.98, 3, 2.5, 3.02, r, false); return K; }
+  function wc() { const K = kit(), g = [0.15, 0.45, 0.75]; K.box(-0.6, 0, -0.6, 0.6, 2.3, 0.6, g, true, [0.85, 0.85, 0.85], g); K.box(-0.4, 0.1, 0.601, 0.4, 2, 0.61, [0.1, 0.32, 0.55], false); return K; }
+  function cabana() { const K = kit(), w = [0.55, 0.4, 0.26], r = [0.35, 0.22, 0.15];   // cabaña de madera
+    K.box(-3, 0, -2.5, 3, 2.6, 2.5, w, true, w, [0.48, 0.34, 0.22]);
+    for (const sz of [-1, 1]) K.quad([-3.3, 2.6, sz * 2.8], [3.3, 2.6, sz * 2.8], [3.3, 4, 0], [-3.3, 4, 0], r, false);
+    for (const sx of [-1, 1]) K.tri([sx * 3, 2.6, -2.5], [sx * 3, 2.6, 2.5], [sx * 3, 4, 0], w, false);
+    K.box(-0.5, 0, 2.501, 0.5, 2, 2.51, [0.3, 0.2, 0.12], false); K.box(1.3, 1, 2.501, 2.3, 1.8, 2.51, [0.55, 0.7, 0.85], false); return K; }
+  function cactus() { const K = kit(), g = [0.32, 0.5, 0.25], g2 = [0.26, 0.42, 0.2];   // saguaro (alto 1)
+    cyl(K, 0, 0, 0.07, 0.06, 0, 1, 7, g, false, g2, null); cyl(K, 0.13, 0, 0.045, 0.04, 0.42, 0.75, 6, g, false, g2, null); K.box(0.04, 0.38, -0.03, 0.16, 0.45, 0.03, g2, false);
+    cyl(K, -0.12, 0, 0.04, 0.035, 0.5, 0.8, 6, g, false, g2, null); K.box(-0.14, 0.47, -0.03, -0.04, 0.53, 0.03, g2, false); wall(K, -0.07, 0.07, 1); return K; }
+  // árboles de la colección low-poly (trees_data.js): alto 1 (se escalan al ponerlos); choca solo el tronco
+  const TREE_COL = [[0.43, 0.31, 0.2], [0.2, 0.42, 0.18], [0.33, 0.55, 0.2], [0.75, 0.6, 0.18], [0.8, 0.35, 0.15]];
+  function treeK(M, snow) { return () => { const K = kit(), b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, V = new Int16Array(b(M.v)), F = new Uint16Array(b(M.f)), C = new Uint8Array(b(M.c)), sc = M.sc;
+    const v = i => [V[i * 3] / sc, V[i * 3 + 1] / sc, V[i * 3 + 2] / sc], g = K.mb.groups.get('COLOR');
+    for (let t = 0; t < C.length; t++) { let col = TREE_COL[C[t]] || TREE_COL[2]; if (snow && C[t]) col = col.map((x, k) => x * 0.35 + [0.86, 0.9, 0.95][k] * 0.65);
+      for (const j of [0, 1, 2]) { g.pos.push(...v(F[t * 3 + j])); g.col.push(...col); g.lay.push(0); } }
+    for (const z of [-0.025, 0.025]) wall(K, -0.025, 0.025, 0.4, z); return K; }; }
   const SMOKE = { HUMO_ROJO: [0.95, 0.15, 0.12], HUMO_AZUL: [0.2, 0.45, 1], HUMO_VERDE: [0.2, 0.85, 0.3], HUMO_AMAR: [1, 0.85, 0.15], HUMO_MORADO: [0.7, 0.25, 0.9], HUMO_BLANCO: [0.95, 0.95, 0.95] };
   // registro: etiqueta, huella en el editor (metros: x0, x1, z0, z1) y constructor
   BRR.PROC_OBJS = {
@@ -180,5 +224,16 @@
     BARRERA: { label: 'Barrera de plástico (karting, 2 m)', fp: [-1, 1, -0.25, 0.25], build: barrera, merge: true },
     KCASETA: { label: 'Caseta de control (karting)', fp: [-6.3, 6.3, -3.3, 3.6], build: caseta } };
   const SMN = { HUMO_ROJO: 'rojo', HUMO_AZUL: 'azul', HUMO_VERDE: 'verde', HUMO_AMAR: 'amarillo', HUMO_MORADO: 'morado', HUMO_BLANCO: 'blanco' };
+  Object.assign(BRR.PROC_OBJS, { PACA: { label: 'Bala de paja', fp: [-1.2, 1.2, -0.45, 0.45], build: paca, merge: true, mx: 1 }, PACA_R: { label: 'Bala de paja con lona roja', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.82, 0.12, 0.1]), merge: true, mx: 1 },
+    PACA_A: { label: 'Bala de paja con lona azul', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.12, 0.3, 0.75]), merge: true, mx: 1 }, PACA_M: { label: 'Bala de paja con lona amarilla', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.95, 0.75, 0.1]), merge: true, mx: 1 },
+    PACA3: { label: 'Tres balas de paja', fp: [-1.25, 1.25, -0.3, 0.3], build: paca3, merge: true, mx: 1 }, CARTEL_R: { label: 'Cartel (rojo)', fp: [-3.2, 3.2, -0.2, 0.2], build: cartel([0.82, 0.12, 0.1]), merge: true, mx: 1 },
+    CARTEL_A: { label: 'Cartel (azul)', fp: [-3.2, 3.2, -0.2, 0.2], build: cartel([0.12, 0.3, 0.75]), merge: true, mx: 1 }, CARTEL_N: { label: 'Cartel (negro)', fp: [-3.2, 3.2, -0.2, 0.2], build: cartel([0.1, 0.1, 0.11]), merge: true, mx: 1 },
+    VALLA_M: { label: 'Valla de madera (4 m)', fp: [-2, 2, -0.1, 0.1], build: vallaM, merge: true, mx: 1 }, FOCO: { label: 'Torre de focos', fp: [-1.6, 1.6, -0.4, 0.4], build: foco, merge: true, mx: 1 },
+    PILAN: { label: 'Montón de neumáticos', fp: [-0.4, 0.4, -0.4, 0.4], build: pilaN, merge: true, mx: 1 }, CARPA: { label: 'Carpa de equipo', fp: [-3, 3, -3, 3], build: carpa, merge: true, mx: 1 },
+    WC: { label: 'Aseo portátil', fp: [-0.6, 0.6, -0.6, 0.6], build: wc, merge: true, mx: 1 }, CABANA: { label: 'Cabaña de madera', fp: [-3.3, 3.3, -2.8, 2.8], build: cabana, merge: true, mx: 1 },
+    CACTUS: { label: 'Cactus', fp: [-0.2, 0.2, -0.2, 0.2], build: cactus, merge: true, mx: 1, hide: 1 } });
+  const TCODE = { pino: 'PI', hoja: 'HO', otono: 'OT', amarillo: 'AM', seco: 'SE' };
+  if (BRR.MX_TREES) for (const [cat, L] of Object.entries(BRR.MX_TREES)) L.forEach((M, i) => { BRR.PROC_OBJS['MXT_' + TCODE[cat] + i] = { label: 'Árbol ' + cat + ' ' + (i + 1), fp: [-0.1, 0.1, -0.1, 0.1], build: treeK(M, false), merge: true, mx: 1, hide: 1 };
+    if (cat === 'pino') BRR.PROC_OBJS['MXT_NI' + i] = { label: 'Pino nevado ' + (i + 1), fp: [-0.1, 0.1, -0.1, 0.1], build: treeK(M, true), merge: true, mx: 1, hide: 1 }; });
   for (const [k, c] of Object.entries(SMOKE)) BRR.PROC_OBJS[k] = { label: 'Humo ' + SMN[k], fp: [-0.4, 0.4, -0.4, 0.4], build: () => humo(c), smoke: c };
 })();

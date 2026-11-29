@@ -1134,7 +1134,7 @@
       trackPipes = []; if (cT) for (const o of cT.objs || []) if (o.n === 'HALFPIPE') { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // half pipes puestos en el editor
         trackPipes.push({ p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]] }); }
       trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
-        if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn }); continue; }   // vallas: se unen en bloques (abajo)
+        if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1 }); continue; }   // vallas: se unen en bloques (abajo)
         trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
       trackBridges = cT && cT.bridge && BRR.editor && BRR.editor.spline ? buildBridges(cT) : [];
       trackDerby = lvl.derby && BRR.derby ? BRR.derby.build(lvl, R) : null;
@@ -1886,7 +1886,7 @@
     for (const o of list) { const k = Math.floor(o.x / BS) + ',' + Math.floor(o.z / BS); let b = blocks.get(k); if (!b) blocks.set(k, b = []); b.push(o); }
     const out = [];
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
-      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA', y0 = lvl.terrain(o.x, o.z) - 0.03, at = (v) => { const x = o.x + o.c * v[0] - o.sn * v[2], z = o.z + o.sn * v[0] + o.c * v[2]; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1], z]; };   // la valla se pega al terreno; los árboles, rectos
+      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA', y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk, z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
         for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]]));
         g.col.push(...src.col); g.lay.push(...src.lay); for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
       out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }
