@@ -3792,9 +3792,9 @@
       const W = (c.def.wheels || []).filter(w => w.c[2] > 0); for (const w of W.length ? W : [{ c: [0, 0, 1.2], radius: 0.3 }]) { if (W.length > 1 && Math.sign(w.c[0]) !== ((c.beta || 0) > 0 ? -1 : 1)) continue;   // la rueda de fuera del derrape
         const o = BRR.mv(c.R, [w.c[0], w.c[1] - w.radius + 0.06, w.c[2]]); dTrail.push({ p: [c.p[0] + o[0], c.p[1] + o[1], c.p[2] + o[2]], ch: DCH[st.k % DCH.length], big: st.k % DCH.length, t: now }); }
       st.k++; }
-    while (dTrail.length && now - dTrail[0].t > 1100) dTrail.shift();
+    while (dTrail.length && now - dTrail[0].t > 500) dTrail.shift();
     if (!h.dtr) h.dtr = new Map(); const seen = new Set();
-    for (const d of dTrail) { const a = (now - d.t) / 1100, p = d.p, m = VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    for (const d of dTrail) { const a = (now - d.t) / 500, p = d.p, m = VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
       let e = h.dtr.get(d); if (w < 0.5 || w > 70) { if (e) e.style.opacity = '0'; continue; }
       if (!e) { e = document.createElement('div'); e.className = 'dtag'; e.textContent = d.ch; box.appendChild(e); h.dtr.set(d, e); } seen.add(d);
       e.style.left = (x / w * 0.5 + 0.5) * 100 + '%'; e.style.top = (1 - (y / w * 0.5 + 0.5)) * 100 + '%'; e.style.fontSize = Math.max(7, Math.min(30, 170 / w * (0.85 + d.big * 0.06))) + 'px'; e.style.opacity = String(a > 0.5 ? (1 - a) / 0.5 : 1); }
