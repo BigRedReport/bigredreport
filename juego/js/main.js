@@ -387,32 +387,6 @@
   const driverCache = new Map();
   const HB_POSE = window.BRR_HBPOSE || { th: 1.3, inw: -0.02, spread: 0.32, spread2: 0.05, tDown: 0.25, tFwd: 0.9, sDown: 0.35, sFwd: -0.85 };
   const JS_POSE = window.BRR_JSPOSE || { th: 1.2, inw: -0.05, spread: 0.45, spread2: 0.1, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.15 };
-  // piloto de motocross sentado, hecho con cajas de caras planas como los cuerpos del original (y hacia abajo, z hacia delante; medidas del cuerpo de hombre: 57 de alto, 18 de ancho)
-  // tronco algo echado hacia delante, brazos al manillar, muslos sobre el asiento, rodillas al depósito, espinillas abajo hasta los estribos y botas
-  function riderBody(y0, H, W, team) {
-    const sy = H / 57, sx = W / 18, verts = [], faces = [], T0 = 32 + 16 * (team | 0), DARK = 47, SUIT = T0 + 3, SUIT2 = T0 + 6, PANT = T0 + 4, PAD = T0 + 1;
-    const P = (x, y, z) => [x * sx, y0 + (y + 48) * sy, z * sx];
-    const limb = (a, b, w, d, col, colEnd) => { const A = P(...a), B = P(...b), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], ul = Math.hypot(...u) || 1; u.forEach((v, i) => u[i] = v / ul);
-      let sv = [1, 0, 0]; const dd = sv[0] * u[0]; sv = [1 - dd * u[0], -dd * u[1], -dd * u[2]]; let sl = Math.hypot(...sv); if (sl < 0.2) { sv = [0, 0, 1]; const e = u[2]; sv = [-e * u[0], -e * u[1], 1 - e * u[2]]; sl = Math.hypot(...sv); } sv = sv.map(v => v / sl);
-      const tv = [u[1] * sv[2] - u[2] * sv[1], u[2] * sv[0] - u[0] * sv[2], u[0] * sv[1] - u[1] * sv[0]], W2 = w * sx / 2, D2 = d * sx / 2, base = verts.length;
-      for (const C of [A, B]) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) verts.push([C[0] + sv[0] * W2 * i + tv[0] * D2 * j, C[1] + sv[1] * W2 * i + tv[1] * D2 * j, C[2] + sv[2] * W2 * i + tv[2] * D2 * j]);
-      const q = (a2, b2, c2, d2, cc) => { faces.push({ color: cc, idx: [base + a2, base + b2, base + c2], two: true }, { color: cc, idx: [base + a2, base + c2, base + d2], two: true }); };
-      q(0, 1, 2, 3, colEnd ?? col); q(4, 5, 6, 7, colEnd ?? col); q(0, 1, 5, 4, col); q(1, 2, 6, 5, col); q(2, 3, 7, 6, col); q(3, 0, 4, 7, col); };
-    limb([0, -48.5, 2], [0, -44, 2.5], 7, 7, DARK);                 // cuello (lo tapa el casco)
-    limb([0, -44.5, 3.5], [0, -32, 1.5], 21, 11, SUIT, SUIT2);       // pecho y hombros
-    limb([0, -32, 1.5], [0, -23, -0.5], 17, 10, SUIT2);             // tripa
-    limb([0, -23.5, -0.5], [0, -20.5, -1], 17.6, 10.6, DARK);        // cinturón
-    limb([0, -21, -1.5], [0, -14.5, -1.5], 16, 12, PANT);            // culo, sobre el asiento
-    for (const s of [-1, 1]) {
-      limb([s * 4.8, -17.5, 0], [s * 6.6, -15.5, 16.5], 6.8, 7.2, PANT);          // muslo, hacia delante sobre el asiento
-      limb([s * 6.6, -16.5, 15.5], [s * 6.9, -14.3, 18.6], 6, 5, PAD);              // rodillera
-      limb([s * 6.6, -15.5, 16.5], [s * 7, 1.5, 11.5], 5.8, 6.2, PANT, DARK);        // espinilla, abajo y un poco atrás hasta el estribo
-      limb([s * 7, 1.8, 8.5], [s * 7, 1.8, 18.5], 6.4, 5.6, DARK);                  // bota
-      limb([s * 10.2, -42.5, 3.5], [s * 13, -34, 13.5], 5.4, 5.4, SUIT);           // brazo
-      limb([s * 13, -34, 13.5], [s * 15, -36, 23.5], 4.8, 4.8, SUIT2);             // antebrazo, al manillar
-      limb([s * 15, -36, 23], [s * 15.6, -36.4, 27.5], 5.4, 5, DARK); }           // guante
-    return { radius: 12, boxes: [], verts, faces, texNames: [] };
-  }
   async function driverHead(ci, team, paint) {
     const key = JSON.stringify(ci) + '_' + team + '_' + (paint || ''); if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
@@ -448,7 +422,17 @@
           const seg = (x, y, z, a, b) => { const [y1, z1] = rot(y, z, a); return [x + sd * Math.sin(b) * y1, y1 * Math.cos(b), z1]; };
           if (d <= h) { const q = seg(lx, d, v[2], P.a1, P.b1); return [sd * xl + q[0], hip + q[1], q[2]]; }
           const K = seg(0, h, 0, P.a1, P.b1), q = seg(lx, d - h, v[2], P.a2, P.b2); return [sd * xl + K[0] + q[0], hip + K[1] + q[1], K[2] + q[2]]; }) }; };
-      out.mxp = mk(riderBody(y0, y1 - y0, xm, team));   // moto de cross: un cuerpo hecho ya sentado (mono de piloto con las proporciones del original), no el de pie doblado   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
+      // moto de cross: el cuerpo del juego con las piernas giradas como piezas rígidas (cadera y rodilla con su pivote y una mezcla corta en la articulación): no se estira ni se aplasta nada
+      const mkRig = (P, armF) => { const LV = body.verts.filter(v => v && v[1] > hip), cxL = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, czL = LV.length ? LV.reduce((a, v) => a + v[2], 0) / LV.length : 0, kn = hip + L * P.kn;
+        const R = (p, c, ax, ang) => { const y = p[1] - c[1], z = p[2] - c[2], x = p[0] - c[0], ca = Math.cos(ang), sa = Math.sin(ang);   // ax 0: gira en el plano y-z (hacia delante); ax 1: en el plano x-y (abrir)
+          return ax ? [c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, p[2]] : [p[0], c[1] + y * ca - z * sa, c[2] + y * sa + z * ca]; };
+        const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, band = L * 0.08;
+        return { ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip - band) return v; const sd = Math.sign(v[0]) || 1, H = [sd * cxL, hip, czL], K0 = [sd * cxL, kn, czL];
+          const thigh = q => R(R(q, H, 0, P.a1), H, 1, -sd * P.b1);   // muslo: hacia delante (y un poco abierto)
+          let K = thigh(K0); const shin = q => { const r = R(q, K0, 0, P.a2); return thigh(r); };
+          const wT = sm((v[1] - hip + band) / (2 * band)), wS = sm((v[1] - kn + band) / (2 * band));
+          const pT = thigh(v), pS = shin(v), pT2 = v.map((x, i) => x + (pT[i] - x) * wT); return pT2.map((x, i) => x + (pS[i] - x) * wS); }) }; };
+      const MX_POSE = window.BRR_MXPOSE || { th: 1.25, inw: 0, kn: 0.5, a1: 1.4, b1: 0.12, a2: -1.6 }; out.mxp = mk(mkRig(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
