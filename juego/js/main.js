@@ -168,7 +168,7 @@
   let ttF1 = false;   // contrarreloj: circuito del GP elegido en el recuadro de Fórmula 1
   const FREE_ONLY = new Set(['CITY3']);   // circuitos solo para el modo libre (fuera de carrera rápida, contrarreloj, retos, online y clasificaciones)
   const LEVEL_NAMES = { CITY: 'Ciudad', DIRT: 'Tierra', MOON: 'Marte', WATER: 'Río', SNOW: 'Nieve', RUF: 'Desierto', RIG: 'Plataforma', CHOPPER: 'Helicóptero', TEST: 'Prueba' };
-  const VEH_NAMES = { MINIMO: 'Mínimo 50', PANDA: 'Tofu 86', GT: 'GT Racer', KART: 'Go-kart', F1: 'Fórmula', GTS: 'GT Sprint', CIVICO: 'Cívico', BAV30: 'B 30', ZETA35: 'Lady350', JEEP: 'Jeep', MINI: 'Mini', BEETLE: 'Escarabajo', ATV: 'Quad 6x6', CAT: 'Dumper', MONS: 'Monster truck', TRUCK: 'Camión', JCB: 'Excavadora', CABBET: 'Escarabajo descapotable', CABMINI: 'Mini descapotable',
+  const VEH_NAMES = { MINIMO: 'Mínimo 50', PANDA: 'Tofu 86', GT: 'GT Racer', RRULTRA: 'Ultra Rojo', RRAZUL: 'Rayo Azul', RRMANDA: 'Mandarina', RRRYUKYU: 'Ryukyu', KART: 'Go-kart', F1: 'Fórmula', GTS: 'GT Sprint', CIVICO: 'Cívico', BAV30: 'B 30', ZETA35: 'Lady350', JEEP: 'Jeep', MINI: 'Mini', BEETLE: 'Escarabajo', ATV: 'Quad 6x6', CAT: 'Dumper', MONS: 'Monster truck', TRUCK: 'Camión', JCB: 'Excavadora', CABBET: 'Escarabajo descapotable', CABMINI: 'Mini descapotable',
     PLOUGH: 'Quitanieves', SNOWCAT: 'Máquina de nieve', BUGGY: 'Buggy lunar', JETCAR: 'Jet car', UFO: 'OVNI', INFLATE: 'Lancha neumática', JETSKI: 'Moto de agua', SNOWBIKE: 'Moto de nieve', QUAD: 'Quad', DIRTBIKE: 'Moto de cross', MONTES: 'Montés 4x4', CYBER: 'Ciberpickup', SUPREMO: 'Supremo', HORIZONTE: 'Horizonte', HOVERBIKE: 'Moto aérea', BAMBINO: 'Bambino', DEFENSOR: 'Defensor', ROTATIVO: 'Rotativo', MOWER: 'Hover Mower', AVISPA: 'Avispa', HOVCAR: 'Aerodeslizador', HELI: 'Helicóptero', COPTER: 'Helicóptero ligero' };
   // vehículos de cada circuito (líneas "car" del guion del nivel), como en el original
   const levelCars = {};
@@ -1161,7 +1161,7 @@
   async function startRace(level, veh, team, laps = opt.laps, nPlayers = 1, net = null) {
     if (!net && crazyPick === 'kart' && !ttMode && !freeMode && files.has('MINI.VHC') && opt.kartVeh !== 'otro') veh = 'KART';   // modo kart: el go-kart (se conduce como un coche normal)
     { const g0 = !laps && [...(BRR.GP_TRACKS || []), ...(BRR.KART_TRACKS || [])].find(g => level.endsWith('~' + g.id)); if (g0) laps = g0.laps; }   // «Original» en un circuito del Grand Prix: sus vueltas
-    curLevelId = level; if (!freeMode && isGPLevel(level) && files.has('MINI.VHC') && !net && !GP_CARS.includes(veh) && veh !== 'F1') veh = 'GT'; if (!freeMode && isKartLevel(level) && files.has('MINI.VHC') && !net) veh = 'KART'; if (!freeMode && isKanjoLevel(level) && files.has('MINI.VHC') && !KANJO_CARS.includes(veh)) veh = 'CIVICO';   /* modo libre: cualquier vehículo también en los circuitos de GP, karting y Kanjo */ if (isKanjoLevel(level) && ttMode && !(laps >= 1 && laps <= 2)) laps = 1; if (!freeMode && isMxLevel(level) && files.has('MINI.VHC')) veh = 'DIRTBIKE';   /* Motocross: todos en moto de cross */   /* contrarreloj del loop: 1 o 2 vueltas */   // Kanjo Loop: siempre el Cívico   // circuitos de karts: siempre en go-kart
+    curLevelId = level; if (!freeMode && isGPLevel(level) && files.has('MINI.VHC') && !net && !GP_CARS.includes(veh) && veh !== 'F1') veh = GP_CARS[0]; if (!freeMode && isKartLevel(level) && files.has('MINI.VHC') && !net) veh = 'KART'; if (!freeMode && isKanjoLevel(level) && files.has('MINI.VHC') && !KANJO_CARS.includes(veh)) veh = 'CIVICO';   /* modo libre: cualquier vehículo también en los circuitos de GP, karting y Kanjo */ if (isKanjoLevel(level) && ttMode && !(laps >= 1 && laps <= 2)) laps = 1; if (!freeMode && isMxLevel(level) && files.has('MINI.VHC')) veh = 'DIRTBIKE';   /* Motocross: todos en moto de cross */   /* contrarreloj del loop: 1 o 2 vueltas */   // Kanjo Loop: siempre el Cívico   // circuitos de karts: siempre en go-kart
     { const bid = level.split('~')[1]; if (bid && (BRR.BUILTIN_TRACKS || []).some(t => t.id === bid) && BRR.editor) { $('load_msg').textContent = 'Buscando la última versión del circuito…'; show('loading'); await BRR.editor.builtinRefresh(bid); } }   // circuitos de serie (GP y drift): la última versión publicada, también en carrera rápida y contrarreloj
     const dbyMap = BRR.derby ? BRR.derby.mapOf(level) : null; if (dbyMap && !net) crazyPick = 'derby'; if (dbyMap && !derbyCars().includes(veh)) veh = derbyCars()[0] || veh;   /* Destruction Derby: una arena sobre el mar de un nivel original (no es un circuito del editor) */
     const custom = level.includes('~') && !dbyMap; if (!custom && !dbyMap) { opt.level = level; opt.vehicle = veh; opt.team = team; opt.laps = laps; save(); }
@@ -2358,7 +2358,7 @@
     await startRace(lv, files.has('MINI.VHC') ? (opt.driftCar || 'PANDA') : opt.vehicle, opt.team || 1, 99, 1);   // el coche del modo drift (carrocería propia sobre el Mini)
   }
   // ---------- Grand Prix: circuitos largos de verdad, todo más rápido; carrera suelta o campeonato con puntos ----------
-  const GP_CARS = ['GT'];   /* un solo GT (el GT Sprint se retiró; si queda guardado en algún sitio, sale el GT) */
+  const GP_CARS = ['RRULTRA', 'RRAZUL', 'RRMANDA', 'RRRYUKYU'];   /* los coches del Grand Prix (el GT Racer se retiró; si queda guardado en algún sitio, sale el primero) */
   const DRIFT_CARS = ['PANDA', 'BAV30', 'ZETA35'], GP_PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const isF1 = () => qmode === 'f1' || crazyPick === 'f1', isKart = () => qmode === 'kart' || crazyPick === 'kartgp', chK = () => isF1() ? 'f1Ch' : isKart() ? 'kartCh' : 'gpCh', chKind = () => isKart() ? 'kart' : 'gp';   // la Fórmula 1 y el karting tienen su propio campeonato   // el modo Fórmula 1 tiene su propio campeonato
   let gpMode = false, gpRace = false, gpBack = false, gpSel = null, gpCur = null, gpKind = 'gp', gpSelD = null;   // gpKind: la misma ventana sirve para el Grand Prix y para el modo drift
@@ -2397,7 +2397,7 @@
     const KT = qmode === 'kart', g = gpTracks(KT ? 'kart' : 'gp').find(x => x.id === id); if (!g) return; $('gpm').hidden = true; if (audio) { audio.init(); audio.stopMusic(); }
     const F = qmode === 'f1'; tourMode = false; ttMode = false; freeMode = false; kjLibre = false; fromOrig = false; crazyPick = F ? 'f1' : KT ? 'kartgp' : 'gp'; gpRace = true; gpCur = g.id; gpBack = 'gp'; opt.rivals = opt.gpRiv || 5; opt.diff = opt.gpDiff || 2;
     $('load_msg').textContent = 'Buscando la última versión del circuito…'; show('loading'); await BRR.editor.builtinRefresh(g.id);
-    await startRace(gpLv(g), F ? 'F1' : KT ? 'KART' : GP_CARS.includes($('m_veh').value) ? $('m_veh').value : 'GT', +$('m_team').value || opt.team || 1, opt.gpLaps || g.laps || g.t.laps || 2, 1);
+    await startRace(gpLv(g), F ? 'F1' : KT ? 'KART' : GP_CARS.includes($('m_veh').value) ? $('m_veh').value : GP_CARS[0], +$('m_team').value || opt.team || 1, opt.gpLaps || g.laps || g.t.laps || 2, 1);
   }
   function gpResult(myPos) {
     { const P = isF1() ? 'f1_' : isKart() ? 'k_' : 'gp_', SK = isF1() ? 'f1T' : isKart() ? 'kT' : 'gpT'; achUnlock(P + 'corre'); if (myPos <= 3) achUnlock(P + 'podio'); if (myPos === 1) achUnlock(P + 'gana');   // logros de cada modo (GP, Fórmula 1, karting)
@@ -3559,7 +3559,7 @@
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
     const T = (front && front.tracks || []).filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp'); if (!T.length) return null;
     let t = T[Math.floor(rnd() * T.length)]; while (FREE_ONLY.has(t.id)) t = T[Math.floor(rnd() * T.length)];   // (CITY3 solo en el modo libre)
-    const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? ['GT'] : (t.cars || []).filter(n => all.includes(n));
+    const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const g = t.kind === 'gp' ? gpTracks('gp').find(x => gpLv(x) === t.id) : null, laps = g ? Math.min(2, Math.max(1, g.laps || 2)) : 1 + (k % 2);   // 1 o 2 vueltas (en los normales, una semana 1 y la siguiente 2; igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];

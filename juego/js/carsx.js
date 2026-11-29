@@ -6,7 +6,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR;
-  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, GT: { base: 'MINI', name: 'GT' }, GTS: { base: 'MINI', name: 'GT Sprint' }, CIVICO: { base: 'MINI', name: 'Cívico' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, DIRTBIKE: { base: 'MINI', name: 'Moto de cross' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
+  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, GT: { base: 'MINI', name: 'GT' }, RRULTRA: { base: 'MINI', name: 'Ultra Rojo' }, RRAZUL: { base: 'MINI', name: 'Rayo Azul' }, RRMANDA: { base: 'MINI', name: 'Mandarina' }, RRRYUKYU: { base: 'MINI', name: 'Ryukyu' }, GTS: { base: 'MINI', name: 'GT Sprint' }, CIVICO: { base: 'MINI', name: 'Cívico' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, DIRTBIKE: { base: 'MINI', name: 'Moto de cross' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
   const orig = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return orig(files, name, lvl, team, extra);
@@ -77,6 +77,7 @@
     const gl = extra.glass ? extra.glass.map(v => v / 255 * 0.8) : null;   // cristales del garaje
     const NM = String(name).toUpperCase();
     if (NM === 'CIVICO') return civico(d, (extra.paint || [215, 40, 30]).map(v => v / 255), gl);
+    if (BRR.RR_MESH && BRR.RR_MESH[NM]) return rrcar(d, NM, gl);
     if (NM === 'GT') return gt(d, (extra.paint || [200, 30, 26]).map(v => v / 255), 'GT', gl);
     if (NM === 'GTS') return gt(d, (extra.paint || [30, 90, 200]).map(v => v / 255), 'GTS', gl, 'sprint');   // la variante del GT: mismo coche, otra carrocería
     if (NM === 'ZETA35' && !(BRR.KJ_MESH && BRR.KJ_MESH.ZETA35)) return zeta(d, (extra.paint || [235, 150, 30]).map(v => v / 255), gl);
@@ -650,6 +651,14 @@
     const W = d.wheels.map(w => ({ ...w, c: [Math.sign(w.c[0]) * 0.74, w.c[1], w.c[2] < 0 ? -1.27 : 1.215] })), gearF = d.gearF.map(r => [r[0] * 1.5, r[1] * 1.95, ...r.slice(2)]);   // punta ~190 km/h
     return { ...d, gearF, name: 'CIVICO', vname: 'CIVICO', mesh: body.mb, brake: body.brake, wheels: W, box: { c: [0, 0.1, -0.07], h: [0.86, 0.5, 2.0] }, interior: null, logoSlot: false,
       brakeSpots: [[-0.56, 0.78 + G0, 1.84], [0.56, 0.78 + G0, 1.85]], headl: [[-0.56, 0.59 + G0, -1.85], [0.6, 0.59 + G0, -1.85]], nitro: [0.35, 0.22 + G0, 1.9], decoParts: [], headPos: null };
+  }
+  // ---------- coches del Grand Prix (rr64_data.js): su carrocería con sus colores y las ruedas del juego; motor, marchas y normas del GT ----------
+  function rrcar(d, NM, gl) {
+    const M = BRR.RR_MESH[NM], { W, M: WM, G } = placeWheels(d, M.front, M.rear, [0.75, 0.76, 0.79]), [mn, mx] = M.ext;
+    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G + 0.04 }, k => M.cols[k] || [0.6, 0.6, 0.6], null, false), gearF = d.gearF.map(r => [r[0] * 1.55, r[1] * 2.0, ...r.slice(2)]);   // como el GT
+    const zb = mx[2] - 0.05, yb = G + 0.62;
+    return { ...d, gearF, name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + 0.04 + (Math.max(0.1, mn[1]) + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [Math.max(0.85, mx[0] - 0.05), (mx[1] - Math.max(0.1, mn[1])) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
+      brakeSpots: [[-0.6, yb, zb], [0.6, yb, zb]], nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
   }
   function gt(d, P, name, gl, variant) {
     if (BRR.GT_MESH) {   // GT con malla 3D (gtmesh_data.js): carrocería del modelo, ruedas del juego
