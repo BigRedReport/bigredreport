@@ -497,11 +497,11 @@
           const rw = gar ? rimWheels(d, { ...gar, paint }) : null;   // garaje: llantas
           if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
           // carrocería + ruedas (en su sitio, apoyadas) + piezas decorativas (hélices, orugas, timones)
-          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.c[0], w.c[1] + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.c[2]]) } : null).filter(Boolean);
+          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.dx != null ? w.dx : w.c[0], w.c[1] + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.c[2]]) } : null).filter(Boolean);
           for (const x of d.decoParts) parts.push({ b: R.upload(x.mesh), W: BRR.M4.fromRT(x.R, x.p) });
           // tamaño: lo que ocupa el modelo entero (carrocería + ruedas), no solo la caja de choque (el buggy lunar lleva las ruedas muy fuera)
           let ext = Math.max(d.box.h[0], d.box.h[2]); const grow = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i] + o[0]), Math.abs(g.pos[i + 2] + o[2]), Math.abs(g.pos[i + 1] + o[1]) * 0.8); };
-          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.c); });
+          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c); });
           up = { body: R.upload(d.mesh), parts, len: ext * 2 };
           vehCache.set(key, up);
         }
@@ -1085,7 +1085,7 @@
       const fake = { pal: BRR.pal6((colk && !/^RIG/i.test(String(level)) ? A.get(colk) : (await files.archive('ALWAYS.WAP')).get('DEFAULT.COL')).subarray(0, 768)), find: n => A.get(n) || null };
       const gar = { ...garCfg(veh), rim, paint }, d = await BRR.loadVehicle(files, veh, fake, team, { paint: hexRGB(paint), gar }), rw = rimWheels(d, gar);
       if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
-      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.c) } : null).filter(Boolean);
+      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c) } : null).filter(Boolean);
       let ext = Math.max(d.box.h[0], d.box.h[2]); for (const g of d.mesh.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i]), Math.abs(g.pos[i + 2]));
       up = { body: R.upload(d.mesh), parts, len: ext * 2 }; splThumbCache.set(key, up); if (splThumbCache.size > 40) splThumbCache.delete(splThumbCache.keys().next().value); }
     return up; }
@@ -1193,7 +1193,8 @@
       if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx) continue; const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
         const GW = cT.mx ? (cT.w || 12) + 10 : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
         { const hw = GW / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
-        trackProcs.push({ n: 'GANTRY', w: GW, chk, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk).up }); }
+        const gx = GW / 2 + 1, ty = t => lvl.terrain(g.c[0] + g.ax[0] * t, g.c[2] + g.ax[2] * t) - y, yl = cT.mx ? ty(-gx) : 0, yr = cT.mx ? ty(gx) : 0; let yt = 0; if (cT.mx) for (let t = -gx; t <= gx; t += 2) yt = Math.max(yt, ty(t));   /* motocross: cada poste hasta su suelo y la viga por encima del terreno */
+        trackProcs.push({ n: 'GANTRY', w: GW, chk, yl, yr, yt, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk, yl, yr, yt).up }); }
       R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh); terrainB = R.upload(lvl.terrainMesh);
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
@@ -1333,7 +1334,7 @@
     trackBridges.forEach((q, k) => lvl.collider.setDyn('pb' + k, q.tris, 'PUENTE'));
     if (trackKanjo) trackKanjo.chunks.forEach((q, k) => lvl.collider.setDyn('kj' + k, q.tris, 'MURO'));
     if (trackDerby) lvl.collider.setDyn('dby', trackDerby.tris, 'PUENTE');
-    trackProcs.forEach((q, k) => { const T = q.n === 'GANTRY' ? gantryMesh(q.w, q.chk).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
+    trackProcs.forEach((q, k) => { const T = q.n === 'GANTRY' ? gantryMesh(q.w, q.chk, q.yl, q.yr, q.yt).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
     const S = BRR.S, a = -lvl.start.yaw, gx = lvl.start.x / S, gz = -lvl.start.z / S;
     const fw = [Math.sin(a), Math.cos(a)], rt = [Math.cos(a), -Math.sin(a)];
     const all = netRace ? netRace.order.map(e => e.id === netRace.myId ? humans[0].car : (rivals.find(r => r.id === e.id) || {}).car).filter(Boolean) : [...rivals.map(r => r.car), ...humans.map(h => h.car).reverse()];
@@ -1973,7 +1974,7 @@
   // objetos propios del editor (procobjs.js): malla subida una vez por tipo
   const procCache = new Map();
   function procMesh(n) { let m = procCache.get(n); if (!m) { const K = BRR.PROC_OBJS[n].build(); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(n, m); } return m; }
-  function gantryMesh(w, chk) { const k = 'G' + Math.round(w) + (chk ? 'c' : ''); let m = procCache.get(k); if (!m) { const K = BRR.gantry(w, chk); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(k, m); } return m; }
+  function gantryMesh(w, chk, yl = 0, yr = 0, yt = 0) { const k = 'G' + Math.round(w) + (chk ? 'c' : '') + (yl || yr || yt ? '_' + yl.toFixed(1) + '_' + yr.toFixed(1) + '_' + yt.toFixed(1) : ''); let m = procCache.get(k); if (!m) { const K = BRR.gantry(w, chk, yl, yr, yt); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(k, m); } return m; }
   // emisores de humo de colores del editor
   function smokeFrame(dt) { if (!fx) return; for (const q of trackProcs) { if (!q.smoke || camDist(q.p) > 160 || Math.random() > dt * 9) continue;
     fx.puff([q.p[0] + (Math.random() - 0.5) * 0.3, q.p[1] + 1.2, q.p[2] + (Math.random() - 0.5) * 0.3], [(Math.random() - 0.5) * 0.8, 2.4 + Math.random(), (Math.random() - 0.5) * 0.8], [...q.smoke, 0.6], 0.7, 4 + Math.random() * 2, 3.2, 1, 0.5); } }
@@ -3717,7 +3718,7 @@
   const rimCache = new Map();
   const withRims = (dd, d, G) => { const rw = rimWheels(d, G); return rw ? { ...dd, wheels: dd.wheels.map((w, i) => rw[i] || w) } : dd; };
   function rimWheels(d, G = garMine()) {   // las ruedas del vehículo con las llantas elegidas (null si no se usan)
-    const st = (G && G.rim) || 'orig'; if (st === 'orig' || !d.wheelMeshes || /hover|boat|track/.test(d.kind || '')) return null;
+    const st = (G && G.rim) || 'orig'; if (st === 'orig' || !d.wheelMeshes || d.oneTrack || /hover|boat|track/.test(d.kind || '')) return null;   /* (motos: sus ruedas, no llantas de coche) */
     const key = d.name + '|' + st + '|' + (G.rimCol || 'plata') + '|' + (G.rimSize || 17) + '|' + (G.rimCol === 'carro' ? G.paint : ''); if (rimCache.has(key) && rimCache.get(key).lvl === lvl) return rimCache.get(key).w;
     const col = G.rimCol === 'carro' ? (hexRGB(G.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[G.rimCol] || RIM_COLS.plata, frac = RIM_SIZES[G.rimSize] || 0.7;
     const W = d.wheelMeshes.map((mb, wi) => { if (!mb) return null; let x0 = 1e9, x1 = -1e9, r = 0; for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) { x0 = Math.min(x0, g.pos[i]); x1 = Math.max(x1, g.pos[i]); r = Math.max(r, Math.hypot(g.pos[i + 1], g.pos[i + 2])); }

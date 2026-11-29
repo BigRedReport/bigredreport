@@ -173,8 +173,8 @@
     const O = T.outer; if (O && img.outer) {
       mb.textures.set('MXOUTER', img.outer); const go = mb.group('tex:MXOUTER'), n = O.n, q = new Int16Array(BRR.jsInflate ? new Uint8Array(BRR.jsInflate(unb64(O.hz))).buffer : new ArrayBuffer(n * n * 2)), Y = new Float32Array(n * n);
       for (let i = 0; i < n * n; i++) Y[i] = q[i] / 16 * 16 * BRR.S;
-      const VO = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L, inside = cx > 0.5 && cz > 0.5 && cx < 254.5 && cz < 254.5; return [cx * CS, Y[j * n + i] - (inside ? 0.6 : 0), -cz * CS]; };
-      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const A = VO(i, j), Bq = VO(i + 1, j), C = VO(i + 1, j + 1), D = VO(i, j + 1), u0 = i / (n - 1), u1 = (i + 1) / (n - 1), v0 = j / (n - 1), v1 = (j + 1) / (n - 1), UV = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+      const IN = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L; return cx > 0.5 && cz > 0.5 && cx < 254.5 && cz < 254.5; }, VO = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L; return [cx * CS, Y[j * n + i] - (IN(i, j) ? 4 : 0), -cz * CS]; };   /* (las esquinas dentro de la zona de carrera, hundidas: el terreno basto de fuera no asoma por el de dentro) */
+      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { if (IN(i, j) && IN(i + 1, j) && IN(i, j + 1) && IN(i + 1, j + 1)) continue; const A = VO(i, j), Bq = VO(i + 1, j), C = VO(i + 1, j + 1), D = VO(i, j + 1), u0 = i / (n - 1), u1 = (i + 1) / (n - 1), v0 = j / (n - 1), v1 = (j + 1) / (n - 1), UV = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
         for (const k of [0, 1, 2, 0, 2, 3]) { go.pos.push(...[A, Bq, C, D][k]); go.uv.push(...UV[k]); go.lay.push(0); } } }
   }
   const mxLoad = id => new Promise((ok, ko) => { BRR.MX_HF = BRR.MX_HF || {}; if (BRR.MX_HF[id]) return ok(); const sc = document.createElement('script'); sc.src = 'mx/' + id + '.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });   // terreno, suelo y objetos de un mapa de motocross (se cargan al ir a correr en él)

@@ -512,7 +512,7 @@
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, cf, null, false), [mn, mx] = M.ext, st = M.seat[1][1];
     const gearF = d.gearF.map(r => [r[0] * 1.35, r[1] * 2.3, ...r.slice(2)]);   // se maneja como la Avispa (sobre el Mini) pero con mucha más fuerza: sale disparada
     return { ...d, gearF, name: 'DIRTBIKE', vname: 'DIRTBIKE', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
-      lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, logoSize: 0.11, riderK: RK, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.28, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78 * S, mx[2] - 0.05]], nitro: [0.15, G + 0.55 * S, mx[2]],
+      lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, agile: true, logoSize: 0.11, riderK: RK, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.28, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78 * S, mx[2] - 0.05]], nitro: [0.15, G + 0.55 * S, mx[2]],
       headPos: window.BRR_DBHEAD || [0, G + st + 0.77 * RK, 0.26] };   /* la cabeza a la altura justa para que vaya sentado encima del asiento (depende del tamaño del piloto) */
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------

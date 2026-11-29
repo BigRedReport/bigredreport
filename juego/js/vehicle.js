@@ -596,6 +596,12 @@
         const tw = upY < 0 ? V.cross(up, [0, 1, 0]).map((x, i) => x || (i === 2 ? 1 : 0)) : tilt;
         T = V.add(T, [tw[0] * this.I[0] * k, tw[1] * this.I[1] * k, tw[2] * this.I[2] * k]);
       }
+      // motos de cross: ágiles. Se mantienen derechas (corrige el alabeo, en el suelo y en el aire), en el aire se nivelan hacia donde van y al caer de un salto no pierden la velocidad
+      if (def.agile && !K.fly) { const wf = V.dot(this.w, fwd), rollE = V.dot(V.cross(up, [0, 1, 0]), fwd), kR = grounded ? 40 : 18;
+        T = V.madd(T, fwd, (rollE * kR - wf * (grounded ? 9 : 5)) * this.I[2]);
+        if (!grounded) { const hv = Math.hypot(this.v[0], this.v[2]), dir = hv > 3 ? V.norm(this.v) : [fwd[0], 0, fwd[2]], pitchE = V.dot(V.cross(fwd, V.norm([dir[0], dir[1] * 0.6, dir[2]])), right), wr = V.dot(this.w, right);
+          T = V.madd(T, right, (pitchE * 10 - wr * 3) * this.I[0]); this._airH = Math.max(this._airH || 0, hv); this._airT = (this._airT || 0) + dt; }
+        else if (this._airT) { const hv = Math.hypot(this.v[0], this.v[2]), want = (this._airH || 0) * 0.95; if (this._airT > 0.25 && hv < want && hv > 0.5) { const k = want / hv; this.v[0] *= k; this.v[2] *= k; } this._airT = 0; this._airH = 0; } }
       // integración
       if (!F.every(Number.isFinite)) this._nanAt = 'fuerzas'; else if (!T.every(Number.isFinite)) this._nanAt = 'par';   // diagnóstico: dónde nace un valor imposible
       this.v = V.madd(this.v, F, dt / this.m);
