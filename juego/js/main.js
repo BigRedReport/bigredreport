@@ -1436,8 +1436,8 @@
     for (const e of h.race.ev.splice(0)) {
       if (crazyNoLaps() && (e.type === 'check' || e.type === 'missed' || e.type === 'wrong' || e.type === 'lap')) continue;   // sin vueltas: nada de avisos de controles
       if (e.type === 'beep' && first && isKanjoLevel(curLevelId) && e.n >= 1 && e.n <= 3) { try { const v = new Audio('music/kj_' + e.n + '.mp3'); v.volume = Math.min(1, ((+opt.vvoice || 100) / 100) * ((+opt.vmaster || 100) / 100)); v.play().catch(() => { }); } catch (er) { } }   /* Kanjo Loop: «san, ni, ichi» en japonés con el 3, 2, 1 */
-      if (e.type === 'beep') { flash(h, String(e.n), 1, 'big cnt n' + e.n); if (first && audio) { audio.play('SAMPLES/BEEP3.WAV'); if (e.n === 3 && snd.pickVoice) { const v = pickV('READYGO'); if (v) audio.voice(v, true); } } }
-      if (e.type === 'go') { flash(h, '¡YA!', 1, 'big cnt go'); if (first && audio) audio.play('SAMPLES/BEEP4.WAV'); }
+      if (e.type === 'beep') { const kj = isKanjoLevel(curLevelId) && e.n >= 1 && e.n <= 3; flash(h, kj ? '一二三'[e.n - 1] : String(e.n), 1, 'big cnt n' + e.n + (kj ? ' kanji' : ''));   /* Kanjo Loop: 三 二 一 */ if (first && audio) { audio.play('SAMPLES/BEEP3.WAV'); if (e.n === 3 && snd.pickVoice) { const v = pickV('READYGO'); if (v) audio.voice(v, true); } } }
+      if (e.type === 'go') { if (isKanjoLevel(curLevelId)) flash(h, '行', 1, 'big cnt go kanji'); else flash(h, '¡YA!', 1, 'big cnt go');   /* Kanjo Loop: 行 (¡vamos!) */ if (first && audio) audio.play('SAMPLES/BEEP4.WAV'); }
       if (e.type === 'check') { flash(h, `Control ${e.num}/${e.of}  ·  ${fmt(e.split)}`, 2); if (audio) audio.play('GEN/CHECKPOI.WAV'); }
       if (e.type === 'missed' && driftMode) continue;
       if (e.type === 'missed') { if (opt.hudstyle === 'original') h.oMsg = { k: 40, t: 2.5 }; else flash(h, '¡Te has saltado un control! Vuelve atrás', 2.5, 'warn'); if (audio) audio.play('GEN/CHCKMIS.WAV'); }
