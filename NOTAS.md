@@ -7,6 +7,13 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.3**
+- Kanjo Loop con estilo dibujo (cel shading), activado de serie y con opción para quitarlo.
+- Letras japonesas de manga: rastro al derrapar, golpes y tubo de escape al acelerar o cambiar de marcha.
+- Líneas de velocidad en los bordes de la pantalla al ir muy rápido.
+- Cuenta atrás con kanjis 三 二 一 行 y voces «san, ni, ichi»; grito al cruzar la meta.
+- Piloto sentado de verdad en la vespa, la moto de nieve y el quad, con las manos al manillar sin deformarse.
+
 **Novedades de la 1.2.2**
 - **Quad:** más pequeño y con la física del jeep (solo giran las ruedas de delante).
 - **Torneo:** «Siguiente carrera» ya no falla con progresos guardados que no encajan con las series actuales.
