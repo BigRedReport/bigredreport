@@ -3,7 +3,7 @@ import json, base64, os, glob, io, sys, re
 from PIL import Image
 G = '/home/claude/bigredreport/juego'
 T = json.load(open('/home/claude/mx/out/tracks.json')); MAPS = json.load(open('/home/claude/mx/out/maps.json')); ORIG = json.load(open('/home/claude/mx/out/orig.json'))
-withOrig = '--orig' in sys.argv   # pistas originales de Motocross Madness 2: solo para probar aquí (no se suben)
+withOrig = True   # (las tres bajas originales de Motocross Madness 2 van incluidas: el usuario lo ha pedido)
 T = [t for t in T if withOrig or not ORIG.get(t['map'])]
 SRC = {'brrmx-10lapper': '10lapper', 'brrmx-denver': '2001denver', 'brrmx-woods': 'ARunThroughTheWoods', 'brrmx-arctic': 'ArcticRide', 'brrmx-arizona': 'Arizona-Acres', 'brrmx-carpal': 'HDS_CarpalTunnelSX', 'brrmx-severed': 'Severed2', 'brrmx-suixycle': 'suixycle',
        'brrbaja-beachbums': 'beachbums', 'brrbaja-bioco': 'idb', 'brrbaja-redcanyon': 'redcanyon', 'brrbaja-turtlerock': 'turtlerock', 'brrbaja-wrek': 'wrek', 'brrbaja-moonshine': 'msc', 'brrbaja-mesa': 'mesabaja', 'brrbaja-beaver': 'BAJA01', 'brrbaja-cochabamba': 'BAJA02', 'brrbaja-mogollon': 'BAJA04'}
