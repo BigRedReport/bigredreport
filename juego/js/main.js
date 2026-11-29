@@ -394,7 +394,7 @@
       const oy = body.verts.filter(Boolean).map(v => v[1]), y0 = Math.min(...oy), y1 = Math.max(...oy), hip = y0 + (y1 - y0) * 0.52, L = y1 - hip;
       // brazos al volante: los brazos (lo que sobresale a los lados por debajo del hombro) giran en el hombro hacia delante y un poco hacia dentro
       const xm = Math.max(...body.verts.filter(Boolean).map(v => Math.abs(v[0]))), ax = xm * 0.6, sy = y0 + (hip - y0) * 0.17, AL = Math.max(1, hip - sy), th = 0.97, cT = Math.cos(th), sT = Math.sin(th);
-      const mkArm = (th, inw) => { const cT = Math.cos(th), sT = Math.sin(th); return v => { if (!v || v[1] <= sy || v[1] >= hip + AL * 0.28 || Math.abs(v[0]) < (v[1] > hip - 2.5 ? xm * 0.51 : ax)) return v; const sx = Math.sign(v[0]), rx = v[0] - sx * ax, ry = v[1] - sy, rz = v[2], t = Math.min(1, ry / AL);
+      const mkArm = (th, inw) => { const cT = Math.cos(th), sT = Math.sin(th); return v => { if (!v || v[1] <= sy || v[1] >= hip + AL * 0.42 || Math.abs(v[0]) < (v[1] > sy + AL * 0.45 ? xm * 0.53 : ax)) return v;   /* bajo la axila, todo el brazo hasta la mano (antes la cara de dentro del antebrazo y el final de la mano se quedaban pegados al cuerpo y se estiraban) */ const sx = Math.sign(v[0]), rx = v[0] - sx * ax, ry = v[1] - sy, rz = v[2], t = Math.min(1, ry / AL);
         return [sx * ax + rx * 0.8 - sx * xm * inw * t, sy + ry * cT - rz * sT, ry * sT + rz * cT]; }; };
       const arm = mkArm(th, 0.32), armSki = mkArm(JS_POSE.th, JS_POSE.inw);
       const torso = { ...body, verts: body.verts.map(v => { v = arm(v); if (!v || v[1] <= hip) return v; const d = v[1] - hip; return d <= L * 0.5 ? [v[0], hip + d * 0.12, v[2] + d] : [v[0], hip + L * 0.06 + (d - L * 0.5) * 0.18, v[2] + d]; }) };
@@ -402,7 +402,9 @@
       const mkSki = (P, armF) => ({ ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip) return v; const d = v[1] - hip, h = L * 0.5, d1 = Math.min(d, h), d2 = Math.max(0, d - h), sx = Math.sign(v[0]) || 1;
         return [v[0] + sx * (d1 * P.spread + d2 * P.spread2), hip + d1 * P.tDown + d2 * P.sDown, v[2] + d1 * P.tFwd + d2 * P.sFwd]; }) }), torsoSki = mkSki(JS_POSE, armSki), torsoBike = mkSki(HB_POSE, mkArm(HB_POSE.th, HB_POSE.inw));   // moto aérea: rodillas hacia delante y pies atrás, en los estribos
       const pal = skinPal(charPalFor(team, paint), c.sk), tm = n => A.get(n + '.TM'), mk = t => { const mb = new BRR.MeshBuilder(pal); mb.addModel(t, v => place(bxf(v)), tm); mb.addModel(hatHead(c, head, v => place(hxf(v))), v => place(hxf(v)), tm); addAccs(mb, c, usedV(head).map(v => place(hxf(v)))); return R.upload(mb); };
-      out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike);
+      const AV_POSE = window.BRR_AVPOSE || { th: 1.15, inw: 0.1, spread: 0.1, spread2: 0.02, tDown: 0.15, tFwd: 0.95, sDown: 0.97, sFwd: 0.12 },   // escúter: sentado con las rodillas juntas y los pies en la plataforma
+        SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
+      out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike); out.scoot = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); out.sled = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
@@ -2807,7 +2809,7 @@
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos) { const hy = c.def.headYaw || 0, HR = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm;   /* (lancha neumática: sentado de lado, junto al motor) */
-      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
+      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
     if (dd.brake && c.brakeLight) { R.drawGlow(dd.brake, BRR.M4.fromRT(Rm, pb), 1.7);   // luces de freno, con halo de luz
       if (fx && c.def.brakeSpots) for (const q of c.def.brakeSpots) { const p = V.add(cp, BRR.mv(Rm, [q[0], q[1], q[2] + 0.05])); fx.glow(p, [1, 0.12, 0.08, 0.55], 0.45); fx.glow(p, [1, 0.55, 0.45, 0.6], 0.16); } }
     for (const d of dd.deco) {   // hélices, rotores, timones y orugas

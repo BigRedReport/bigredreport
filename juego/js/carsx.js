@@ -479,7 +479,7 @@
     const G = Math.min(...d.wheels.map(w => w.c[1] - w.radius)), COL = [P, [0.75, 0.76, 0.78], [0.05, 0.05, 0.05], [0.4, 0.24, 0.14], [0.45, 0.45, 0.47], [0.95, 0.95, 0.88]];
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => COL[k] || P, null, false), [mn, mx] = M.ext;   // por las dos caras (si no, las ruedas y partes de la malla quedaban invisibles)
     return { ...d, name: 'AVISPA', vname: 'AVISPA', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: d.wheels.map(() => null), lean: true, oneTrack: true, groundY: G,
-      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [Math.min(0.32, mx[0]), mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.52, mx[2] - 0.02]], nitro: [0.12, G + 0.3, mx[2]], headPos: window.BRR_AVHEAD || [0, G + 1.36, 0.22] };
+      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [Math.min(0.32, mx[0]), mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.52, mx[2] - 0.02]], nitro: [0.12, G + 0.3, mx[2]], headPos: window.BRR_AVHEAD || [0, G + 1.1, 0.2] };
   }
   // ---------- cortacésped aéreo (helicópteros): malla del modelo (mower_data.js) sobre el helicóptero ligero (misma física: vuela y se maneja como él, sin rotor), con el piloto sentado en el asiento ----------
   function mower(d, P) {
@@ -496,7 +496,7 @@
     const wf = M.wheels.front, wr = M.wheels.rear, { W, M: WM, G } = placeWheels(d4, wf, wr, [0.72, 0.73, 0.76]), [mn, mx] = M.ext;   // ruedas del juego
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => { const c = M.cols[k]; return c === 'paint' ? P : c || P; }, null, false);
     return { ...d, name: 'QUAD', vname: 'QUAD', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
-      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [mx[0], mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.4, mx[2]], headPos: window.BRR_QDHEAD || [0, G + M.seat[0] + 0.62, 0.08] };
+      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [mx[0], mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.4, mx[2]], headPos: window.BRR_QDHEAD || [0, G + M.seat[0] + 0.5, 0.08] };
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
   function snowbike(d, P) {
@@ -504,7 +504,7 @@
     const G = window.BRR_SBOFF != null ? window.BRR_SBOFF : d.wheels && d.wheels.length ? Math.min(...d.wheels.map(w => w.c[1] - w.radius)) : d.box.c[1] - d.box.h[1];   // el suelo del quitanieves (bajo sus ruedas u orugas)
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => { const c = M.cols[k]; return c === 'paint' ? P : c === 'glass' ? [0.08, 0.1, 0.13] : c || P; }, null, false), [mn, mx] = M.ext;   // por las dos caras
     return { ...d, name: 'SNOWBIKE', vname: 'SNOWBIKE', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: (d.wheels || []).map(() => null), parts: [], blade: null, groundY: G, logoCol: P, logoFront: true, logoTop: true,
-      box: d.box, hitBox: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] * 0.85, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.45, mx[2]], headPos: window.BRR_SBHEAD || [0, G + M.seatTop + 0.62, 0.32] };
+      box: d.box, hitBox: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] * 0.85, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.45, mx[2]], headPos: window.BRR_SBHEAD || [0, G + M.seatTop + 0.46, 0.32] };
   }
   // ---------- ciberpickup: malla del modelo (cyber_data.js) con ruedas del juego en sus pasos de rueda; motor, marchas, peso y suspensión del dumper ----------
   function cyber(d, P, gl) {
