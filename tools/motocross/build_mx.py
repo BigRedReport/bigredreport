@@ -69,11 +69,14 @@ def tree_obj(kind, x, z, hm, rnd):
         return {'n': kind, 'x': x, 'z': z, 'r': rnd.randrange(360), **({'k': round(max(2, min(9, hm)), 2)} if kind == 'CACTUS' else {})}
     if kind == 'hoja' and rnd.random() < 0.18: kind = rnd.choice(['otono', 'amarillo'])
     return {'n': 'MXT_%s%d' % ({'pino': 'PI', 'nieve': 'NI', 'hoja': 'HO', 'otono': 'OT', 'amarillo': 'AM', 'seco': 'SE'}[kind], rnd.randrange(NT[kind])), 'x': x, 'z': z, 'r': rnd.randrange(360), 'k': round(max(3, min(22, hm)), 2)}
-def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
+def place_objs(b, base, pts, x0, z0, cell, n, sc, extra, hat=None, gcol=None):
     rnd = random.Random(_z.crc32(b.encode())); objs = []; half = extra.get('w', 12) / 2
     inside = lambda mx, mz: 3 * cell < mx - x0 < 252 * cell and 3 * cell < mz - z0 < 252 * cell
-    ox = lambda mx: round((mx - x0) / 8, 3)
+    ox = lambda mx: round((mx - x0) / 8, 3); oz = lambda mz: round((mz - z0) / 8, 3)
     models, stadium = scn_models(b); cnt = {}
+    floor = 0
+    if stadium and hat:
+        hs = sorted(hat(x0 + i * cell * 8, z0 + j * cell * 8) for i in range(32) for j in range(32)); floor = hs[len(hs) // 8]
     for slt, P, L in models:
         nm = obj_name(slt)
         if not nm: continue
@@ -82,7 +85,7 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
         if not inside(mx, mz): continue
         a = math.degrees(math.atan2(-L[0], L[2]))
         if nm.startswith('PACA'): a += 90   # las balas del original van a lo largo de la pista
-        objs.append({'n': nm, 'x': ox(mx), 'z': ox(mz), 'r': round(a, 1)}); cnt[nm] = cnt.get(nm, 0) + 1
+        objs.append({'n': nm, 'x': ox(mx), 'z': oz(mz), 'r': round(a, 1)}); cnt[nm] = cnt.get(nm, 0) + 1
     # gradas alrededor de los estadios (mirando hacia la pista)
     if stadium:
         L = 255 * cell; c0 = (x0 + L / 2, z0 + L / 2)
@@ -91,7 +94,8 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
                 d = 6.5
                 mx, mz, a = [(x0 + t, z0 + d, 180), (x0 + L - d, z0 + t, 90), (x0 + t, z0 + L - d, 0), (x0 + d, z0 + t, 270)][side]
                 if seg_dist(mx, mz, pts) < half + 14: continue
-                objs.append({'n': 'GRADA', 'x': ox(mx), 'z': ox(mz), 'r': a}); cnt['GRADA'] = cnt.get('GRADA', 0) + 1
+                if hat and any(hat(mx + u, mz + v) > floor + 0.35 for u in (-16, -8, 0, 8, 16) for v in (-8, 0, 8)): continue   # ni encima de la pista
+                objs.append({'n': 'GRADA', 'x': ox(mx), 'z': oz(mz), 'r': a}); cnt['GRADA'] = cnt.get('GRADA', 0) + 1
     # árboles: los del ecosistema de la pista (.esb), donde estaban; y de fondo, alrededor
     trees = []
     ef = 'conv/%s/esb.lines' % b
@@ -108,10 +112,19 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
             mx, mz = ux * span / 65536 * FT, uz * span / 65536 * FT
             if inside(mx, mz): trees.append((k, mx, mz, h * FT))
     rnd.shuffle(trees); keep = []
+    # el color de la tierra de la pista (sobre la línea del recorrido): ningún árbol encima de un suelo de ese color cerca del recorrido
+    dirt = None
+    if gcol:
+        PL = pts if not (pts and isinstance(pts[0], list)) else [p for q in pts for p in q]
+        C = np.array([gcol(p[0], p[1]) for p in PL for _ in [0]], float); dirt = np.median(C, 0)
+    def on_dirt(mx, mz):
+        if dirt is None: return False
+        c = np.array(gcol(mx, mz), float); return np.abs(c - dirt).sum() < 70 and seg_dist(mx, mz, pts) < 45
     for k, mx, mz, hm in trees:
         if len(keep) >= extra.get('trees', 700): break
         if seg_dist(mx, mz, pts) < half + 4: continue
-        keep.append(tree_obj(k, ox(mx), ox(mz), hm, rnd))
+        if on_dirt(mx, mz): continue
+        keep.append(tree_obj(k, ox(mx), oz(mz), hm, rnd))
     # de fondo: por el borde de la zona de carrera
     env = re.sub(r'\d', '', base); bg = {'DIRT': ['pino', 'hoja', 'hoja'], 'SNOW': ['nieve'], 'RUF': ['seco', 'CACTUS', 'seco']}.get(env, ['hoja'])
     L = 255 * cell; want = 0 if stadium else extra.get('bgtrees', 260 if len(keep) < 150 else 80); tries = 0; nb = 0
@@ -121,7 +134,8 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
         mx, mz = [(x0 + t, z0 + 4 + e), (x0 + L - 4 - e, z0 + t), (x0 + t, z0 + L - 4 - e), (x0 + 4 + e, z0 + t)][side]
         if seg_dist(mx, mz, pts) < half + 10: continue
         if stadium and 4 + e < 13: continue   # detrás de las gradas
-        keep.append(tree_obj(rnd.choice(bg), ox(mx), ox(mz), rnd.uniform(6, 14), rnd)); nb += 1
+        if on_dirt(mx, mz): continue
+        keep.append(tree_obj(rnd.choice(bg), ox(mx), oz(mz), rnd.uniform(6, 14), rnd)); nb += 1
     objs += keep
     print('   objetos', cnt, 'árboles', len(keep))
     return objs
@@ -143,6 +157,7 @@ def build(b, tid, name, base, out_js_list, out_img_dir, extra):
     if st:
         v = [list(map(float, re.findall(r'-?[\d.]+(?:e-?\d+)?', g))) for g in re.findall(r'\[([^\]]+)\]', st)]
         sp = (v[0][0] * FT, v[0][2] * FT); k = min(range(len(pts)), key=lambda i: math.hypot(pts[i][0] - sp[0], pts[i][1] - sp[1])); pts = pts[k:] + pts[:k]
+    if extra.get('reverse'): pts = [pts[0]] + pts[1:][::-1]   # en el sentido contrario al del archivo
     xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
     MARG = extra.get('margin', 24)
     L = max(max(xs) - min(xs), max(zs) - min(zs)) + 2 * MARG; cell = L / 255.0
@@ -197,11 +212,14 @@ def build(b, tid, name, base, out_js_list, out_img_dir, extra):
     os.makedirs(out_img_dir, exist_ok=True)
     Image.fromarray(imo).save(os.path.join(out_img_dir, tid + '_o.jpg'), quality=70, optimize=True)
     Image.fromarray(img).save(os.path.join(out_img_dir, tid + '.jpg'), quality=extra.get('q', 80), optimize=True)
+    def gcol(mx, mz):
+        i = int((mx - x0 + cell / 2) / (L + cell) * W); j = int((mz - z0 + cell / 2) / (L + cell) * W)
+        return img[min(max(j, 0), W - 1), min(max(i, 0), W - 1)] if True else None
     MAPS[tid] = {'hf': base64.b64encode(hz).decode(), 'ho': outer.pop('hz')}
     if routes:
-        objs = place_objs(b, base, [r['pts'] for r in routes], x0, z0, cell, n, sc, extra)
+        objs = place_objs(b, base, [r['pts'] for r in routes], x0, z0, cell, n, sc, extra, None, gcol)
         for k, r in enumerate(routes):
-            P = r['pts']; lk = r['look']; ll = math.hypot(*lk) or 1; d = (lk[0] / ll, lk[1] / ll)
+            P = r['pts']; lk = (P[1][0] - P[0][0], P[1][1] - P[0][1]); ll = math.hypot(*lk) or 1; d = (lk[0] / ll, lk[1] / ll)   # mirando hacia el siguiente waypoint
             pre = (P[0][0] - d[0] * 30, P[0][1] - d[1] * 30)   # un punto detrás de la salida: la parrilla mira hacia el primer tramo
             road = [[round((p[0] - x0) / cell, 2), round((p[1] - z0) / cell, 2)] for p in P + [pre]]
             T = {'v': 1, 'brr': 'track', 'id': '%s-r%d' % (tid, k + 1), 'map': tid, 'name': '%s · %s' % (name, extra['rnames'][k]) if k < len(extra.get('rnames', [])) else '%s · ruta %d' % (name, k + 1), 'author': extra.get('author', ''), 'pid': 'brr', 'base': base, 'w': extra.get('w', 30), 'cellK': round(cell / 8, 5), 'mx': 1, 'baja': 1, 'kind': 'mx',
@@ -211,7 +229,8 @@ def build(b, tid, name, base, out_js_list, out_img_dir, extra):
             out_js_list.append(T)
         print(b, tid, 'baja L=%.0fm cell=%.2fm h=%.1f..%.1f m rutas=%d' % (L, cell, hm.min(), hm.max(), len(routes)))
         return
-    objs = place_objs(b, base, pts, x0, z0, cell, n, sc, extra)
+    hat = lambda mx, mz: float(samp(np.array(mx / (sc * FT)), np.array(mz / (sc * FT))))
+    objs = place_objs(b, base, pts, x0, z0, cell, n, sc, extra, hat, gcol)
     T = {'v': 1, 'brr': 'track', 'id': tid, 'map': tid, 'name': name, 'author': extra.get('author', ''), 'pid': 'brr', 'base': base, 'w': extra.get('w', 12), 'cellK': round(cell / 8, 5), 'mx': 1, 'kind': 'mx',
          'road': road, 'ground': 'mx/' + tid + '.jpg', 'outer': outer, 'objs': objs, 'laps': extra.get('laps', 3), 'nitros': 0, 'surf': extra.get('surf', 'tierra'), 'rev': 1}
     for k in ('hora', 'clima', 'desc', 'placeName'):
@@ -220,11 +239,11 @@ def build(b, tid, name, base, out_js_list, out_img_dir, extra):
     print(b, tid, 'L=%.0fm cell=%.2fm h=%.1f..%.1f m pts=%d' % (L, cell, hm.min(), hm.max(), len(road)))
     return T
 if __name__ == '__main__':
-    TR = [('10lapper', 'brrmx-10lapper', '10 Lapper', 'DIRT2', {'author': 'TDM Destroyer_X'}),
+    TR = [('10lapper', 'brrmx-10lapper', '10 Lapper', 'DIRT2', {'author': 'TDM Destroyer_X', 'reverse': 1}),
           ('2001denver', 'brrmx-denver', 'Denver Arena-X', 'DIRT2', {'author': 'tk_xero'}),
-          ('ARunThroughTheWoods', 'brrmx-woods', 'A Run Through The Woods', 'DIRT2', {'author': 'MxPro318'}),
-          ('ArcticRide', 'brrmx-arctic', 'Arctic Ride', 'SNOW1', {'author': 'hkr thuxter', 'surf': 'nieve'}),
-          ('Arizona-Acres', 'brrmx-arizona', 'Arizona Acres', 'RUF2', {'author': 'Rocket Creations'}),
+          ('ARunThroughTheWoods', 'brrmx-woods', 'A Run Through The Woods', 'DIRT2', {'author': 'MxPro318', 'w': 24}),
+          ('ArcticRide', 'brrmx-arctic', 'Arctic Ride', 'SNOW1', {'author': 'hkr thuxter', 'surf': 'nieve', 'w': 18}),
+          ('Arizona-Acres', 'brrmx-arizona', 'Arizona Acres', 'RUF2', {'author': 'Rocket Creations', 'w': 20}),
           ('HDS_CarpalTunnelSX', 'brrmx-carpal', 'Carpal Tunnel SX', 'DIRT2', {'author': 'VRT MCMnut'}),
           ('Severed2', 'brrmx-severed', 'Severed 2', 'DIRT2', {'hora': 'noche'}),
           ('suixycle', 'brrmx-suixycle', 'SuiXycle', 'DIRT2', {'author': 'mudfugga'})]
