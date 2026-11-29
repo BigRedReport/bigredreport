@@ -424,6 +424,7 @@
       // marcha: adelante, freno o atrás
       let drive = 0;
       if (throttle > 0.01) drive = throttle * curve(def.gearF, vf > 0 ? spdScript : 0) / 600 * 7.5 * this.m * (GP ? GPF : 1) * (this.kartMode ? 1.3 : 1);   // karting: sale más fuerte de las curvas
+      if (def.hillAssist && throttle > 0.01 && vf > -0.5) { const fy = this.forward()[1]; if (fy > 0) drive += throttle * def.hillAssist * 9.81 * this.m * fy; }   // motos de cross: suben las cuestas sin perder fuerza (compensa casi toda la pendiente)
       // F1: tracción y empuje de un monoplaza (0-100 en unos 2,5 s; adaptado a la escala del juego, punta ~260 km/h)
       // nitro: empuje extra y supera la velocidad máxima
       if (this.derbyMode) { drive *= this.def.name === 'MINI' ? 1.35 : 1.15; if (inp.nitro && this.nitroBar > 0 && throttle > 0.1) { this.nitroBar = Math.max(0, this.nitroBar - dt / 5); this.nitroT = Math.max(this.nitroT, 0.05); } }   /* derbi: algo más de fuerza (el Mini, más) y el nitro va con una barra que se gasta mientras se aprieta el botón */
