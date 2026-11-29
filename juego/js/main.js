@@ -544,7 +544,7 @@
   // ---------- menú principal: pantallas y navegación ----------
   const VIEWS = {
     home: { pane: 'home', col: 'h_main', title: '' }, single: { pane: 'home', col: 'h_single', title: 'Un jugador', back: 'home' }, multi: { pane: 'home', col: 'h_multi', title: 'Multijugador', back: 'home' },
-    quick: { pane: 'quick', title: 'Carrera rápida', back: 'single' }, gp: { pane: 'quick', title: 'Grand Prix', back: 'single' }, f1: { pane: 'quick', title: 'Fórmula 1', back: 'single' }, kart: { pane: 'quick', title: 'Karting', back: 'single' }, kanjo: { pane: 'quick', title: 'Kanjo Loop', back: 'single' }, derby: { pane: 'quick', title: 'Destruction Derby', back: 'single' }, drift: { pane: 'quick', title: 'Modo drift', back: 'single' }, tt: { pane: 'quick', title: 'Contrareloj', back: 'single' }, free: { pane: 'quick', title: 'Modo libre', back: 'single' }, split: { pane: 'quick', title: 'Pantalla partida', back: 'multi' },
+    quick: { pane: 'quick', title: 'Carrera rápida', back: 'single' }, gp: { pane: 'quick', title: 'Grand Prix', back: 'single' }, f1: { pane: 'quick', title: 'Fórmula 1', back: 'single' }, kart: { pane: 'quick', title: 'Karting', back: 'single' }, kanjo: { pane: 'quick', title: 'Kanjo Loop', back: 'single' }, derby: { pane: 'quick', title: 'Destruction Derby', back: 'single' }, drift: { pane: 'quick', title: 'Drift', back: 'single' }, tt: { pane: 'quick', title: 'Contrareloj', back: 'single' }, free: { pane: 'quick', title: 'Modo libre', back: 'single' }, split: { pane: 'quick', title: 'Pantalla partida', back: 'multi' },
     tourn: { pane: 'tourn', title: 'Campeonato', back: 'single' }, online: { pane: 'online', title: 'Online', back: 'multi' }, lan: { pane: 'online', title: 'Red local (LAN)', back: 'multi' },
     mods: { pane: 'mods', title: 'Mods', back: 'home' }, profile: { pane: 'profile', title: 'Piloto y escudería', back: 'home' } };
   let view = 'home', qmode = 'quick', ttMode = false, freeMode = false, kjLibre = false, driftMode = false, driftNet = null;
@@ -2312,7 +2312,7 @@
   const gpPrev = t => { try { const r = typeof t.road === 'string' ? JSON.parse(t.road) : t.road; return BRR.editor.preview(r.map(q => [q[0], q[1]]), t.base); } catch (e) { return ''; } };   // sin portada: el dibujo del trazado
   function gpOpen(kind) {
     if (!files) return; if (kind) gpKind = kind; const D = gpKind === 'drift', L = gpTracks(gpKind); let sel = D ? gpSelD : gpSel; if (!sel || !L.some(g => g.id === sel)) sel = L[0] && L[0].id; if (D) gpSelD = sel; else gpSel = sel;
-    $('gp_title').textContent = D ? '💨 Modo drift' : '🏎️ Grand Prix'; $('gp_desc').textContent = D ? 'Libre y sin final: derrapa, encadena combos y bate tu récord en cada circuito.' : 'Circuitos largos inspirados en circuitos reales. En este modo todos los coches van mucho más rápido, frenan más y tienen más agarre.';
+    $('gp_title').textContent = D ? '💨 Drift' : '🏎️ Grand Prix'; $('gp_desc').textContent = D ? 'Libre y sin final: derrapa, encadena combos y bate tu récord en cada circuito.' : 'Circuitos largos inspirados en circuitos reales. En este modo todos los coches van mucho más rápido, frenan más y tienen más agarre.';
     $('gp_lapsw').hidden = $('gp_cup').hidden = D; $('gp_rowB').style.display = D ? 'none' : ''; $('gp_race').textContent = D ? '▶ Derrapar' : '▶ Carrera';
     $('gp_tracks').innerHTML = L.map(g => `<button class="gptrack${g.id === sel ? ' on' : ''}" data-gp="${g.id}"><img src="${g.t.cover || gpPrev(g.t)}" alt=""><b data-notr>${esc(g.name)}</b><span class="small">${(g.t.len ? (g.t.len / 1000).toFixed(1) + ' km' : '')}</span></button>`).join('') || '<p class="small">No hay circuitos.</p>';
     for (const b of $('gp_tracks').querySelectorAll('[data-gp]')) b.onclick = () => { if (D) gpSelD = b.dataset.gp; else gpSel = b.dataset.gp; gpOpen(); };
@@ -2905,7 +2905,7 @@
   // el que se elimina desaparece (sin física, sin choques, sin dibujo); gana el último que queda
   let crazy = null, crazyId = 0, crazyPick = 'normal';   // crazyPick: solo lo pone «Correr» del menú moderno
   const BOMB_T = 60, ZOMBIE_T = 300, COPS_T = 300;
-  const CRAZY_NAME = { drift: 'Modo drift', gp: 'Grand Prix', f1: 'Fórmula 1', elim_cp: 'Eliminación', bomba: 'Bomba caliente', zombie: 'Infección zombi', polis: 'Polis y cacos', kart: 'Modo kart', kartgp: 'Karting', kanjo: 'Kanjo Loop', derby: 'Destruction Derby' };
+  const CRAZY_NAME = { drift: 'Drift', gp: 'Grand Prix', f1: 'Fórmula 1', elim_cp: 'Eliminación', bomba: 'Bomba caliente', zombie: 'Infección zombi', polis: 'Polis y cacos', kart: 'Modo kart', kartgp: 'Karting', kanjo: 'Kanjo Loop', derby: 'Destruction Derby' };
   const crazyR = () => crazy && crazy.mode !== 'kart';   // modos con eliminados/ganadores propios (el kart es una carrera normal)
   const crazyNoLaps = () => crazyJump() || !!(crazy && crazy.mode === 'derby') || !!(lvl && lvl.derby);   // sin vueltas ni controles
   const crazyJump = () => crazy && (crazy.mode === 'bomba' || crazy.mode === 'zombie' || crazy.mode === 'polis' || crazy.mode === 'derby');   // (en el derbi también)   // modos sin vueltas: se puede saltar
