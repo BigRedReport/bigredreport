@@ -6,7 +6,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR;
-  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, GT: { base: 'MINI', name: 'GT' }, GTS: { base: 'MINI', name: 'GT Sprint' }, CIVICO: { base: 'MINI', name: 'Cívico' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
+  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, GT: { base: 'MINI', name: 'GT' }, GTS: { base: 'MINI', name: 'GT Sprint' }, CIVICO: { base: 'MINI', name: 'Cívico' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, DIRTBIKE: { base: 'JEEP', name: 'Moto de cross' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
   const orig = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return orig(files, name, lvl, team, extra);
@@ -86,6 +86,7 @@
     if (BRR.KJ_MESH && BRR.KJ_MESH[NM]) return kjcar(d, (extra.paint || (NM === 'SUPREMO' ? [225, 120, 20] : NM === 'BAMBINO' ? [140, 190, 225] : NM === 'DEFENSOR' ? [38, 72, 44] : NM === 'MONTES' ? [196, 194, 184] : NM === 'ROTATIVO' ? [236, 236, 232] : NM === 'PANDA' ? [238, 238, 234] : NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [40, 70, 160])).map(v => v / 255), gl, NM);
     if (NM === 'AVISPA') return avispa(d, (extra.paint || [220, 140, 152]).map(v => v / 255));
     if (NM === 'MOWER') return mower(d, (extra.paint || [24, 110, 20]).map(v => v / 255));
+    if (NM === 'DIRTBIKE') return dirtbike(d, (extra.paint || [214, 52, 34]).map(v => v / 255));
     if (NM === 'QUAD') return quad(d, (extra.paint || [240, 196, 24]).map(v => v / 255));
     if (NM === 'SNOWBIKE') return snowbike(d, (extra.paint || [200, 22, 22]).map(v => v / 255));
     if (NM === 'HOVERBIKE') return hoverbike(d, (extra.paint || [222, 196, 28]).map(v => v / 255));
@@ -497,6 +498,19 @@
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => { const c = M.cols[k]; return c === 'paint' ? P : c || P; }, null, false);
     return { ...d, name: 'QUAD', vname: 'QUAD', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
       box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [mx[0], mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.4, mx[2]], headPos: window.BRR_QDHEAD || [0, G + M.seat[0] + 0.5, 0.08] };
+  }
+  // ---------- moto de cross (Motocross): malla del modelo (dirtbike_data.js) sobre el jeep (misma física), con sus dos ruedas girando (se dibujan en el centro; las cuatro de la física van algo abiertas para que no vuelque),
+  //            inclinándose en las curvas como la Avispa y con un solo rastro ----------
+  function dirtbike(d, P) {
+    const M = BRR.DIRTBIKE_MESH; if (!M) return d;
+    const zs = d.wheels.map(w => w.c[2]), zf = Math.min(...zs), zr = Math.max(...zs), d4 = d.wheels.filter(w => w.c[2] === zf || w.c[2] === zr), G = Math.min(...d.wheels.map(w => w.c[1] - w.radius));
+    const COL = [P, [0.72, 0.73, 0.76], [0.12, 0.12, 0.13], [0.05, 0.05, 0.055], [0.95, 0.95, 0.9]], cf = k => COL[k] || P;
+    const W = d4.map(w => { const q = w.c[2] < 0 ? M.front : M.rear; return { ...w, c: [Math.sign(w.c[0]) * 0.3, G + q[2], q[1]], radius: q[2], dx: 0 }; });
+    const seen = {}, WM = W.map(w => { const k = w.c[2] < 0 ? 'f' : 'r'; if (seen[k]) return null; seen[k] = 1; return meshCar(d.mesh.pal, M['w' + k], cf, null, false).mb; });
+    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, cf, null, false), [mn, mx] = M.ext, st = M.seat[1][1];
+    return { ...d, name: 'DIRTBIKE', vname: 'DIRTBIKE', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
+      lean: true, oneTrack: true, steerVis: 0.45, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.3, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78, mx[2] - 0.05]], nitro: [0.15, G + 0.55, mx[2]],
+      headPos: window.BRR_DBHEAD || [0, G + st + 0.38, 0.02] };
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
   function snowbike(d, P) {

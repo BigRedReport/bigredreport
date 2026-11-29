@@ -169,7 +169,7 @@
   const FREE_ONLY = new Set(['CITY3']);   // circuitos solo para el modo libre (fuera de carrera rápida, contrarreloj, retos, online y clasificaciones)
   const LEVEL_NAMES = { CITY: 'Ciudad', DIRT: 'Tierra', MOON: 'Marte', WATER: 'Río', SNOW: 'Nieve', RUF: 'Desierto', RIG: 'Plataforma', CHOPPER: 'Helicóptero', TEST: 'Prueba' };
   const VEH_NAMES = { MINIMO: 'Mínimo 50', PANDA: 'Tofu 86', GT: 'GT Racer', KART: 'Go-kart', F1: 'Fórmula', GTS: 'GT Sprint', CIVICO: 'Cívico', BAV30: 'B 30', ZETA35: 'Lady350', JEEP: 'Jeep', MINI: 'Mini', BEETLE: 'Escarabajo', ATV: 'Quad 6x6', CAT: 'Dumper', MONS: 'Monster truck', TRUCK: 'Camión', JCB: 'Excavadora', CABBET: 'Escarabajo descapotable', CABMINI: 'Mini descapotable',
-    PLOUGH: 'Quitanieves', SNOWCAT: 'Máquina de nieve', BUGGY: 'Buggy lunar', JETCAR: 'Jet car', UFO: 'OVNI', INFLATE: 'Lancha neumática', JETSKI: 'Moto de agua', SNOWBIKE: 'Moto de nieve', QUAD: 'Quad', MONTES: 'Montés 4x4', CYBER: 'Ciberpickup', SUPREMO: 'Supremo', HORIZONTE: 'Horizonte', HOVERBIKE: 'Moto aérea', BAMBINO: 'Bambino', DEFENSOR: 'Defensor', ROTATIVO: 'Rotativo', MOWER: 'Hover Mower', AVISPA: 'Avispa', HOVCAR: 'Aerodeslizador', HELI: 'Helicóptero', COPTER: 'Helicóptero ligero' };
+    PLOUGH: 'Quitanieves', SNOWCAT: 'Máquina de nieve', BUGGY: 'Buggy lunar', JETCAR: 'Jet car', UFO: 'OVNI', INFLATE: 'Lancha neumática', JETSKI: 'Moto de agua', SNOWBIKE: 'Moto de nieve', QUAD: 'Quad', DIRTBIKE: 'Moto de cross', MONTES: 'Montés 4x4', CYBER: 'Ciberpickup', SUPREMO: 'Supremo', HORIZONTE: 'Horizonte', HOVERBIKE: 'Moto aérea', BAMBINO: 'Bambino', DEFENSOR: 'Defensor', ROTATIVO: 'Rotativo', MOWER: 'Hover Mower', AVISPA: 'Avispa', HOVCAR: 'Aerodeslizador', HELI: 'Helicóptero', COPTER: 'Helicóptero ligero' };
   // vehículos de cada circuito (líneas "car" del guion del nivel), como en el original
   const levelCars = {};
   const KANJO_CARS = ['CIVICO', 'SUPREMO', 'HORIZONTE', 'ROTATIVO'];   // Kanjo Loop: el Cívico, el Supremo, el Horizonte y el Rotativo (mismo manejo)
@@ -196,7 +196,8 @@
       if (/^RUF[123]$/i.test(id) && files.has('CAT.VHC') && !L.includes('CYBER')) { const m = L.indexOf('CAT'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'CYBER'); }   // en el desierto, también la ciberpickup (se conduce como el dumper)
       if (/^CHOPPER\d$/i.test(id) && files.has('COPTER.VHC') && !L.includes('MOWER')) { const m = L.indexOf('COPTER'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'MOWER'); }   // en los circuitos de helicóptero, también el cortacésped aéreo (vuela como el helicóptero ligero)
       if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('QUAD')) { const m = L.indexOf('ATV'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'QUAD'); }   // en los circuitos de tierra, también el quad (pequeño, con la física del jeep)
-      if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');   // y el Montés 4x4 (utilitario 4x4, con la física del jeep)
+      if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');
+      if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('DIRTBIKE')) L.push('DIRTBIKE');   // y la moto de cross (de momento aquí, hasta que esté el modo Motocross)   // y el Montés 4x4 (utilitario 4x4, con la física del jeep)
       if (/^SNOW[123]$/i.test(id) && files.has('PLOUGH.VHC') && !L.includes('SNOWBIKE')) { const m = L.indexOf('PLOUGH'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'SNOWBIKE'); }   // en la nieve, también la moto de nieve (corre y reacciona como el quitanieves)
       if (/^RIG\d$/i.test(id) && files.has('JEEP.VHC') && !L.includes('DEFENSOR')) L.push('DEFENSOR');   // en las plataformas, también el Defensor (todoterreno clásico, con la física del jeep)
       if (/^WATER[123]$/i.test(id) && files.has('INFLATE.VHC') && !L.includes('JETSKI')) { const m = L.indexOf('INFLATE'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'JETSKI'); }   // en los ríos, también la moto de agua (con la física de la lancha) como otro principal
@@ -251,7 +252,7 @@
   const CHARS = [{ b: 'BLOKE', h: 'HEAD1', v: 1 }, { b: 'BLOKE', h: 'HEAD2' }, { b: 'BLOKE', h: 'HEAD3' }, { b: 'WOMAN', h: 'HEAD4', v: 1 }, { b: 'WOMAN', h: 'HEAD5' }, { b: 'BLOKE', h: 'HEAD6' },
     // cabezas nuevas de mujer hechas con las del original cambiando colores: pelo rubio (los amarillos del rubio) · piel clara y melena castaña (sin el color del equipo)
     { b: 'WOMAN', h: 'HEAD5', r: { 47: 84 } }, { b: 'WOMAN', h: 'HEAD4', v: 1, hide: 1, r: {48: 146, 49: 146, 50: 146, 51: 146, 52: 146, 53: 146, 54: 156, 55: 156, 56: 156, 57: 156, 58: 156, 59: 156, 60: 166, 61: 166, 62: 166, 63: 166, 11: 241, 12: 242, 13: 243, 14: 244, 15: 245} },
-    { b: 'BLOKE', h: 'HELMET' }];   // casco de piloto integral, hecho aquí con caras planas como las cabezas del original
+    { b: 'BLOKE', h: 'HELMET' }, { b: 'BLOKE', h: 'MXHELMET' }];   /* casco de motocross con gafas (modelo de mxhelmet_data.js) */   // casco de piloto integral, hecho aquí con caras planas como las cabezas del original
   // casco integral (hecho aquí con caras planas, como las cabezas del original): del color del equipo, con más polígonos y detalles:
   // visera oscura con reflejo y marco que sobresale, mentonera con rejillas, franjas por arriba, alerón trasero y cuello cerrado (sin agujeros)
   function helmetModel(team) {
@@ -284,7 +285,17 @@
     for (const ph of [ring[0], ring[ring.length - 1]]) { const e0 = verts.length; verts.push(sh(ph, -0.38, 1.07), sh(ph, 0.18, 1.07), sh(ph - 0.12 * Math.sign(Math.cos(ph)), 0.18, 1.07), sh(ph - 0.12 * Math.sign(Math.cos(ph)), -0.38, 1.07));
       faces.push({ color: DARK, idx: [e0, e0 + 1, e0 + 2], two: true }, { color: DARK, idx: [e0, e0 + 2, e0 + 3], two: true }); }
     return { radius: 12, boxes: [], verts, faces, texNames: [] }; }
-  const headModel = (A, c, team) => c.h === 'HELMET' ? helmetModel(team | 0) : smoothBody(remapFaces(BRR.parse3DW(A.get(c.h + (c.v ? team : '') + '.3DW')), c.r), 1, 0.6);   /* cabezas con más polígonos (redondeadas, sin perder el pelo ni la gorra) */
+  // casco de motocross (modelo de mxhelmet_data.js): carcasa del color del equipo (más clara arriba), gafas oscuras y cinta en tono oscuro del equipo
+  const mxCache = {};
+  function mxHelmetModel(team) {
+    if (mxCache[team]) return mxCache[team]; const M = BRR.MXHELMET_MESH, b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+    const Vi = new Int16Array(b(M.v)), F = new Uint16Array(b(M.f)), C = new Uint8Array(b(M.c)), verts = [], faces = [], T0 = 32 + 16 * team;
+    for (let i = 0; i < Vi.length; i += 3) verts.push([Vi[i] / M.sc, Vi[i + 1] / M.sc, Vi[i + 2] / M.sc]);
+    for (let t = 0; t < C.length; t++) { const idx = [F[t * 3], F[t * 3 + 1], F[t * 3 + 2]], y = (verts[idx[0]][1] + verts[idx[1]][1] + verts[idx[2]][1]) / 3;
+      faces.push({ color: C[t] === 1 ? 44 : C[t] === 2 ? T0 + 10 : y < -5 ? T0 + 1 : y < 1 ? T0 + 3 : T0 + 5, idx, two: true }); }
+    return mxCache[team] = { radius: 12, boxes: [], verts, faces, texNames: [] };
+  }
+  const headModel = (A, c, team) => c.h === 'HELMET' ? helmetModel(team | 0) : c.h === 'MXHELMET' && BRR.MXHELMET_MESH ? mxHelmetModel(team | 0) : smoothBody(remapFaces(BRR.parse3DW(A.get(c.h + (c.v ? team : '') + '.3DW')), c.r), 1, 0.6);   /* cabezas con más polígonos (redondeadas, sin perder el pelo ni la gorra) */
   const remapFaces = (m, r) => r ? { ...m, faces: m.faces.map(f => f.color != null && !f.tex && r[f.color] != null ? { ...f, color: r[f.color] } : f) } : m;
   // cabeza y cuerpo por separado: cualquier cabeza con cualquier cuerpo
   const BODIES = ['BLOKE', 'WOMAN', 'BLOKE:kid', 'BLOKE:fat'];
@@ -2810,7 +2821,7 @@
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos) { const hy = c.def.headYaw || 0, HR = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm;   /* (lancha neumática: sentado de lado, junto al motor) */
-      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
+      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD' || c.def.name === 'DIRTBIKE') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
     if (dd.brake && c.brakeLight) { R.drawGlow(dd.brake, BRR.M4.fromRT(Rm, pb), 1.7);   // luces de freno, con halo de luz
       if (fx && c.def.brakeSpots) for (const q of c.def.brakeSpots) { const p = V.add(cp, BRR.mv(Rm, [q[0], q[1], q[2] + 0.05])); fx.glow(p, [1, 0.12, 0.08, 0.55], 0.45); fx.glow(p, [1, 0.55, 0.45, 0.6], 0.16); } }
     for (const d of dd.deco) {   // hélices, rotores, timones y orugas
@@ -2819,8 +2830,8 @@
     }
     c.W.forEach((w, i) => {
       const wd = dd.wheels[i]; if (!wd) return;
-      const cc = [w.c[0], w.c[1] + 0.3 - w.len, w.c[2]];
-      const sa = -c.steerAng * (w.steerK != null ? w.steerK : w.steer ? 1 : 0), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
+      const cc = [w.dx != null ? w.dx : w.c[0], w.c[1] + 0.3 - w.len, w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
+      const sa = -c.steerAng * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
       const WK = c.def.wheelK || 1, Ry = [[cs * WK, 0, sn * WK], [0, WK, 0], [-sn * WK, 0, cs * WK]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];   // (wheelK: ruedas dibujadas más grandes en los coches que lo piden)
       if (camb) { const a = Math.sign(w.c[0]) * camb, ca = Math.cos(a), sa2 = Math.sin(a); R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, mm3([[ca, -sa2, 0], [sa2, ca, 0], [0, 0, 1]], Rx))), V.add(cp, BRR.mv(Rm, cc)))); return; }
       R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, Rx)), V.add(cp, BRR.mv(Rm, cc))));
