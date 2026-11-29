@@ -511,7 +511,7 @@
     const gearF = d.gearF.map(r => [r[0] * 1.35, r[1] * 2.3, ...r.slice(2)]);   // se maneja como la Avispa (sobre el Mini) pero con mucha más fuerza: sale disparada
     return { ...d, gearF, name: 'DIRTBIKE', vname: 'DIRTBIKE', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
       lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, logoSize: 0.12, riderK: 1.3, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.3, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78, mx[2] - 0.05]], nitro: [0.15, G + 0.55, mx[2]],
-      headPos: window.BRR_DBHEAD || [0, G + st + 0.74, 0.3] };
+      headPos: window.BRR_DBHEAD || [0, G + st + 0.9, 0.3] };
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
   function snowbike(d, P) {
