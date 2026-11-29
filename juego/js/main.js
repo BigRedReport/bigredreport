@@ -416,7 +416,13 @@
       const AV_POSE = window.BRR_AVPOSE || { th: 1.15, inw: 0.1, spread: 0.1, spread2: 0.02, tDown: 0.15, tFwd: 0.95, sDown: 0.97, sFwd: 0.12 },   // escúter: sentado con las rodillas juntas y los pies en la plataforma
         SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
       out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike); out.scoot = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); out.sled = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));
-      const MX_POSE = window.BRR_MXPOSE || { th: 1.25, inw: 0, spread: 0.36, spread2: -0.06, tDown: 0.32, tFwd: 0.88, sDown: 0.96, sFwd: -0.26 }; out.mxp = mk(mkSki(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
+      // piernas dobladas de verdad (girando cada tramo, no estirándolo): el muslo hacia delante y un poco abierto, la espinilla hacia abajo y atrás; así conservan su grosor
+      const mkBend = (P, armF) => { const LV = body.verts.filter(v => v && v[1] > hip + L * 0.1), xl = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, h = L * 0.5, rot = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+        return { ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip) return v; const sd = Math.sign(v[0]) || 1, lx = v[0] - sd * xl, d = v[1] - hip;
+          const seg = (x, y, z, a, b) => { const [y1, z1] = rot(y, z, a); return [x + sd * Math.sin(b) * y1, y1 * Math.cos(b), z1]; };
+          if (d <= h) { const q = seg(lx, d, v[2], P.a1, P.b1); return [sd * xl + q[0], hip + q[1], q[2]]; }
+          const K = seg(0, h, 0, P.a1, P.b1), q = seg(lx, d - h, v[2], P.a2, P.b2); return [sd * xl + K[0] + q[0], hip + K[1] + q[1], K[2] + q[2]]; }) }; };
+      const MX_POSE = window.BRR_MXPOSE || { th: 1.25, inw: 0, a1: 1.2, b1: 0.32, a2: -0.25, b2: 0.05 }; out.mxp = mk(mkBend(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
