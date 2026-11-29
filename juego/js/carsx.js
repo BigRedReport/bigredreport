@@ -502,7 +502,9 @@
   // ---------- moto de cross (Motocross): malla del modelo (dirtbike_data.js) sobre el Mini (como la Avispa, con más motor), con sus dos ruedas girando (se dibujan en el centro; las cuatro de la física van algo abiertas para que no vuelque),
   //            inclinándose en las curvas como la Avispa y con un solo rastro ----------
   function dirtbike(d, P) {
-    const M = BRR.DIRTBIKE_MESH; if (!M) return d;
+    const M0 = BRR.DIRTBIKE_MESH; if (!M0) return d;
+    const S = window.BRR_DBSCALE || 0.88, RK = window.BRR_DBRIDER || 1.15, sm = o => ({ ...o, sc: o.sc / S });   // un poco más pequeña que el modelo (y el piloto, algo mayor que en los coches)
+    const M = { ...M0, body: sm(M0.body), wf: sm(M0.wf), wr: sm(M0.wr), front: [M0.front[0] * S, M0.front[1] * S, M0.front[2] * S, M0.front[3] * S], rear: [M0.rear[0] * S, M0.rear[1] * S, M0.rear[2] * S, M0.rear[3] * S], ext: M0.ext.map(v => v.map(x => x * S)), seat: M0.seat.map(v => v.map(x => x * S)) };
     const zs = d.wheels.map(w => w.c[2]), zf = Math.min(...zs), zr = Math.max(...zs), d4 = d.wheels.filter(w => w.c[2] === zf || w.c[2] === zr), G = Math.min(...d.wheels.map(w => w.c[1] - w.radius));
     const COL = [P, [0.72, 0.73, 0.76], [0.12, 0.12, 0.13], [0.05, 0.05, 0.055], [0.95, 0.95, 0.9]], cf = k => COL[k] || P;
     const W = d4.map(w => { const q = w.c[2] < 0 ? M.front : M.rear; return { ...w, c: [w.c[0], G + q[2], q[1]], radius: q[2], dx: 0 }; });   /* las cuatro de la física donde las del Mini (como la Avispa); se dibujan dos, en el centro */
@@ -510,8 +512,8 @@
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, cf, null, false), [mn, mx] = M.ext, st = M.seat[1][1];
     const gearF = d.gearF.map(r => [r[0] * 1.35, r[1] * 2.3, ...r.slice(2)]);   // se maneja como la Avispa (sobre el Mini) pero con mucha más fuerza: sale disparada
     return { ...d, gearF, name: 'DIRTBIKE', vname: 'DIRTBIKE', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
-      lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, logoSize: 0.12, riderK: 1.3, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.3, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78, mx[2] - 0.05]], nitro: [0.15, G + 0.55, mx[2]],
-      headPos: window.BRR_DBHEAD || [0, G + st + 0.9, 0.3] };
+      lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, logoSize: 0.11, riderK: RK, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.28, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78 * S, mx[2] - 0.05]], nitro: [0.15, G + 0.55 * S, mx[2]],
+      headPos: window.BRR_DBHEAD || [0, G + st + 0.77 * RK, 0.26] };   /* la cabeza a la altura justa para que vaya sentado encima del asiento (depende del tamaño del piloto) */
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
   function snowbike(d, P) {

@@ -416,7 +416,7 @@
       const AV_POSE = window.BRR_AVPOSE || { th: 1.15, inw: 0.1, spread: 0.1, spread2: 0.02, tDown: 0.15, tFwd: 0.95, sDown: 0.97, sFwd: 0.12 },   // escúter: sentado con las rodillas juntas y los pies en la plataforma
         SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
       out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike); out.scoot = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); out.sled = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));
-      const MX_POSE = window.BRR_MXPOSE || { th: 1.3, inw: -0.04, spread: 0.62, spread2: 0.08, tDown: 0.4, tFwd: 0.78, sDown: 0.92, sFwd: -0.38 }; out.mxp = mk(mkSki(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
+      const MX_POSE = window.BRR_MXPOSE || { th: 1.25, inw: 0, spread: 0.36, spread2: -0.06, tDown: 0.32, tFwd: 0.88, sDown: 0.96, sFwd: -0.26 }; out.mxp = mk(mkSki(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
