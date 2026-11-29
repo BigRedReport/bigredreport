@@ -199,6 +199,13 @@
   function cactus() { const K = kit(), g = [0.32, 0.5, 0.25], g2 = [0.26, 0.42, 0.2];   // saguaro (alto 1)
     cyl(K, 0, 0, 0.07, 0.06, 0, 1, 7, g, false, g2, null); cyl(K, 0.13, 0, 0.045, 0.04, 0.42, 0.75, 6, g, false, g2, null); K.box(0.04, 0.38, -0.03, 0.16, 0.45, 0.03, g2, false);
     cyl(K, -0.12, 0, 0.04, 0.035, 0.5, 0.8, 6, g, false, g2, null); K.box(-0.14, 0.47, -0.03, -0.04, 0.53, 0.03, g2, false); wall(K, -0.07, 0.07, 1); return K; }
+  function roca() { const K = kit(), R = rnd(11), c1 = [0.52, 0.47, 0.42], c2 = [0.44, 0.4, 0.36], top = [0, 2.2, 0], bot = [0, 0, 0], ring = [];   // peñasco (unos 4 m)
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = 1.6 + R() * 0.9; ring.push([Math.cos(a) * r, 0.8 + R() * 0.6, Math.sin(a) * r]); }
+    for (let i = 0; i < 7; i++) { const a = ring[i], b2 = ring[(i + 1) % 7], fa = [a[0] * 0.8, 0, a[2] * 0.8], fb = [b2[0] * 0.8, 0, b2[2] * 0.8];
+      K.tri(top, b2, a, i % 2 ? c1 : c2, false); K.quad(fa, fb, b2, a, i % 2 ? c2 : c1, false); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2, b2 = (i + 1) / 4 * Math.PI * 2; wall(K, 0, 0, 0); }
+    for (const [x0, z0, x1, z1] of [[-1.5, -1.5, 1.5, -1.5], [1.5, -1.5, 1.5, 1.5], [1.5, 1.5, -1.5, 1.5], [-1.5, 1.5, -1.5, -1.5]]) { K.tris.push([[x0, 0, z0], [x1, 0, z1], [x1, 2, z1]]); K.tris.push([[x0, 0, z0], [x1, 2, z1], [x0, 2, z0]]); }
+    return K; }
   // árboles de la colección low-poly (trees_data.js): alto 1 (se escalan al ponerlos); choca solo el tronco
   const TREE_COL = [[0.43, 0.31, 0.2], [0.2, 0.42, 0.18], [0.33, 0.55, 0.2], [0.75, 0.6, 0.18], [0.8, 0.35, 0.15]];
   function treeK(M, snow) { return () => { const K = kit(), b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, V = new Int16Array(b(M.v)), F = new Uint16Array(b(M.f)), C = new Uint8Array(b(M.c)), sc = M.sc;
@@ -232,7 +239,7 @@
     VALLA_M: { label: 'Valla de madera (4 m)', fp: [-2, 2, -0.1, 0.1], build: vallaM, merge: true, mx: 1 }, FOCO: { label: 'Torre de focos', fp: [-1.6, 1.6, -0.4, 0.4], build: foco, merge: true, mx: 1 },
     PILAN: { label: 'Montón de neumáticos', fp: [-0.4, 0.4, -0.4, 0.4], build: pilaN, merge: true, mx: 1 }, CARPA: { label: 'Carpa de equipo', fp: [-3, 3, -3, 3], build: carpa, merge: true, mx: 1 },
     WC: { label: 'Aseo portátil', fp: [-0.6, 0.6, -0.6, 0.6], build: wc, merge: true, mx: 1 }, CABANA: { label: 'Cabaña de madera', fp: [-3.3, 3.3, -2.8, 2.8], build: cabana, merge: true, mx: 1 },
-    CACTUS: { label: 'Cactus', fp: [-0.2, 0.2, -0.2, 0.2], build: cactus, merge: true, mx: 1, hide: 1 } });
+    ROCA: { label: 'Peñasco', fp: [-2.2, 2.2, -2.2, 2.2], build: roca, merge: true, mx: 1 }, CACTUS: { label: 'Cactus', fp: [-0.2, 0.2, -0.2, 0.2], build: cactus, merge: true, mx: 1, hide: 1 } });
   const TCODE = { pino: 'PI', hoja: 'HO', otono: 'OT', amarillo: 'AM', seco: 'SE' };
   if (BRR.MX_TREES) for (const [cat, L] of Object.entries(BRR.MX_TREES)) L.forEach((M, i) => { BRR.PROC_OBJS['MXT_' + TCODE[cat] + i] = { label: 'Árbol ' + cat + ' ' + (i + 1), fp: [-0.1, 0.1, -0.1, 0.1], build: treeK(M, false), merge: true, mx: 1, hide: 1 };
     if (cat === 'pino') BRR.PROC_OBJS['MXT_NI' + i] = { label: 'Pino nevado ' + (i + 1), fp: [-0.1, 0.1, -0.1, 0.1], build: treeK(M, true), merge: true, mx: 1, hide: 1 }; });

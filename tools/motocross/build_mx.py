@@ -16,7 +16,9 @@ def loop_of(nodes):
     if math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) < 0.5: pts.pop()
     return pts
 import random, re, zlib as _z
+MAPS = {}
 def seg_dist(px, pz, pts):
+    if pts and isinstance(pts[0], list) and pts[0] and isinstance(pts[0][0], tuple): return min(seg_dist(px, pz, q) for q in pts)   # varias rutas (baja)
     best = 1e9
     for i in range(len(pts)):
         ax, az = pts[i]; bx, bz = pts[(i + 1) % len(pts)]; dx, dz = bx - ax, bz - az; l2 = dx * dx + dz * dz or 1
@@ -40,7 +42,11 @@ def obj_name(slt):
     if re.search(r'hb\.sl[bt]$', slt): return 'HB'
     if 'billboard' in slt or re.match(r'fox0\d', slt): return ['CARTEL_R', 'CARTEL_A', 'CARTEL_N'][h]
     if 'splitrail' in slt and 'post' not in slt: return 'VALLA_M'
-    if 'lightpole' in slt: return 'FOCO'
+    if 'lightpole' in slt or 'street-light' in slt: return 'FOCO'
+    if 'fence' in slt: return 'VALLA_M'
+    if 'shack' in slt or 'watertank' in slt or 'ruins' in slt: return 'CABANA'
+    if 'grandstand' in slt or 'bleechers' in slt or 'stands1' in slt: return 'GRADA'
+    if 'tdrock' in slt or re.match(r'rock', slt): return 'ROCA'
     if 'tirestack' in slt or 'kx_tire' in slt: return 'PILAN'
     if 'tent' in slt: return 'CARPA'
     if 'toilet' in slt: return 'WC'
@@ -50,7 +56,8 @@ def tree_kind(name, base):
     n = name.lower()
     if 'saguaro' in n: return 'CACTUS'
     if 'palm' in n: return 'PALMERA'
-    if 'tumbleweed' in n: return None
+    if 'tumbl' in n or 'grass' in n: return None
+    if 'shrub' in n: return 'seco'
     snow = n.startswith('snow')
     if 'pine' in n or 'cypress' in n: return 'nieve' if snow else 'pino'
     if 'mesquite' in n or 'ocotillo' in n: return 'seco'
@@ -121,10 +128,19 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra):
 def build(b, tid, name, base, out_js_list, out_img_dir, extra):
     m = json.load(open('conv/%s/trn.json' % b)); n = m['size']; sc = m['scale']
     H = np.fromfile('conv/%s/heights.f32' % b, dtype=np.float32).reshape(n, n) * sc * FT   # metros; fila = z
-    nodes, st = course(b); pts = loop_of(nodes)
+    routes = None
+    if extra.get('baja'):   # baja: rutas de waypoints (puntos de control), sin trazado; empieza en el primero mirando hacia donde dice
+        routes = []
+        for w in sorted(f for f in os.listdir('conv/' + b) if f.lower().endswith('.wpt')):
+            t = open('conv/%s/%s' % (b, w), encoding='latin1').read(); g = lambda k: [float(v) for v in re.findall(r'Point\d+%s=([-\d.]+)' % k, t)]
+            X, Z, LX, LZ = g('X'), g('Z'), g('LookX'), g('LookZ')
+            if len(X) < 3: continue
+            routes.append({'pts': [(x * FT, z * FT) for x, z in zip(X, Z)], 'look': (LX[0], LZ[0]), 'file': w})
+        pts = [p for r in routes for p in r['pts']]; st = None
+    else:
+        nodes, st = course(b); pts = loop_of(nodes)
     # empieza en la línea de salida (si la hay), en el sentido de la marcha
     if st:
-        import re
         v = [list(map(float, re.findall(r'-?[\d.]+(?:e-?\d+)?', g))) for g in re.findall(r'\[([^\]]+)\]', st)]
         sp = (v[0][0] * FT, v[0][2] * FT); k = min(range(len(pts)), key=lambda i: math.hypot(pts[i][0] - sp[0], pts[i][1] - sp[1])); pts = pts[k:] + pts[:k]
     xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
@@ -181,13 +197,27 @@ def build(b, tid, name, base, out_js_list, out_img_dir, extra):
     os.makedirs(out_img_dir, exist_ok=True)
     Image.fromarray(imo).save(os.path.join(out_img_dir, tid + '_o.jpg'), quality=70, optimize=True)
     Image.fromarray(img).save(os.path.join(out_img_dir, tid + '.jpg'), quality=extra.get('q', 80), optimize=True)
+    MAPS[tid] = {'hf': base64.b64encode(hz).decode(), 'ho': outer.pop('hz')}
+    if routes:
+        objs = place_objs(b, base, [r['pts'] for r in routes], x0, z0, cell, n, sc, extra)
+        for k, r in enumerate(routes):
+            P = r['pts']; lk = r['look']; ll = math.hypot(*lk) or 1; d = (lk[0] / ll, lk[1] / ll)
+            pre = (P[0][0] - d[0] * 30, P[0][1] - d[1] * 30)   # un punto detrás de la salida: la parrilla mira hacia el primer tramo
+            road = [[round((p[0] - x0) / cell, 2), round((p[1] - z0) / cell, 2)] for p in P + [pre]]
+            T = {'v': 1, 'brr': 'track', 'id': '%s-r%d' % (tid, k + 1), 'map': tid, 'name': '%s · %s' % (name, extra['rnames'][k]) if k < len(extra.get('rnames', [])) else '%s · ruta %d' % (name, k + 1), 'author': extra.get('author', ''), 'pid': 'brr', 'base': base, 'w': extra.get('w', 30), 'cellK': round(cell / 8, 5), 'mx': 1, 'baja': 1, 'kind': 'mx',
+                 'road': road, 'ground': 'mx/' + tid + '.jpg', 'outer': outer, 'objs': objs, 'laps': 1, 'nitros': 0, 'surf': extra.get('surf', 'tierra'), 'rev': 1}
+            for kk in ('hora', 'clima', 'desc', 'placeName'):
+                if kk in extra: T[kk] = extra[kk]
+            out_js_list.append(T)
+        print(b, tid, 'baja L=%.0fm cell=%.2fm h=%.1f..%.1f m rutas=%d' % (L, cell, hm.min(), hm.max(), len(routes)))
+        return
     objs = place_objs(b, base, pts, x0, z0, cell, n, sc, extra)
-    T = {'v': 1, 'brr': 'track', 'id': tid, 'name': name, 'author': extra.get('author', ''), 'pid': 'brr', 'base': base, 'w': extra.get('w', 12), 'cellK': round(cell / 8, 5), 'mx': 1, 'kind': 'mx',
-         'road': road, 'hfz': base64.b64encode(hz).decode(), 'ground': 'mx/' + tid + '.jpg', 'outer': outer, 'objs': objs, 'laps': extra.get('laps', 3), 'nitros': 0, 'surf': extra.get('surf', 'tierra'), 'rev': 1}
+    T = {'v': 1, 'brr': 'track', 'id': tid, 'map': tid, 'name': name, 'author': extra.get('author', ''), 'pid': 'brr', 'base': base, 'w': extra.get('w', 12), 'cellK': round(cell / 8, 5), 'mx': 1, 'kind': 'mx',
+         'road': road, 'ground': 'mx/' + tid + '.jpg', 'outer': outer, 'objs': objs, 'laps': extra.get('laps', 3), 'nitros': 0, 'surf': extra.get('surf', 'tierra'), 'rev': 1}
     for k in ('hora', 'clima', 'desc', 'placeName'):
         if k in extra: T[k] = extra[k]
     out_js_list.append(T)
-    print(b, tid, 'L=%.0fm cell=%.2fm h=%.1f..%.1f m pts=%d' % (L, cell, hm.min(), hm.max(), len(road)), 'hz=%dKB' % (len(T['hfz']) // 1024))
+    print(b, tid, 'L=%.0fm cell=%.2fm h=%.1f..%.1f m pts=%d' % (L, cell, hm.min(), hm.max(), len(road)))
     return T
 if __name__ == '__main__':
     TR = [('10lapper', 'brrmx-10lapper', '10 Lapper', 'DIRT2', {'author': 'TDM Destroyer_X'}),
@@ -198,7 +228,18 @@ if __name__ == '__main__':
           ('HDS_CarpalTunnelSX', 'brrmx-carpal', 'Carpal Tunnel SX', 'DIRT2', {'author': 'VRT MCMnut'}),
           ('Severed2', 'brrmx-severed', 'Severed 2', 'DIRT2', {'hora': 'noche'}),
           ('suixycle', 'brrmx-suixycle', 'SuiXycle', 'DIRT2', {'author': 'mudfugga'})]
+    TR += [('beachbums', 'brrbaja-beachbums', 'Beach Bums', 'RUF2', {'baja': 1, 'margin': 140, 'trees': 500, 'bgtrees': 120}),
+           ('idb', 'brrbaja-bioco', 'Isla de Bioco', 'DIRT2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 120}),
+           ('redcanyon', 'brrbaja-redcanyon', 'Red Canyon', 'RUF2', {'rnames': ['Hop, Skip & Jump', 'Desert Fire', 'River Runs Red', 'Mud Skipper', 'Leap of Faith', 'Road Runner Chase'], 'baja': 1, 'margin': 160, 'trees': 600, 'bgtrees': 80}),
+           ('turtlerock', 'brrbaja-turtlerock', 'Turtle Rock', 'RUF2', {'rnames': ['Hillbilly Stomp', 'Billy Goat', 'Hump the Turtle', 'Sidehill!!!', 'Turtle Swirl', 'Trail of Drunken Tortoise'], 'baja': 1, 'margin': 160, 'trees': 600, 'bgtrees': 80}),
+           ('wrek', 'brrbaja-wrek', 'Wrek', 'DIRT2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 100}),
+           ('msc', 'brrbaja-moonshine', 'Moonshine', 'RUF2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 80}),
+           ('mesabaja', 'brrbaja-mesa', 'Mesa Baja', 'RUF2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 80}),
+           ('BAJA01', 'brrbaja-beaver', 'Beaver County', 'DIRT2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 100, 'orig': 1}),
+           ('BAJA02', 'brrbaja-cochabamba', 'Cochabamba', 'RUF2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 100, 'orig': 1}),
+           ('BAJA04', 'brrbaja-mogollon', 'Mogollon Rim', 'DIRT2', {'baja': 1, 'margin': 140, 'trees': 600, 'bgtrees': 100, 'orig': 1})]
     if len(sys.argv) > 1: TR = [t for t in TR if t[0] in sys.argv[1:]]
     out = []
     for b, tid, nm, base, ex in TR: build(b, tid, nm, base, out, '/home/claude/mx/out/mx', ex)
-    json.dump(out, open('/home/claude/mx/out/tracks.json', 'w'))
+    json.dump(out, open('/home/claude/mx/out/tracks.json', 'w')); json.dump(MAPS, open('/home/claude/mx/out/maps.json', 'w'))
+    json.dump({t[1]: t[4].get('orig', 0) for t in TR}, open('/home/claude/mx/out/orig.json', 'w'))
