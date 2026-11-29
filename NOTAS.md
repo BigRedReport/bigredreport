@@ -7,6 +7,12 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.5**
+- Motocross: carreras Baja en 10 mapas (41 rutas), por libre de punto de control en punto de control, con flecha GPS; una tarjeta por mapa y selector de ruta.
+- Circuitos de motocross agrupados en su recuadro; decoración corregida (estaba desplazada) y nada en medio del trazado; 10 Lapper, Carpal Tunnel SX y Severed 2 en su sentido.
+- Moto de cross: manejo de la Avispa con mucha más fuerza, sube las cuestas, sonido de motocross, logo pequeño, piloto articulado bien sentado y casco más pequeño.
+- «Baja» no se traduce (Baja California).
+
 **Novedades de la 1.2.4**
 - Nuevo modo Motocross: 8 pistas de Motocross Madness 2 (10 Lapper, Denver Arena-X, A Run Through The Woods, Arctic Ride, Arizona Acres, Carpal Tunnel SX, Severed 2 y SuiXycle) con su terreno, su suelo, sus objetos (sin marcas) y árboles.
 - Moto de cross (todos los pilotos del modo) y casco de motocross como cabeza.
