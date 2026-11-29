@@ -1451,6 +1451,7 @@
         if (ttMode && !netRace && humans.length === 1 && h.race.lapTimes.length && e.lapTime <= Math.min(...h.race.lapTimes)) { lbSubmit(lvl.name, h.car.def.name, e.lapTime, null); if (false && reto) lbSubmit(reto.id, h.car.def.name, e.lapTime, null); }   // contrarreloj y reto: cada vuelta buena cuenta ya (aunque no termines)
         if (audio) audio.play(e.final ? 'GEN/FINLAP.WAV' : 'GEN/LAPCOM.WAV'); if (e.final && h === humans[0]) setTimeout(() => say(['LASTLAP', 'LAST', 'FINAL'], 0.9), 900); else if (best && h === humans[0]) say(['RECORD', 'FAST', 'BEST'], 0.5, false);
       }
+      if (e.type === 'finish' && isKanjoLevel(curLevelId)) { try { const v = new Audio('music/kj_fin.mp3'); v.volume = Math.min(1, ((+opt.vvoice || 100) / 100) * ((+opt.vmaster || 100) / 100)); v.play().catch(() => { }); } catch (er) { } }   /* Kanjo Loop: grito al cruzar la meta */
       if (e.type === 'finish') humanFinished(h, e);
     }
   }
