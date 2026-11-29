@@ -128,7 +128,7 @@
     const add = (n, x, z, y, ry, b19, cls) => recs.push({ n: nid(n), x: Math.round(x * CELL), y: Math.round(y), z: Math.round(z * CELL), ry: ((Math.round(ry / (2 * Math.PI) * 65536) % 65536) + 65536) % 65536, b19, cls });
     for (const g of gates) { const p = g.p, a = Math.atan2(p.tx, p.tz);   // eje de la puerta perpendicular a la carretera
       add('CHECKP', p.x, p.z, gyU(p.x, p.z), a, g.num | (g.last ? 0x80 : 0), 50);
-      if (B.hasBanner && g.num === 0) { const ax = [Math.cos(a), -Math.sin(a)], off = half + 0.35;   // la pancarta de salida solo en la meta (los demás controles llevan su pórtico)
+      if (B.hasBanner && g.num === 0 && !T.mx) {   /* (motocross: la salida es un pórtico a cuadros, ver main.js) */ const ax = [Math.cos(a), -Math.sin(a)], off = half + 0.35;   // la pancarta de salida solo en la meta (los demás controles llevan su pórtico)
         add('START', p.x, p.z, gyU(p.x, p.z) - 300, a, 0, 8);
         for (const sg of [-1, 1]) { const px = p.x + ax[0] * off * sg, pz = p.z + ax[1] * off * sg; add('ST_POSTS', px, pz, gyU(px, pz), a, 1, 0); } } }
     const extra = new Map(), fmap = await foreign(files, B, T.objs || [], L, extra);

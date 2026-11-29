@@ -1147,9 +1147,10 @@
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
       trackFences = buildMerged(trackMerge); trackMerge = [];
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
-      if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0) continue; const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
-        { const hw = (cT.w || 14) / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
-        trackProcs.push({ n: 'GANTRY', w: cT.w || 14, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(cT.w || 14).up }); }
+      if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx) continue; const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
+        const GW = cT.mx ? (cT.w || 12) + 10 : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
+        { const hw = GW / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
+        trackProcs.push({ n: 'GANTRY', w: GW, chk, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk).up }); }
       R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh); terrainB = R.upload(lvl.terrainMesh);
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
@@ -1289,7 +1290,7 @@
     trackBridges.forEach((q, k) => lvl.collider.setDyn('pb' + k, q.tris, 'PUENTE'));
     if (trackKanjo) trackKanjo.chunks.forEach((q, k) => lvl.collider.setDyn('kj' + k, q.tris, 'MURO'));
     if (trackDerby) lvl.collider.setDyn('dby', trackDerby.tris, 'PUENTE');
-    trackProcs.forEach((q, k) => { const T = q.n === 'GANTRY' ? gantryMesh(q.w).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
+    trackProcs.forEach((q, k) => { const T = q.n === 'GANTRY' ? gantryMesh(q.w, q.chk).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
     const S = BRR.S, a = -lvl.start.yaw, gx = lvl.start.x / S, gz = -lvl.start.z / S;
     const fw = [Math.sin(a), Math.cos(a)], rt = [Math.cos(a), -Math.sin(a)];
     const all = netRace ? netRace.order.map(e => e.id === netRace.myId ? humans[0].car : (rivals.find(r => r.id === e.id) || {}).car).filter(Boolean) : [...rivals.map(r => r.car), ...humans.map(h => h.car).reverse()];
@@ -1929,7 +1930,7 @@
   // objetos propios del editor (procobjs.js): malla subida una vez por tipo
   const procCache = new Map();
   function procMesh(n) { let m = procCache.get(n); if (!m) { const K = BRR.PROC_OBJS[n].build(); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(n, m); } return m; }
-  function gantryMesh(w) { const k = 'G' + Math.round(w); let m = procCache.get(k); if (!m) { const K = BRR.gantry(w); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(k, m); } return m; }
+  function gantryMesh(w, chk) { const k = 'G' + Math.round(w) + (chk ? 'c' : ''); let m = procCache.get(k); if (!m) { const K = BRR.gantry(w, chk); m = { up: R.upload(K.mb), tris: K.tris }; procCache.set(k, m); } return m; }
   // emisores de humo de colores del editor
   function smokeFrame(dt) { if (!fx) return; for (const q of trackProcs) { if (!q.smoke || camDist(q.p) > 160 || Math.random() > dt * 9) continue;
     fx.puff([q.p[0] + (Math.random() - 0.5) * 0.3, q.p[1] + 1.2, q.p[2] + (Math.random() - 0.5) * 0.3], [(Math.random() - 0.5) * 0.8, 2.4 + Math.random(), (Math.random() - 0.5) * 0.8], [...q.smoke, 0.6], 0.7, 4 + Math.random() * 2, 3.2, 1, 0.5); } }

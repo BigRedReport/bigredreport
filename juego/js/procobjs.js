@@ -43,9 +43,10 @@
   function humo(col) {
     const K = kit(); K.box(-0.35, 0, -0.35, 0.35, 0.9, 0.35, [0.25, 0.25, 0.27], true, col); K.box(-0.15, 0.9, -0.15, 0.15, 1.1, 0.15, [0.15, 0.15, 0.16]); return K; }
   // pórtico de un control: dos postes a los lados de la carretera y una viga con franjas (ancho = carretera)
-  BRR.gantry = function (width) {
+  BRR.gantry = function (width, chk) {   // chk: la de la salida, a cuadros (motocross)
     const K = kit(), h = 5.6, x = width / 2 + 1, red = [0.82, 0.1, 0.08], white = [0.94, 0.94, 0.92], post = [0.3, 0.31, 0.33];
     for (const sx of [-1, 1]) K.box(sx * x - 0.25, 0, -0.25, sx * x + 0.25, h + 0.9, 0.25, post);
+    if (chk) { const n = Math.max(8, Math.round(width / 0.9)); for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const a = -x + 2 * x * i / n, b = -x + 2 * x * (i + 1) / n; K.box(a, h + r * 0.45, -0.3, b, h + 0.45 + r * 0.45, 0.3, (i + r) % 2 ? [0.08, 0.08, 0.09] : white, false); } return K; }
     const n = Math.max(4, Math.round(width / 2)); for (let i = 0; i < n; i++) { const a = -x + 2 * x * i / n, b = -x + 2 * x * (i + 1) / n; K.box(a, h, -0.3, b, h + 0.9, 0.3, i % 2 ? red : white, false); }
     return K; };
   // cilindro / tronco de cono con n lados (r0 abajo, r1 arriba); tapas opcionales
