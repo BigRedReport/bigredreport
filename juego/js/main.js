@@ -1435,6 +1435,7 @@
     const first = h === humans[0];   // los sonidos comunes (cuenta atrás) solo una vez
     for (const e of h.race.ev.splice(0)) {
       if (crazyNoLaps() && (e.type === 'check' || e.type === 'missed' || e.type === 'wrong' || e.type === 'lap')) continue;   // sin vueltas: nada de avisos de controles
+      if (e.type === 'beep' && first && isKanjoLevel(curLevelId) && e.n >= 1 && e.n <= 3) { try { const v = new Audio('music/kj_' + e.n + '.mp3'); v.volume = Math.min(1, ((+opt.vvoice || 100) / 100) * ((+opt.vmaster || 100) / 100)); v.play().catch(() => { }); } catch (er) { } }   /* Kanjo Loop: «san, ni, ichi» en japonés con el 3, 2, 1 */
       if (e.type === 'beep') { flash(h, String(e.n), 1, 'big cnt n' + e.n); if (first && audio) { audio.play('SAMPLES/BEEP3.WAV'); if (e.n === 3 && snd.pickVoice) { const v = pickV('READYGO'); if (v) audio.voice(v, true); } } }
       if (e.type === 'go') { flash(h, '¡YA!', 1, 'big cnt go'); if (first && audio) audio.play('SAMPLES/BEEP4.WAV'); }
       if (e.type === 'check') { flash(h, `Control ${e.num}/${e.of}  ·  ${fmt(e.split)}`, 2); if (audio) audio.play('GEN/CHECKPOI.WAV'); }
