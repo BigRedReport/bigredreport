@@ -41,6 +41,7 @@
     for (const k of ['ssao', 'relief', 'bloom', 'gloss', 'engSnd', 'fxs', 'aa', 'parts', 'fpslim', 'hudw', 'hudstyle', 'aiPack', 'touch', 'speedo', 'rumble', 'msrc', 'rivLook', 'menuImg', 'cb', 'uiz', 'assist', 'ground', 'vround', 'clouds', 'modeMusic']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; save(); applyHud(); applyVol(); if (k === 'clouds') BRR.newClouds = opt.clouds !== 'originales'; if (k === 'fxs' && fx) fx.orig = opt.fxs !== 'moderno'; if (k === 'ssao') R.ssao = opt.ssao === 'no' ? 0 : 1; if (k === 'relief') R.relief = opt.relief === 'no' ? 0 : 1; if (k === 'bloom') R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9; if (k === 'vround') { BRR.roundCars = opt.vround !== 'original'; if (typeof qvLoad === 'function') qvLoad(); } if (k === 'ground') { BRR.flatGround = opt.ground === 'original'; if (BRR.lvlCache) BRR.lvlCache.clear && BRR.lvlCache.clear(); } if (k === 'cb' || k === 'uiz') { applyAccess(); showTeamHead(); renderHomeProf(); } if (k === 'menuImg') { document.body.classList.toggle('img-pixel', opt.menuImg === 'pixel'); $('o_menuImg_n').hidden = false; } if (k === 'aa') R.fxaa = opt.aa === '1'; if (k === 'msrc' && state === 'menu') { if (audio) audio.stopMusic(); menuMusic(); } }; }
     { const el = $('o_modeVol'); el.value = opt.modeVol ?? 80; const sv = () => $('o_modeVol_v').textContent = (opt.modeVol ?? 80) + '%'; sv(); el.oninput = () => { opt.modeVol = +el.value; sv(); save(); if (audio && audio.stream) { audio.streamK = opt.modeVol / 100; audio.setVolumes({}); } }; }
     $('o_modeMusic').addEventListener('change', () => { if (!audio || !(state === 'race' || state === 'pause') || !modeKind(curLevelId)) return; audio.stopMusic(); if (!modeMusic(curLevelId)) audio.playMusic(Math.abs([...String(curLevelId)].reduce((a, c) => a * 31 + c.charCodeAt(0), 0))); });   // se cambia al momento, también en pausa
+    { const el = $('o_kjToon'); el.checked = !opt.kjNoToon; el.onchange = () => { opt.kjNoToon = !el.checked; save(); if (R && state === 'race') R.toon = !opt.kjNoToon && isKanjoLevel(curLevelId); }; }   /* cel shading en el Kanjo Loop: activado de serie */
     for (const k of ['noNew', 'noDents', 'noNeon', 'cabin', 'hmini', 'hpos', 'htimes', 'hnitro', 'hmsg', 'hnames', 'hhelp', 'spatial', 'autopause']) { const el = $('o_' + k); el.checked = !!opt[k]; el.onchange = () => { opt[k] = el.checked; save(); applyHud(); }; }
     { const el = $('o_hudsc'); el.value = opt.hudsc; const sv = () => $('o_hudsc_v').textContent = opt.hudsc + '%'; sv(); el.oninput = () => { opt.hudsc = +el.value; sv(); save(); applyHud(); }; }
     for (const b of document.querySelectorAll('.otabs button')) b.onclick = () => { for (const x of document.querySelectorAll('.otabs button')) x.classList.toggle('on', x === b); for (const pg of document.querySelectorAll('.opage')) pg.hidden = pg.dataset.op !== b.dataset.ot; };
@@ -1139,7 +1140,7 @@
       R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh); terrainB = R.upload(lvl.terrainMesh);
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
-      R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
+      R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
       // jugadores humanos: el equipo elegido para J1 y los siguientes colores para los demás
       $('phuds').innerHTML = ''; humans = [];
       const teams = [team, ...[1, 2, 3, 4, 5, 6].filter(t => t !== team)];
@@ -1507,7 +1508,7 @@
     $('r_replay').hidden = !rpRec || rpRec.frames.length < 10; { const b = $('r_rpsave'); b.hidden = $('r_replay').hidden; b.disabled = !!(rpRec && rpRec.savedId); b.textContent = rpRec && rpRec.savedId ? '✓ Repetición guardada' : '💾 Guardar repetición'; } $('results').hidden = false;
   }
   $('r_again').onclick = restart;
-  function toMenu() {
+  function toMenu() { if (R) R.toon = false;
     { const sb = document.getElementById('specbar'); if (sb) sb.hidden = true; const ph = document.getElementById('phuds'); if (ph) ph.style.visibility = ''; }   /* fuera la barra de espectador (derby: al morir se pasa a espectador) */
     if (netRace) { const ids = netRace.resultIds; netRace = null; netWait = false; clearTimeout(netResT); $('netbar').hidden = true; if (BRR_net.isHost && BRR_net.room) netAfterRace(ids); fromOrig = false; if (orig) orig.close(); opt.menu = 'moderno';
       setTimeout(() => { go(BRR_net.lanUrl ? 'lan' : 'online'); netRenderRoom(); }, 50); }
@@ -3768,6 +3769,54 @@
     g.fillStyle = '#fff'; g.font = '800 40px system-ui'; g.fillText(kmh, cx, cy + 52); g.font = '600 15px system-ui'; g.fillStyle = '#9aa4b2'; g.fillText('km/h', cx, cy + 80);
   }
   // nombres sobre los coches
+  /* golpe: «ゴォ アド» donde choca */
+  const hitFx = [];
+  const HTXT = '<span style="font-size:.55em;transform:translateY(-.5em) rotate(-8deg)">ゴォ</span> <span style="font-size:1.25em;transform:rotate(-14deg)">ア</span><span style="font-size:1.35em;transform:translateY(.15em) rotate(12deg)">ド</span>';
+  function hitTags(h, VP) {
+    const box = h.q('dtags'); if (!box) return; if (!h.htag) h.htag = []; const now = performance.now();
+    while (hitFx.length && now - hitFx[0].t > 900) hitFx.shift();
+    for (const f of hitFx) { if (h.htag.some(x => x.f === f)) continue; const e = document.createElement('div'); e.className = 'htag'; e.innerHTML = HTXT; box.appendChild(e); h.htag.push({ f, e }); }
+    h.htag = h.htag.filter(({ f, e }) => { const a = (now - f.t) / 900; if (a >= 1) { e.remove(); return false; }
+      const p = f.p, m = VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      if (w < 0.5 || w > 90) { e.style.opacity = '0'; return true; }
+      const sc = (a < 0.15 ? 0.6 + a / 0.15 * 0.6 : 1.2 - (a - 0.15) * 0.25) * f.big;
+      e.style.left = (x / w * 0.5 + 0.5) * 100 + '%'; e.style.top = (1 - (y / w * 0.5 + 0.5)) * 100 + '%'; e.style.fontSize = Math.max(10, Math.min(46, 300 / w)) * sc + 'px'; e.style.opacity = String(a > 0.7 ? (1 - a) / 0.3 : 1); return true; });
+  }
+  /* Kanjo Loop: al derrapar, «ギャアアアア» va quedando escrito en el suelo detrás de las ruedas de atrás, como un rastro, y se borra enseguida */
+  const DCH = 'ギャアアアア'.split(''), dTrail = [];
+  function driftTags(h, VP) {
+    const box = h.q('dtags'); if (!box) return; const now = performance.now();
+    const cars = [...humans.map(o => o.car), ...rivals.map(r => r.car)].filter(Boolean);
+    if (h === humans[0]) for (const c of cars) { if (c.out) continue; const sp = Math.abs(c.speed ? c.speed() : 0), on = sp > 7 && Math.abs(c.beta || 0) > 0.22 && !(c.K && c.K.fly) && (!c.W || c.W.some(w => w.contact));
+      const st = c._dtr || (c._dtr = { t: 0, k: 0 }); if (!on) { st.k = 0; continue; } if (now - st.t < 110) continue; st.t = now;
+      const W = (c.def.wheels || []).filter(w => w.c[2] > 0); for (const w of W.length ? W : [{ c: [0, 0, 1.2], radius: 0.3 }]) { if (W.length > 1 && Math.sign(w.c[0]) !== ((c.beta || 0) > 0 ? -1 : 1)) continue;   // la rueda de fuera del derrape
+        const o = BRR.mv(c.R, [w.c[0], w.c[1] - w.radius + 0.06, w.c[2]]); dTrail.push({ p: [c.p[0] + o[0], c.p[1] + o[1], c.p[2] + o[2]], ch: DCH[st.k % DCH.length], big: st.k % DCH.length, t: now }); }
+      st.k++; }
+    while (dTrail.length && now - dTrail[0].t > 1100) dTrail.shift();
+    if (!h.dtr) h.dtr = new Map(); const seen = new Set();
+    for (const d of dTrail) { const a = (now - d.t) / 1100, p = d.p, m = VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      let e = h.dtr.get(d); if (w < 0.5 || w > 70) { if (e) e.style.opacity = '0'; continue; }
+      if (!e) { e = document.createElement('div'); e.className = 'dtag'; e.textContent = d.ch; box.appendChild(e); h.dtr.set(d, e); } seen.add(d);
+      e.style.left = (x / w * 0.5 + 0.5) * 100 + '%'; e.style.top = (1 - (y / w * 0.5 + 0.5)) * 100 + '%'; e.style.fontSize = Math.max(7, Math.min(30, 170 / w * (0.85 + d.big * 0.06))) + 'px'; e.style.opacity = String(a > 0.5 ? (1 - a) / 0.5 : 1); }
+    for (const [d, e] of h.dtr) if (!seen.has(d)) { e.remove(); h.dtr.delete(d); }
+    exhTags(h, VP, cars);
+  }
+  /* Kanjo Loop: al pisar a fondo sale «ゴゴッ» del tubo de escape, y al cambiar de marcha (bajón de vueltas) «ドキッ»; pequeños y poco rato */
+  const ETXT = { acc: '<span style="font-size:1.1em">ゴ</span><span style="font-size:1em;transform:translateY(.3em)">ゴ</span><span style="font-size:.6em;transform:translateY(.7em)">ッ</span>', shift: '<span style="font-size:1.15em">ド</span><span style="font-size:1em;transform:translateY(.25em)">キ</span><span style="font-size:.6em;transform:translateY(.6em)">ッ</span>' };
+  function exhTags(h, VP, cars) {
+    const box = h.q('dtags'); if (!box) return; if (!h.etag) h.etag = []; const now = performance.now();
+    for (const c of cars) { if (c.out || !c.rpm) continue; const rpm = c.rpm(), hu = humans.find(o => o.car === c), thr = hu ? (hu.inp ? hu.inp.throttle : 0) : (c.thr || 0), st = c._exh || (c._exh = { rpm, thr, t: 0, peak: rpm });
+      st.peak = Math.max(rpm, st.peak - 0.5); let kind = null;
+      if (thr > 0.8 && st.thr < 0.3 && Math.abs(c.speed()) < 40) kind = 'acc';   // pisa a fondo
+      else if (thr > 0.6 && st.peak - rpm > 45 && Math.abs(c.speed()) > 6) { kind = 'shift'; st.peak = rpm; }   // cambio de marcha: las vueltas caen de golpe acelerando
+      st.rpm = rpm; st.thr = thr; if (!kind || now - st.t < 700) continue; st.t = now;
+      const e = document.createElement('div'); e.className = 'etag'; e.innerHTML = ETXT[kind]; box.appendChild(e); h.etag.push({ c, e, t: now }); }
+    h.etag = h.etag.filter(({ c, e, t }) => { const a = (now - t) / 750; if (a >= 1 || c.out) { e.remove(); return false; }
+      const ex = (c.def && (c.def.exhaust || c.def.nitro)) || [0, 0.4, (c.def && c.def.box ? c.def.box.c[2] + c.def.box.h[2] : 1.8)], o = BRR.mv(c.R, [ex[0] + 0.25, ex[1] + 0.25 + a * 0.6, ex[2] + 0.35 + a * 0.4]), p = [c.p[0] + o[0], c.p[1] + o[1], c.p[2] + o[2]], m = VP;
+      const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      if (w < 0.5 || w > 60) { e.style.opacity = '0'; return true; }
+      e.style.left = (x / w * 0.5 + 0.5) * 100 + '%'; e.style.top = (1 - (y / w * 0.5 + 0.5)) * 100 + '%'; e.style.fontSize = Math.max(6, Math.min(14, 90 / w)) + 'px'; e.style.opacity = String(a > 0.6 ? (1 - a) / 0.4 : 1); return true; });
+  }
   function nameTags(h, VP, vw, vh) {
     const box = h.q('tags'); h.tagsOn = true; const out = [];
     const list = [...rivals.map(r => ({ c: r.car, n: r.name && !r.isAI ? r.name : (r.car.teamName || (r.replay ? 'Equipo ' + TEAM[r.car.team].n : (''))) })), ...humans.filter(o => o !== h).map(o => ({ c: o.car, n: NAMES[o.i] }))];
@@ -3875,6 +3924,7 @@
       humans.forEach(h => fx.car(h.car, dt, 'p' + h.i)); rivals.forEach((r, k) => { if (camDist(r.car.p) < 160) fx.car(r.car, dt, 'r' + k); });
       if ((opt.damage !== '0' || trackTraffic) && !netRace) for (const c of realCars) damageFrame(c, dt);   // Kanjo Loop: los daños siempre cuentan
       for (const c of realCars) dentFrame(c);
+      if (isKanjoLevel(curLevelId)) for (const c of realCars) if ((c.lastHit || 0) > 6 && performance.now() - (c._hitFxT || 0) > 600) { c._hitFxT = performance.now(); hitFx.push({ p: V.add(c.p, V.add(V.mul(c.forward(), 1.2), [0, 1, 0])), t: performance.now(), big: Math.min(1.6, c.lastHit / 10) }); }   /* golpe: «ゴォ ア ド» */
       for (const c of realCars) { if ((c.lastHit || 0) > 4) { fx.sparks(V.add(c.p, V.mul(c.forward(), 1.5)), Math.min(25, c.lastHit * 2 * (+opt.parts || 1) | 0));
           if (!c.isPlayer && audio && audio.ctx && snd.bangs && camDist(c.p) < 90) { const b = snd.bangs[Math.random() * snd.bangs.length | 0]; if (b) audio.play(b, { vol: Math.min(0.8, c.lastHit / 14) * (1 - camDist(c.p) / 90), pos: c.p }); } }
         if (!c.isPlayer) c.lastHit = 0; }
@@ -3924,6 +3974,7 @@
       const c = h.car, rc = h.race;
       const kmh = Math.round(Math.abs(c.speed()) * 3.6); h.q('speed').textContent = kmh; if (opt.speedo === 'ana') drawGauge(h, kmh, c);
       if (opt.hnames || (crazy && (crazy.bomb || crazy.zN || crazy.mode === 'polis'))) nameTags(h, BRR.M4.mul(proj, view), vw, vh); else if (h.tagsOn) { h.q('tags').innerHTML = ''; h.tagsOn = false; }
+      if (isKanjoLevel(curLevelId)) { const VP = BRR.M4.mul(proj, view); driftTags(h, VP); hitTags(h, VP); } else if (h.dtag && h.dtag.size) { for (const e of h.dtag.values()) e.remove(); h.dtag.clear(); }
       kartHud(h);
       { const lk = crazyR() ? crazy.mode : ''; if (h.lapLbl !== lk) { h.lapLbl = lk; const el = h.q('h_lap').previousElementSibling; if (el) el.textContent = !lk ? 'VUELTA' : lk === 'bomba' ? 'BOMBA' : lk === 'zombie' ? 'SANOS' : lk === 'polis' ? 'CACOS' : lk === 'derby' ? 'QUEDAN' : 'META EN'; } }
       h.q('h_lap').textContent = rc.phase === 'finished' ? 'META' : driftMode ? 'DRIFT' : freeMode || kjLibre ? 'LIBRE' : crazyR() ? crazyHud(h) : `${Math.min(rc.lap + 1, rc.laps)}/${rc.laps}`;

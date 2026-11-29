@@ -27,7 +27,7 @@ in vec2 vuv; in vec3 vcol; in vec3 wp; in vec4 lp; in float vwat; in vec3 vn;
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
 uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
-uniform float fogK; uniform float wet; uniform float gloss; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief;
+uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief;
 out vec4 o;
 float lum3(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -76,17 +76,19 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
   // más contraste entre caras al sol y a la sombra (volumen), oclusión aproximada en caras que miran abajo
   float occ=mix(.62,1.,clamp(n.y*.5+.75,0.,1.));
   vec3 light=hemi*.36*occ+sunC*ndl*sh*1.3+headl(n)*1.3;
+  if(toon>0.){ float t=ndl*sh, b=t>.55?1.:(t>.18?.62:.32); light=hemi*.42+sunC*b*1.15+headl(n)*1.3; }   /* cel shading (Kanjo Loop): la luz en tres tonos planos */
   rgb=c.rgb*light*1.25*(1.-wet*.18*clamp(n.y,0.,1.));
+  if(gloss>0.&&toon>0.){ vec3 Vd=normalize(cam-wp), rf=reflect(-Vd,n); rgb+=sunC*step(.96,max(dot(rf,L),0.))*.35*gloss*sh; } else
   if(gloss>0.){ vec3 Vd=normalize(cam-wp); float fr=pow(1.-max(dot(n,Vd),0.),3.); vec3 rf=reflect(-Vd,n);   /* carrocería: reflejo del cielo/suelo y brillo del sol */
     vec3 env=mix(gndC*.8,skyC*1.15,smoothstep(-.25,.35,rf.y)); rgb=mix(rgb,env*max(vec3(.5),rgb*1.6),(.02+fr*.3)*gloss)+sunC*pow(max(dot(rf,L),0.),60.)*.45*gloss*sh; }
   // tonemapping filmico (ACES aproximado) y algo de saturación
   rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
-  float lu=dot(rgb,vec3(.299,.587,.114)); rgb=mix(vec3(lu),rgb,1.12);
+  float lu=dot(rgb,vec3(.299,.587,.114)); rgb=mix(vec3(lu),rgb,toon>0.?1.3:1.12);
   // niebla atmosférica + desvanecido al final de la distancia de dibujado
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
       this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm']); gl.vertexAttrib3f(4, 0, 0, 0);
-      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'hlP', 'hlD', 'hlN', 'relief']);
+      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'toon', 'hlP', 'hlD', 'hlN', 'relief']);
       // pase de sombras (solo profundidad, con recorte por transparencia para árboles y vallas)
       this.dpr = prog(gl, `#version 300 es
 in vec3 p; in vec2 uv; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(p,1.); }`,
@@ -245,12 +247,12 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
     // posproceso de toda la imagen: antialiasing FXAA, exposición y desenfoque por profundidad (modo foto)
     // frameBegin: si hace falta, se dibuja en una textura; frameEnd: se pasa a la pantalla con el filtro
     frameBegin(W, H) {
-      const gl = this.gl, need = this.fxaa || this.exposure || this.dof || this.ssao || this.bloom; this.target = null; if (!need) return;
+      const gl = this.gl, need = this.fxaa || this.exposure || this.dof || this.ssao || this.bloom || (this.toon && this.mode); this.target = null; if (!need) return;
       if (!this.post) {
         const VS = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
         const FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D C; uniform highp sampler2D D; uniform vec2 px; uniform int aa; uniform float expo; uniform float dof; uniform float focus; uniform float ssao; uniform sampler2D BL; uniform float bloom; out vec4 o;
+precision highp float; in vec2 uv; uniform sampler2D C; uniform highp sampler2D D; uniform vec2 px; uniform int aa; uniform float expo; uniform float dof; uniform float focus; uniform float ssao; uniform sampler2D BL; uniform float bloom; uniform float edge; out vec4 o;
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 vec3 fxaa(vec2 p){ vec3 cM=texture(C,p).rgb; float lM=lum(cM), lN=lum(texture(C,p+vec2(0.,-px.y)).rgb), lS=lum(texture(C,p+vec2(0.,px.y)).rgb), lW=lum(texture(C,p+vec2(-px.x,0.)).rgb), lE=lum(texture(C,p+vec2(px.x,0.)).rgb);
   float mn=min(lM,min(min(lN,lS),min(lW,lE))), mx=max(lM,max(max(lN,lS),max(lW,lE))); if(mx-mn<max(.0312,mx*.125)) return cM;
@@ -268,9 +270,12 @@ void main(){ vec3 c = aa==1 ? fxaa(uv) : texture(C,uv).rgb;
   if(ssao>0.) c*=mix(1.,aoAt(uv),ssao);
   if(dof>0.){ float d=lin(texture(D,uv).r), f=lin(focus), k=clamp((abs(d-f)/max(f,1.)-.15)*dof*.7,0.,1.); if(k>.02){ vec3 acc=vec3(0.); float n=0.;
       for(int i=-3;i<=3;i++) for(int j=-3;j<=3;j++){ vec2 q=uv+vec2(float(i),float(j))*px*k*3.; acc+=texture(C,q).rgb; n+=1.; } c=mix(c,acc/n,k); } }
-  if(bloom>0.){ vec3 b=texture(BL,uv).rgb; c=c+b*bloom*(1.-c); }   /* resplandor: luces, sol y reflejos brillantes se derraman un poco */
+  if(bloom>0.){ vec3 b=texture(BL,uv).rgb; c=c+b*bloom*(1.-c); }
+  if(edge>0.){ float z0=texture(D,uv).r; if(z0<.9999){ float d0=lin(z0), e=0.;   /* cel shading: contorno negro donde salta la profundidad (siluetas de coches, pilotos y objetos) */
+    for(int i=0;i<4;i++){ vec2 q=uv+vec2(i==0?1.:i==1?-1.:0., i==2?1.:i==3?-1.:0.)*px*1.2; float dz=lin(texture(D,q).r)-d0; e=max(e,smoothstep(.06,.12,abs(dz)/d0)); }
+    c=mix(c,vec3(.02),e*edge*(1.-smoothstep(60.,160.,d0))); } }   /* resplandor: luces, sol y reflejos brillantes se derraman un poco */
   c*=exp2(expo); o=vec4(c,1.); }`;
-        this.post = prog(gl, VS, FS, []); this.PU = {}; for (const n of ['C', 'D', 'px', 'aa', 'expo', 'dof', 'focus', 'ssao', 'BL', 'bloom']) this.PU[n] = gl.getUniformLocation(this.post, n);
+        this.post = prog(gl, VS, FS, []); this.PU = {}; for (const n of ['C', 'D', 'px', 'aa', 'expo', 'dof', 'focus', 'ssao', 'BL', 'bloom', 'edge']) this.PU[n] = gl.getUniformLocation(this.post, n);
         this.postVao = gl.createVertexArray();
       }
       if (!this.ppFbo || this.ppW !== W || this.ppH !== H) {
@@ -320,7 +325,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       gl.viewport(0, 0, this.ppW, this.ppH); gl.useProgram(this.post); const U = this.PU;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.ppC); gl.uniform1i(U.C, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ppD); gl.uniform1i(U.D, 1); if (bl) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.blT[0]); } gl.uniform1i(U.BL, 2); gl.uniform1f(U.bloom, bl ? this.bloom : 0); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform2f(U.px, 1 / this.ppW, 1 / this.ppH); gl.uniform1i(U.aa, this.fxaa ? 1 : 0); gl.uniform1f(U.expo, this.exposure || 0); gl.uniform1f(U.dof, this.dof || 0); gl.uniform1f(U.focus, this.focusZ || 0.99); gl.uniform1f(U.ssao, this.mode ? (this.ssao || 0) : 0);
+      gl.uniform2f(U.px, 1 / this.ppW, 1 / this.ppH); gl.uniform1i(U.aa, this.fxaa ? 1 : 0); gl.uniform1f(U.expo, this.exposure || 0); gl.uniform1f(U.dof, this.dof || 0); gl.uniform1f(U.focus, this.focusZ || 0.99); gl.uniform1f(U.ssao, this.mode ? (this.ssao || 0) : 0); gl.uniform1f(U.edge, this.toon && this.mode ? 1 : 0);
       gl.bindVertexArray(this.postVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     }
     begin(camPos, view, proj, far, fog) {
@@ -343,7 +348,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       gl.uniformMatrix4fv(U.VP, false, VP); gl.uniformMatrix4fv(U.LVP, false, this.LVP || BRR.M4.I);
       gl.uniform3fv(U.cam, camPos); gl.uniform1f(U.far, far); gl.uniform3fv(U.fogc, fogc); gl.uniform1i(U.T, 0); gl.uniform1f(U.layK, this.layers === false ? 0 : 1);
       gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * this.shadowRange / this.shadowSize);
-      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
+      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
       gl.uniform3fv(U.L, this.L); gl.uniform3fv(U.sunC, this.sunC || [1, 1, 1]); gl.uniform3fv(U.skyC, this.skyC || [.8, .8, .8]); gl.uniform3fv(U.gndC, this.gndC || [.4, .4, .4]);
       gl.uniform1f(U.glow, 0); const tnow = performance.now() / 1000; gl.uniform1f(U.time, tnow % 3600);
       const PA = this.palAnim; gl.uniform1i(U.animN, PA ? PA.n : 0); if (PA) { gl.uniform3fv(U.animPal, PA.cols); gl.uniform1f(U.animStep, Math.floor(tnow * PA.rate) % PA.n); }

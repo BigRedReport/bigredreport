@@ -31,6 +31,13 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .phud .ohud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:2}.phud.orig .ohud{display:block}.phud.orig .race,.phud.orig .nitrobox,.phud.orig .wrong{display:none!important}
 .hud169 .phud.solo .hudin{position:absolute;top:0;bottom:0;left:50%;width:min(100%,calc(100vh*16/9));transform:translateX(-50%)}
 .phud .hudin{position:absolute;inset:0}
+.dtags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dtag{position:absolute;transform:translate(-50%,-80%) scaleY(.6) rotate(-10deg);font:900 16px/1 'Yu Gothic','Meiryo','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;color:#fff;-webkit-text-stroke:1.2px #000;paint-order:stroke fill;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000;white-space:nowrap;pointer-events:none}
+.dtag span{display:inline-block}
+.htag{position:absolute;transform:translate(-50%,-50%);font:900 28px/1 'Yu Gothic','Meiryo','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000;white-space:nowrap;pointer-events:none}
+.htag span{display:inline-block}
+.etag{position:absolute;transform:translate(-50%,-50%) rotate(12deg);font:900 12px/1 'Yu Gothic','Meiryo','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;color:#fff;-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000;white-space:nowrap;pointer-events:none;writing-mode:vertical-rl}
+.etag span{display:inline-block}
 .ntag{position:absolute;transform:translate(-50%,-100%);font:700 12px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
 #photo{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:6;font-size:13px}
 #photo[hidden]{display:none}#photo label{display:flex;align-items:center;gap:6px}
@@ -535,6 +542,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
     <div class="opt"><span>Aspecto de los rivales</span><select id="o_rivLook"><option value="aleatorio">Colores RGB y bocinas al azar</option><option value="clasico">Colores de equipo (como el original)</option></select><span></span></div>
     <div class="opt"><span>Sin daños visuales nuevos</span><input id="o_noDents" type="checkbox"></div>
     <div class="opt"><span>Sin neones</span><input id="o_noNeon" type="checkbox"></div>
+    <div class="opt"><span>Kanjo Loop: estilo dibujo (cel shading)</span><input id="o_kjToon" type="checkbox"></div>
     <div class="opt"><span>Ayudas de conducción</span><select id="o_assist"><option value="0">No</option><option value="1">Suaves</option><option value="2">Fuertes</option></select><span></span></div>
     <div class="opt"><span>Colores para daltonismo</span><select id="o_cb"><option value="no">No</option><option value="deu">Deuteranopía / protanopía (rojo-verde)</option><option value="tri">Tritanopía (azul-amarillo)</option></select><span></span></div>
     <div class="opt"><span>Tamaño de los menús</span><select id="o_uiz"><option value="100">Normal</option><option value="115">Grande</option><option value="130">Muy grande</option></select><span></span></div>
@@ -572,7 +580,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   <div id="help">Teclado: ↑ acelerar · ↓ frenar/atrás · ←→ girar · Espacio freno de mano · J/L/K mirar · Mayús/N nitro · E/Q subir/bajar (helicóptero) · C cámara · R recolocar · Esc pausa<br>
   Mando: RT/A acelerar · LT/X frenar · stick izq. girar · stick der. mirar · B freno de mano · LB nitro · RB objeto (kart) · cruceta ↑ saltar / subir · Y recolocar · View cámara · Start pausa</div>
 </div>
-<template id="phud_t"><div class="phud"><div class="tags"></div><div class="hudin">
+<template id="phud_t"><div class="phud"><div class="tags"></div><div class="dtags"></div><div class="hudin">
   <div class="race"><div class="lap"><small class="pname"></small><small>POS</small><span class="h_pos">–</span> <small style="margin-left:10px">VUELTA</small><span class="h_lap">1/3</span></div>
     <div class="row">Tiempo <b class="h_time">0:00.00</b></div><div class="row">Esta vuelta <b class="h_cur">0:00.00</b></div><div class="row">Mejor vuelta <b class="h_best">–</b></div></div>
   <div class="msg" hidden></div><div class="wrong" hidden>SENTIDO CONTRARIO</div>
