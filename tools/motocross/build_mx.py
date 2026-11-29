@@ -244,7 +244,7 @@ if __name__ == '__main__':
           ('ARunThroughTheWoods', 'brrmx-woods', 'A Run Through The Woods', 'DIRT2', {'author': 'MxPro318', 'w': 24}),
           ('ArcticRide', 'brrmx-arctic', 'Arctic Ride', 'SNOW1', {'author': 'hkr thuxter', 'surf': 'nieve', 'w': 18}),
           ('Arizona-Acres', 'brrmx-arizona', 'Arizona Acres', 'RUF2', {'author': 'Rocket Creations', 'w': 20}),
-          ('HDS_CarpalTunnelSX', 'brrmx-carpal', 'Carpal Tunnel SX', 'DIRT2', {'author': 'VRT MCMnut'}),
+          ('HDS_CarpalTunnelSX', 'brrmx-carpal', 'Carpal Tunnel SX', 'DIRT2', {'author': 'VRT MCMnut', 'reverse': 1}),
           ('Severed2', 'brrmx-severed', 'Severed 2', 'DIRT2', {'hora': 'noche'}),
           ('suixycle', 'brrmx-suixycle', 'SuiXycle', 'DIRT2', {'author': 'mudfugga'})]
     TR += [('beachbums', 'brrbaja-beachbums', 'Beach Bums', 'RUF2', {'baja': 1, 'margin': 140, 'trees': 500, 'bgtrees': 120}),
