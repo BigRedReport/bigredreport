@@ -3788,6 +3788,23 @@
   }
   /* Kanjo Loop: al derrapar, «ギャアアアア» va quedando escrito en el suelo detrás de las ruedas de atrás, como un rastro, y se borra enseguida */
   const DCH = 'ギャアアアア'.split(''), dTrail = [];
+  /* Kanjo Loop: líneas de velocidad de manga en los bordes de la pantalla, solo yendo muy rápido (dibujadas aquí, finas y sin tapar el centro) */
+  function speedLines(h, kmh) {
+    const c = h.car, top = Math.max(100, (c.topSpeed || 42) * 3.6 * (c.vmul || 1)), t = Math.max(0, Math.min(1, (kmh - top * 0.62) / (top * 0.2)));
+    let cv = h.slc; if (!t) { if (cv && cv.on) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.on = false; } return; }
+    const box = h.q('dtags'); if (!cv) { cv = h.slc = document.createElement('canvas'); cv.className = 'slines'; box.appendChild(cv); }
+    const W = Math.max(2, box.clientWidth >> 1), H = Math.max(2, box.clientHeight >> 1); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const now = performance.now(); if (cv.on && now - (cv.t || 0) < 45) return; cv.t = now; cv.on = true;
+    const g = cv.getContext('2d'), cx = W / 2, cy = H / 2, rx = W * 0.5, ry = H * 0.5, n = Math.round(12 + 22 * t);
+    g.clearRect(0, 0, W, H);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), inner = 0.66 + Math.random() * 0.22 - t * 0.08, wd = (0.5 + Math.random() * 2) * (W / 480) * (0.6 + t * 0.6);
+      const x0 = cx + ca * rx * inner, y0 = cy + sa * ry * inner, x1 = cx + ca * rx * 1.5, y1 = cy + sa * ry * 1.5, nx = -sa * wd, ny = ca * wd;
+      g.globalAlpha = (0.25 + Math.random() * 0.35) * t; g.fillStyle = Math.random() < 0.8 ? '#fff' : '#000';
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + nx, y1 + ny); g.lineTo(x1 - nx, y1 - ny); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
   function driftTags(h, VP) {
     const box = h.q('dtags'); if (!box) return; const now = performance.now();
     const cars = [...humans.map(o => o.car), ...rivals.map(r => r.car)].filter(Boolean);
@@ -3978,7 +3995,7 @@
       const c = h.car, rc = h.race;
       const kmh = Math.round(Math.abs(c.speed()) * 3.6); h.q('speed').textContent = kmh; if (opt.speedo === 'ana') drawGauge(h, kmh, c);
       if (opt.hnames || (crazy && (crazy.bomb || crazy.zN || crazy.mode === 'polis'))) nameTags(h, BRR.M4.mul(proj, view), vw, vh); else if (h.tagsOn) { h.q('tags').innerHTML = ''; h.tagsOn = false; }
-      if (isKanjoLevel(curLevelId)) { const VP = BRR.M4.mul(proj, view); driftTags(h, VP); hitTags(h, VP); } else if (h.dtag && h.dtag.size) { for (const e of h.dtag.values()) e.remove(); h.dtag.clear(); }
+      if (isKanjoLevel(curLevelId)) { const VP = BRR.M4.mul(proj, view); driftTags(h, VP); hitTags(h, VP); speedLines(h, rc.phase === 'race' ? kmh : 0); } else if (h.dtag && h.dtag.size) { for (const e of h.dtag.values()) e.remove(); h.dtag.clear(); }
       kartHud(h);
       { const lk = crazyR() ? crazy.mode : ''; if (h.lapLbl !== lk) { h.lapLbl = lk; const el = h.q('h_lap').previousElementSibling; if (el) el.textContent = !lk ? 'VUELTA' : lk === 'bomba' ? 'BOMBA' : lk === 'zombie' ? 'SANOS' : lk === 'polis' ? 'CACOS' : lk === 'derby' ? 'QUEDAN' : 'META EN'; } }
       h.q('h_lap').textContent = rc.phase === 'finished' ? 'META' : driftMode ? 'DRIFT' : freeMode || kjLibre ? 'LIBRE' : crazyR() ? crazyHud(h) : `${Math.min(rc.lap + 1, rc.laps)}/${rc.laps}`;
