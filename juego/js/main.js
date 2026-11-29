@@ -370,7 +370,7 @@
     const key = [JSON.stringify(ci), color, dirty, headOnly, paint || ''].join(); if (charCache.has(key)) return charCache.get(key);
     if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
     const c = charOf(ci), A = charArc, mb = new BRR.MeshBuilder(skinPal(charPalFor(color, paint), c.sk)), tm = n => A.get(n + '.TM');
-    const head = headModel(A, c, color), [bf, mod] = c.b.split(':'), hs = headScale(mod);
+    const head = headModel(A, c, color), [bf, mod] = c.b.split(':'), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
     let top = 0;
     if (!headOnly) { const body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + (dirty ? 'B' : '') + color + '.3DW')), mod)); top = Math.min(...body.verts.filter(Boolean).map(v => v[1])); mb.addModel(body, v => BRR.toGL(v[0], v[1], v[2]), tm); }
     const hb = Math.max(...head.verts.filter(Boolean).map(v => v[1]));
@@ -392,14 +392,14 @@
     let out = null;
     try {
       if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
-      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), hs = headScale(mod), body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + team + '.3DW')), mod));
+      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + team + '.3DW')), mod));
       // como en el menú: la cabeza encima del cuerpo; en el coche solo se ve de cintura para arriba
       const top = Math.min(...body.verts.filter(Boolean).map(v => v[1])), hb = Math.max(...head.verts.filter(Boolean).map(v => v[1]));
       const hxf = v => BRR.toGL(v[0] * hs, (v[1] - hb) * hs + top + 1, v[2] * hs), bxf = v => BRR.toGL(v[0], v[1], v[2]);
       const H = head.verts.filter(Boolean).map(hxf), B = body.verts.filter(Boolean).map(bxf);
       const hmn = [0, 1, 2].map(a => Math.min(...H.map(g => g[a]))), hmx = [0, 1, 2].map(a => Math.max(...H.map(g => g[a])));
       const bmn = Math.min(...B.map(g => g[1])), bmx = Math.max(...B.map(g => g[1])), waist = bmn + (bmx - bmn) * 0.5;
-      const k = 0.3 / Math.max(1e-3, hmx[1] - hmn[1]), cx = (hmn[0] + hmx[0]) / 2, cz = (hmn[2] + hmx[2]) / 2;
+      const k = 0.3 * HK / Math.max(1e-3, hmx[1] - hmn[1]),   /* (el casco de motocross, más pequeño: el cuerpo no cambia) */ cx = (hmn[0] + hmx[0]) / 2, cz = (hmn[2] + hmx[2]) / 2;
       const place = g => [(g[0] - cx) * k, (g[1] - hmn[1]) * k - 0.2, (g[2] - cz) * k];
       // sentado: las piernas se doblan en la cadera (muslos hacia delante) y las espinillas siguen estiradas hacia delante, como en un kart, en vez de ir de pie atravesando el coche
       const oy = body.verts.filter(Boolean).map(v => v[1]), y0 = Math.min(...oy), y1 = Math.max(...oy), hip = y0 + (y1 - y0) * 0.52, L = y1 - hip;
@@ -416,6 +416,7 @@
       const AV_POSE = window.BRR_AVPOSE || { th: 1.15, inw: 0.1, spread: 0.1, spread2: 0.02, tDown: 0.15, tFwd: 0.95, sDown: 0.97, sFwd: 0.12 },   // escúter: sentado con las rodillas juntas y los pies en la plataforma
         SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
       out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike); out.scoot = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); out.sled = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));
+      const MX_POSE = window.BRR_MXPOSE || { th: 1.3, inw: -0.04, spread: 0.62, spread2: 0.08, tDown: 0.4, tFwd: 0.78, sDown: 0.92, sFwd: -0.38 }; out.mxp = mk(mkSki(MX_POSE, mkArm(MX_POSE.th, MX_POSE.inw)));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
@@ -2824,7 +2825,7 @@
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
-      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD' || c.def.name === 'DIRTBIKE') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
+      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || (c.def.name === 'DIRTBIKE' && c.headDraw.mxp) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
     if (dd.brake && c.brakeLight) { R.drawGlow(dd.brake, BRR.M4.fromRT(Rm, pb), 1.7);   // luces de freno, con halo de luz
       if (fx && c.def.brakeSpots) for (const q of c.def.brakeSpots) { const p = V.add(cp, BRR.mv(Rm, [q[0], q[1], q[2] + 0.05])); fx.glow(p, [1, 0.12, 0.08, 0.55], 0.45); fx.glow(p, [1, 0.55, 0.45, 0.6], 0.16); } }
     for (const d of dd.deco) {   // hélices, rotores, timones y orugas

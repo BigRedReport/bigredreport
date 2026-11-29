@@ -83,6 +83,8 @@ def place_objs(b, base, pts, x0, z0, cell, n, sc, extra, hat=None, gcol=None):
         if nm == 'HB': nm = rnd.choice(['PACA_R', 'PACA_A', 'PACA_M', 'PACA', 'PACA'])
         mx, mz = P[0] * FT, P[2] * FT
         if not inside(mx, mz): continue
+        dd = seg_dist(mx, mz, pts)
+        if dd < (2.5 if nm.startswith('PACA') or nm in ('PILAN', 'VALLA_M', 'FOCO') else half + 3): continue   # nada en medio del trazado (carteles, focos, carpas… fuera; las balas, no encima de la línea)
         a = math.degrees(math.atan2(-L[0], L[2]))
         if nm.startswith('PACA'): a += 90   # las balas del original van a lo largo de la pista
         objs.append({'n': nm, 'x': ox(mx), 'z': oz(mz), 'r': round(a, 1)}); cnt[nm] = cnt.get(nm, 0) + 1
