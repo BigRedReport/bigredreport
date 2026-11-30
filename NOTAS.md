@@ -7,6 +7,9 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.7**
+- Grand Prix: cuatro coches nuevos (Ultra Rojo, Rayo Azul, Mandarina y Ryukyu) con el manejo y las normas del GT; se retira el GT Racer.
+
 **Novedades de la 1.2.6**
 - Motocross: solo carreras Baja (se quitan los circuitos).
 - Moto de cross ágil: se mantiene derecha, se nivela en el aire, no pierde velocidad al caer, frena mucho más, frena en el aire y hace caballito (stick izquierdo abajo).

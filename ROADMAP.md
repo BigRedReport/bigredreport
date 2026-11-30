@@ -245,4 +245,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Modo Motocross con 8 pistas de Motocross Madness 2, moto de cross y casco (1.2.4)
 - [x] Motocross: carreras Baja con flecha GPS, moto de cross mejorada y circuitos corregidos (1.2.5)
 - [x] Motocross solo Baja y moto de cross ágil con caballito (1.2.6)
+- [x] Cuatro coches nuevos en el Grand Prix en lugar del GT Racer (1.2.7)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
