@@ -3886,7 +3886,7 @@
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), inner = 0.66 + Math.random() * 0.22 - t * 0.08, wd = (0.5 + Math.random() * 2) * (W / 480) * (0.6 + t * 0.6);
       const x0 = cx + ca * rx * inner, y0 = cy + sa * ry * inner, x1 = cx + ca * rx * 1.5, y1 = cy + sa * ry * 1.5, nx = -sa * wd, ny = ca * wd;
-      g.globalAlpha = (0.25 + Math.random() * 0.35) * t; g.fillStyle = '#000';   // solo negras
+      g.globalAlpha = Math.min(1, (0.7 + Math.random() * 0.3) * (0.4 + t * 0.6)); g.fillStyle = '#000';   // solo negras
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + nx, y1 + ny); g.lineTo(x1 - nx, y1 - ny); g.closePath(); g.fill();
     }
     g.globalAlpha = 1;
