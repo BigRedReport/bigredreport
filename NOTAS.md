@@ -7,6 +7,14 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.9**
+- Editor de mapas en 3D (PC, Mac y Linux; en Android sigue el 2D): cámara libre con ratón, teclado o mando, pinceles de terreno, suelo, recorrido, objetos con asas (mover, subir, girar), deshacer, portada, hora, clima y lugar.
+- Al crear un mapa se elige el modo: Normal, Motocross (Baja: salida, waypoints y meta, árboles y balas de paja), Kanjo (autopista elevada, túneles con luz amarilla y ciudad automática) o Destruction Derby (vigas, losas y rampas que se mueven, estiran e inclinan, con imán que las nivela).
+- Formas básicas (cubo, cilindro, esfera, cono, rampa, tubo y pirámide): se estiran, inclinan, pintan, pueden ser sólidas, se agrupan, se copian y se guardan en un inventario propio.
+- «Circuitos y editor» tiene su propia pantalla con tarjetas, filtros por modo y ficha; las arenas de derby se pueden exportar, importar y publicar.
+- Motocross: logros nuevos, contrarreloj en los mapas de Baja, los controles se marcan al tocar el cilindro, derrape de cola, caballito más suave y polvo del color del suelo.
+- Kanjo: el Cívico llega a 215 km/h como los demás.
+
 **Novedades de la 1.2.8**
 - Motocross: checkpoints como cilindros de luz de 20 m con flecha al siguiente (fuera los pórticos); disponible online y con los modos extra (eliminación, bomba, zombis, polis y cacos); mapas de baja también en el modo libre general.
 - Moto de cross: se inclina en el aire hacia delante o atrás, caballito más alto y giro mucho más ágil.

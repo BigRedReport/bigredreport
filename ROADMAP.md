@@ -247,4 +247,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Motocross solo Baja y moto de cross ágil con caballito (1.2.6)
 - [x] Cuatro coches nuevos en el Grand Prix en lugar del GT Racer (1.2.7)
 - [x] Motocross online, con modos extra y checkpoints de luz; coches del GP con más detalle (1.2.8)
+- [x] Editor de mapas en 3D con modos Motocross, Kanjo y Derby, formas e inventario; pantalla de mapas nueva; logros de motocross (1.2.9)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
