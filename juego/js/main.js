@@ -963,6 +963,7 @@
     if (!$('vehpick').hidden) return $('vehpick');
     if (state === 'pause' || !$('pause').hidden) return $('pause');
     if (state === 'bye') return $('bye');
+    if (BRR.editor3d && BRR.editor3d.isOpen()) return null;   // editor 3D abierto: el mando es suyo
     if (state === 'menu') return $('menu');
     if (state === 'folder') return $('folder');
     return null;
@@ -1180,8 +1181,8 @@
       trackPipes = []; if (cT) for (const o of cT.objs || []) if (o.n === 'HALFPIPE') { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // half pipes puestos en el editor
         trackPipes.push({ p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]] }); }
       trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
-        if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1 }); continue; }   // vallas: se unen en bloques (abajo)
-        trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
+        if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1, y: +o.y || 0 }); continue; }   // vallas: se unen en bloques (abajo)
+        trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03 + (+o.y || 0), z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
       trackBridges = cT && cT.bridge && BRR.editor && BRR.editor.spline ? buildBridges(cT) : [];
       trackDerby = lvl.derby && BRR.derby ? BRR.derby.build(lvl, R) : null;
       if (trackKanjo && trackKanjo.free) trackKanjo.free(); if (trackTraffic && trackTraffic.free) trackTraffic.free(); trackKanjo = lvl.kanjo && BRR.kanjo ? BRR.kanjo.build(lvl, R) : null; trackTraffic = trackKanjo ? BRR.kanjo.traffic(lvl, R, netRace ? (netRace.kjTraffic || 'normal') : ttMode ? 'normal' : opt.kjTraffic || 'normal')   /* contrarreloj: siempre con tráfico medio (misma dificultad para todos los tiempos) */ : null;   // modo Kanjo: tablero elevado, muros, farolas y ciudad
@@ -1579,7 +1580,7 @@
     if (netRace) { const ids = netRace.resultIds; netRace = null; netWait = false; clearTimeout(netResT); $('netbar').hidden = true; if (BRR_net.isHost && BRR_net.room) netAfterRace(ids); fromOrig = false; if (orig) orig.close(); opt.menu = 'moderno';
       setTimeout(() => { go(BRR_net.lanUrl ? 'lan' : 'online'); netRenderRoom(); }, 50); }
     statsFlush(); clearTimeout(finishTimer); finishTimer = null; $('results').hidden = true; if (audio) { audio.stopAll(); audio.stopMusic(); }
-    retoEnd(); if (crazyPick === 'drift' || crazyPick === 'gp' || crazyPick === 'kartgp' || crazyPick === 'derby') crazyPick = 'normal'; driftMode = false; driftNet = null; gpMode = false; gpRace = false; state = 'menu'; show('menu'); if (gpBack) { gpBack = false; } if (edBack) { edBack = false; setTimeout(() => BRR.editor && BRR.editor.open(edTrack), 30); } renderTourn(); selectTrack(opt.level, false); tourMode = false; ttMode = false; freeMode = false; kjLibre = false; go(view, true); if (qmode === 'tt' && view === 'tt') refreshLB();
+    retoEnd(); if (crazyPick === 'drift' || crazyPick === 'gp' || crazyPick === 'kartgp' || crazyPick === 'derby') crazyPick = 'normal'; driftMode = false; driftNet = null; gpMode = false; gpRace = false; state = 'menu'; show('menu'); if (gpBack) { gpBack = false; } if (edBack) { edBack = false; setTimeout(() => { if (BRR.editor3d && BRR.editor && BRR.editor._from3d) { BRR.editor._from3d = false; BRR.editor3d.open(edTrack); } else if (BRR.editor) BRR.editor.open(edTrack); }, 30); } renderTourn(); selectTrack(opt.level, false); tourMode = false; ttMode = false; freeMode = false; kjLibre = false; go(view, true); if (qmode === 'tt' && view === 'tt') refreshLB();
     if (orig && fromOrig && opt.menu !== 'moderno') { fromOrig = false; state = 'origmenu'; if (!orig.on) { orig.on = true; orig.root.hidden = false; orig.loop(); } if (audio) audio.playTrack(2); orig.globe(); }
     else menuMusic();
   }
@@ -1937,7 +1938,7 @@
     for (const o of list) { const k = Math.floor(o.x / BS) + ',' + Math.floor(o.z / BS); let b = blocks.get(k); if (!b) blocks.set(k, b = []); b.push(o); }
     const out = [];
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
-      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA', y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk, z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
+      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA', y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
         for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]]));
         g.col.push(...src.col); g.lay.push(...src.lay); for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
       out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }

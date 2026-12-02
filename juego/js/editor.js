@@ -136,8 +136,8 @@
       if (B.hasBanner && g.num === 0 && !T.mx) {   /* (motocross: la salida es un pórtico a cuadros, ver main.js) */ const ax = [Math.cos(a), -Math.sin(a)], off = half + 0.35;   // la pancarta de salida solo en la meta (los demás controles llevan su pórtico)
         add('START', p.x, p.z, gyU(p.x, p.z) - 300, a, 0, 8);
         for (const sg of [-1, 1]) { const px = p.x + ax[0] * off * sg, pz = p.z + ax[1] * off * sg; add('ST_POSTS', px, pz, gyU(px, pz), a, 1, 0); } } }
-    const extra = new Map(), fmap = await foreign(files, B, T.objs || [], L, extra);
-    for (const o of T.objs || []) { const nm = o.s && o.s !== T.base ? fmap.get(o.s + '|' + o.n) : (B.models.includes(o.n) ? o.n : null); if (!nm) continue; add(nm, o.x, o.z, gyU(o.x, o.z), (o.r || 0) * Math.PI / 180, 0, SOFTN.test(o.n) ? 4 : 0); }
+    const keepUp = new Set(), extra = new Map(), fmap = await foreign(files, B, T.objs || [], L, extra);
+    for (const o of T.objs || []) { const nm = o.s && o.s !== T.base ? fmap.get(o.s + '|' + o.n) : (B.models.includes(o.n) ? o.n : null); if (!nm) continue; if (o.y) keepUp.add(recs.length); add(nm, o.x, o.z, gyU(o.x, o.z) - (+o.y || 0) * 64, (o.r || 0) * Math.PI / 180, 0, SOFTN.test(o.n) ? 4 : 0); }   /* y: altura sobre el suelo (m), del editor 3D: no se baja al suelo */
     const shl = new Uint8Array(names.length * 13); names.forEach((n, i) => { for (let k = 0; k < Math.min(12, n.length); k++) shl[i * 13 + k] = n.charCodeAt(k); }); L.set('MAP.SHL', shl);
     const dat = new Uint8Array(recs.length * 22), dv = new DataView(dat.buffer);
     recs.forEach((r, i) => { const o = i * 22; dat[o] = r.n; dv.setInt32(o + 1, r.x, true); dv.setInt32(o + 5, r.y, true); dv.setInt32(o + 9, r.z, true); dv.setInt16(o + 13, 0, true); dv.setUint16(o + 15, r.ry, true); dv.setInt16(o + 17, 0, true); dat[o + 19] = r.b19; dat[o + 20] = r.cls; dat[o + 21] = 0; });
@@ -158,7 +158,7 @@
       `laps ${Math.max(1, Math.min(20, T.laps | 0 || 3))}`, `nitros ${Math.max(0, Math.min(12, T.nitros | 0))},1200`, ...cams].join('\n');
     L.set(name + '.TXT', new TextEncoder().encode(script));
     const files2 = Object.create(files); files2.extra = extra; const lev = name + '.LEV';
-    files2.archive = async n => n === lev ? L : files.archive(n); files2.has = n => n === lev || files.has(n); files2.cellK = T.cellK || 1;
+    files2.archive = async n => n === lev ? L : files.archive(n); files2.has = n => n === lev || files.has(n); files2.cellK = T.cellK || 1; files2.keepUp = keepUp;
     return { name, files2, P, B };
   }
   // cinta de la carretera (curva suave encima del terreno) y línea de salida a cuadros
@@ -304,11 +304,11 @@
   const PLACES = [["España", -2.78, 37.97], ["Portugal", -8, 34.5], ["Francia", 7.06, 37.97], ["Italia", 18.31, 33.75], ["Alemania", 9.88, 42.19], ["Inglaterra", -1.38, 45], ["Escocia", -1.38, 50.63], ["Irlanda", -5.59, 45], ["Países Bajos", 5, 45], ["Bélgica", 4.4, 43], ["Suiza", 8, 39.5], ["Austria", 14, 41], ["Noruega", 15.5, 53.44], ["Suecia", 18, 52], ["Finlandia", 26, 55], ["Polonia", 19, 45], ["Rusia", 83, 50.63], ["Grecia", 22, 32], ["Turquía", 33, 33], ["Marruecos", -6, 26], ["Egipto", 23.94, 16.88], ["Kenia", 14.09, 22.5], ["Sudáfrica", 25, -34], ["Arabia Saudí", 45, 18], ["Emiratos Árabes", 54, 18], ["India", 83, 16.88], ["China", 116.75, 45], ["Japón", 142.06, 33.75], ["Corea del Sur", 128, 31], ["Tailandia", 101, 9], ["Singapur", 104, 1], ["Australia", 139.25, -33.75], ["Nueva Zelanda", 174, -42], ["Hawái", 218, 11.25], ["Canadá", 255, 50], ["EE. UU. (este)", 274.25, 22.5], ["EE. UU. (oeste)", 240.5, 33.75], ["Méjico", 274.25, 11.25], ["Colombia", 286, 4], ["Brasil", 312, -15], ["Argentina", 296, -38], ["Chile", 285.5, -45], ["Ártico", 308, 90]];
   ED.PLACES = PLACES;
   const HILLS = { suave: { oct: [[24, 22], [12, 10], [6, 4]], k: 2.2, b: 24 }, montanas: { oct: [[56, 46], [22, 18], [8, 5]], k: 2.6, b: 10, ridge: 1 }, medio: { oct: [[36, 18], [14, 8], [6, 3]], k: 1.8, b: 34 }, llano: { oct: [[48, 9], [16, 4]], k: 1.4, b: 44 }, dunas: { oct: [[18, 14], [9, 6]], k: 1.6, b: 36 } };
-  function hills() { snap(); const R = (n => { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(Date.now() % 1e6 + 1), HS = HILLS[$('ed_hstyle').value] || HILLS.suave, oct = HS.oct;
+  function hills() { snap(); genHills(T.h, $('ed_hstyle').value); hf = Float32Array.from(T.h); terrAll(); dirty = true; }
+  function genHills(H, style) { const R = (n => { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(Date.now() % 1e6 + 1), HS = HILLS[style] || HILLS.suave, oct = HS.oct;
     const NN = c => Math.ceil(256 / c) + 2, grid = oct.map(([c]) => { const G = []; for (let i = 0; i < NN(c) ** 2; i++) G.push(R()); return G; });
     for (let z = 0; z < 256; z++) for (let x = 0; x < 256; x++) { let v = 0; oct.forEach(([c, a], o) => { const n = NN(c), gx = x / c, gz = z / c, ix = Math.floor(gx), iz = Math.floor(gz), u = gx - ix, w = gz - iz, s = q => q * q * (3 - 2 * q), G = grid[o], q = (a2, b2) => G[b2 * n + a2];
-      const nv = (q(ix, iz) * (1 - s(u)) + q(ix + 1, iz) * s(u)) * (1 - s(w)) + (q(ix, iz + 1) * (1 - s(u)) + q(ix + 1, iz + 1) * s(u)) * s(w); v += a * (HS.ridge && o === 0 ? (1 - Math.abs(nv * 2 - 1)) ** 1.5 : nv); }); T.h[z * 256 + x] = Math.max(0, Math.min(255, Math.round(HS.b + v * HS.k))); }
-    hf = Float32Array.from(T.h); terrAll(); dirty = true; }
+      const nv = (q(ix, iz) * (1 - s(u)) + q(ix + 1, iz) * s(u)) * (1 - s(w)) + (q(ix, iz + 1) * (1 - s(u)) + q(ix + 1, iz + 1) * s(u)) * s(w); v += a * (HS.ridge && o === 0 ? (1 - Math.abs(nv * 2 - 1)) ** 1.5 : nv); }); H[z * 256 + x] = Math.max(0, Math.min(255, Math.round(HS.b + v * HS.k))); } }
   // en fila: el objeto elegido repetido a lo largo de la línea, pegado uno al otro y girado según la línea (vallas, carteles)
   // goma de borrar: quita los objetos dentro del círculo (radio en casillas)
   function eraseAt(c, r) { const n0 = T.objs.length; T.objs = T.objs.filter(o => Math.hypot(o.x - c[0], o.z - c[1]) > r * 0.5); if (T.objs.length !== n0) { if (sel && !T.objs.includes(sel)) sel = null; for (const o of [...selSet]) if (!T.objs.includes(o)) selSet.delete(o); selUI(); dirty = true; } }
@@ -357,9 +357,10 @@
   function toast(t) { const e = $('ed_toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 1800); }
   async function renderList() {
     const L = await listTracks(), el = $('ed_list');
-    el.innerHTML = (L.length ? L.map(r => `<div class="rpl" data-id="${r.id}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(r.base)})</span><br><span class="small">${new Date(r.updated).toLocaleString()} · ${r.len ? r.len + ' m' : ''}</span></div><div class="rplb"><button data-a="open" class="main">Abrir</button><button data-a="play">▶</button><button data-a="exp" title="Exportar archivo">⬇</button><button data-a="del" title="Borrar">🗑</button></div></div>`).join('') : '<p class="small">Aún no tienes circuitos. Empieza uno nuevo eligiendo el tema.</p>');
+    el.innerHTML = (L.length ? L.map(r => `<div class="rpl" data-id="${r.id}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(r.base)})</span><br><span class="small">${new Date(r.updated).toLocaleString()} · ${r.len ? r.len + ' m' : ''}</span></div><div class="rplb"><button data-a="open" class="main">Abrir</button><button data-a="e3d" class="noandroid" title="Abrir en el editor 3D (beta)">🧊 3D</button><button data-a="play">▶</button><button data-a="exp" title="Exportar archivo">⬇</button><button data-a="del" title="Borrar">🗑</button></div></div>`).join('') : '<p class="small">Aún no tienes circuitos. Empieza uno nuevo eligiendo el tema.</p>');
     for (const b of el.querySelectorAll('button')) b.onclick = async () => { const id = b.closest('.rpl').dataset.id, a = b.dataset.a, t = await dget('trk_' + id); if (!t && a !== 'del') return;
       if (a === 'open') { $('ed_home').hidden = true; await openTrack(t); }
+      else if (a === 'e3d') ED.to3d(t);
       else if (a === 'play') host.play(t);
       else if (a === 'exp') exportTrack(t);
       else if (a === 'del') { if (b.dataset.sure) { await delTrack(id); renderList(); } else { b.dataset.sure = 1; b.textContent = '¿Borrar?'; } } };
@@ -374,7 +375,7 @@
   ED.init = function (opts) { setK(null);
     host = document.createElement('div'); host.id = 'editor'; host.hidden = true; host.files = opts.files; host.play = opts.play; host.close = opts.close; host.author = opts.author || (() => 'Piloto'); host.view3d = opts.view3d; host.objThumb = opts.objThumb; host.exit = opts.exit;
     host.innerHTML = `<div class="edtop"><b>🛠 Editor de circuitos</b><input id="ed_name" maxlength="40" placeholder="Nombre del circuito"><span class="small">Tema: <b id="ed_base"></b></span><span class="small" id="ed_info"></span>
-      <span style="flex:1"></span><button id="ed_undo" title="Deshacer (Ctrl+Z)">↶</button><button id="ed_redo" title="Rehacer (Ctrl+Y)">↷</button><button id="ed_fit" title="Ver todo">⤢</button><button id="ed_save">💾 Guardar</button><button id="ed_3d" title="Recorrerlo con la cámara libre">🧊 Ver en 3D</button><button id="ed_play" class="main">▶ Probar</button><button id="ed_pub">🌐 Publicar</button><button id="ed_my">📁 Mis circuitos</button><button id="ed_exit">✕ Salir</button></div>
+      <span style="flex:1"></span><button id="ed_undo" title="Deshacer (Ctrl+Z)">↶</button><button id="ed_redo" title="Rehacer (Ctrl+Y)">↷</button><button id="ed_fit" title="Ver todo">⤢</button><button id="ed_save">💾 Guardar</button><button id="ed_3d" title="Recorrerlo con la cámara libre">🧊 Ver en 3D</button><button id="ed_play" class="main">▶ Probar</button><button id="ed_to3d" class="noandroid" title="Abrir este circuito en el editor 3D (beta)">🧊 Editor 3D</button><button id="ed_pub">🌐 Publicar</button><button id="ed_my">📁 Mis circuitos</button><button id="ed_exit">✕ Salir</button></div>
       <div class="edmain"><div class="edcv"><canvas id="ed_cv"></canvas><div id="ed_toast" hidden></div></div>
       <div class="edside"><div class="edtools"><button data-tool="road">🛣️ Carretera</button><button data-tool="terrain">⛰️ Terreno</button><button data-tool="paint">🎨 Suelo</button><button data-tool="objs">🌴 Objetos</button><button data-tool="set">⚙️ Ajustes</button></div>
         <div class="edp" data-p="road"><p class="small">Clic para añadir un punto (abierto: sigue desde el último; cerrado: se mete en el tramo más cercano) · arrastra para moverlo · clic derecho para quitarlo. Cuando acabes, pulsa «Cerrar circuito». El punto rojo es la salida. Los controles y la parrilla se ponen solos.</p>
@@ -389,7 +390,7 @@
         <div class="edp" data-p="set"><p class="small" style="margin:0">Portada (sale en las listas y en la comunidad):</p><img id="ed_cover" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222"><div class="edrow"><button id="ed_coverf">📂 Cargar imagen</button><button id="ed_cover3d">📷 Sacar foto en 3D</button><button id="ed_coverx" title="Quitar la portada">✕</button></div><input type="file" id="ed_coverfile" accept="image/*" hidden><div class="edrow"><span>Vueltas</span><input type="number" id="ed_laps" min="1" max="20" style="width:70px"></div><div class="edrow"><span>Nitros</span><input type="number" id="ed_nitros" min="0" max="12" style="width:70px"></div><div class="edrow"><span>Modo</span><select id="ed_kind"><option value="normal">Normal (carreras, contrarreloj…)</option><option value="gp">Grand Prix</option><option value="drift">Drift</option><option value="kart">Karting</option></select></div><div class="edrow"><span>Hora</span><select id="ed_hora"><option value="">La que elija el jugador</option><option value="manana">Amanecer</option><option value="dia">Mediodía</option><option value="tarde">Atardecer</option><option value="noche">Noche</option></select></div><div class="edrow"><span>Clima</span><select id="ed_clima"><option value="">El que elija el jugador</option><option value="despejado">Despejado</option><option value="nublado">Nublado</option><option value="niebla">Niebla</option><option value="lluvia">Lluvia</option><option value="nieve">Nieve</option></select></div><div class="edrow"><span>Lugar</span><select id="ed_place"><option value="">Sin lugar</option>${PLACES.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select></div><p class="small" style="margin:6px 0 2px">Comentario (sale debajo del nombre):</p><input id="ed_desc" maxlength="80" placeholder="Ej.: rápido, con muchas curvas enlazadas" style="width:100%"><p class="small" style="margin:10px 0 2px">Tamaño del trazado (todo junto, con los objetos): <b id="ed_scalev">100%</b></p><input type="range" id="ed_scale" min="50" max="200" value="100" style="width:100%">
           <p class="small">Rueda del ratón: zoom · arrastrar con botón derecho o central (o Espacio): mover la vista. En pantalla táctil: dos dedos para mover y pellizcar para el zoom.</p><div class="edrow"><button id="ed_exp">⬇ Exportar archivo</button></div></div></div></div>
       <div id="ed_home" class="edhome" hidden><div class="card"><h2>🛠 Mis circuitos</h2><div id="ed_list"></div>
-        <h3 style="margin:14px 0 6px">Nuevo circuito</h3><div class="edrow"><span>Tema</span><select id="ed_theme"></select><button id="ed_new" class="main">Crear</button></div>
+        <h3 style="margin:14px 0 6px">Nuevo circuito</h3><div class="edrow"><span>Tema</span><select id="ed_theme"></select><button id="ed_new" class="main">Crear</button><button id="ed_new3d" class="noandroid">🧊 Crear en 3D</button></div>
         <div class="grid2" style="margin-top:12px"><button id="ed_imp">📂 Importar archivo…</button><button id="ed_hclose">Cerrar</button></div><input type="file" id="ed_file" accept=".brrtrack,application/json" hidden></div></div>`;
     document.body.appendChild(host); cv = $('ed_cv'); cx2 = cv.getContext('2d');
     { const NEED = /^ed_(w|surf|scale|coverfile|decor|close|rev|clear|flatall|delsel|odel|kind|name|place|laps|nitros|kerbs|bridge)$/;   // sin circuito abierto (en la pantalla de inicio del editor) estos controles no hacen nada
@@ -431,6 +432,8 @@
       try { await ED.publish(T, host.author()); toast('Publicado en la comunidad'); if (BRR.achHook) BRR.achHook('publica'); } catch (e) { toast(e.message || String(e)); } b.disabled = false; b.textContent = '🌐 Publicar'; };
     $('ed_exp').onclick = async () => { await saveNow(false); exportTrack(T); };
     $('ed_theme').innerHTML = THEMES.map(t => `<option value="${t}">${t}</option>`).join('');
+    $('ed_new3d').onclick = async () => { const base = $('ed_theme').value; try { const t = await ED.newTrack(base); await saveTrack(t); if (BRR.achHook) BRR.achHook('mapa'); ED.to3d(t); } catch (e) { toast('No se pudo crear: ' + e.message); } };
+    $('ed_to3d').onclick = () => { if (T) ED.to3d(T); };
     $('ed_new').onclick = async () => { const base = $('ed_theme').value; try { const Bb = await loadBase(host.files(), base); $('ed_home').hidden = true; await openTrack(newTrack(base, Bb)); await saveNow(false); if (BRR.achHook) BRR.achHook('mapa'); } catch (e) { toast('No se puede usar ese tema: ' + (e.message || e)); } };
     $('ed_hclose').onclick = () => { if (T) $('ed_home').hidden = true; else ED.close(); };
     $('ed_imp').onclick = () => $('ed_file').click();
@@ -486,6 +489,10 @@
     if (!T) { $('ed_home').hidden = false; renderList(); } setTool(tool);
   };
   ED.close = function () { host.hidden = true; if (host.close) host.close(); };
+  // para el editor 3D (editor3d.js): el mismo almacenamiento, los mismos circuitos y el mismo «Probar»
+  ED.files = () => host.files(); ED.genHills = (H, style) => genHills(H, style); ED.setK = setK; ED.allModels = () => allModels(host.files()); ED.newTrack = async base => newTrack(base, await loadBase(host.files(), base));
+  ED.play3d = t => { ED._from3d = true; host.play(t); }; ED.hide = () => { host.hidden = true; };
+  ED.to3d = async t => { if (!BRR.editor3d) return; if (t === T) await saveNow(false); host.hidden = true; BRR.editor3d.open(t); };
   ED.isOpen = () => host && !host.hidden; ED._view = () => view; ED.cur = () => T; ED.objThumb = (l, n) => host.objThumb(l, n);
   ED.get = id => dget('trk_' + id);
   // ---------- circuitos de la comunidad: empaquetar (comprimido), publicar, descargar, activar ----------

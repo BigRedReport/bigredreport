@@ -287,7 +287,7 @@
     if (!window.BRR_NOGROUND) {
       const B = objB;
       for (let i = 0; i + 22 <= dat.length; i += 22) {
-        const name = names[dat[i]], cls = dat[i + 20]; if (!name || cls === 50 || ((cls === 3 || cls === 7 || cls === 8) && !(env === 'SNOW' && /^(STACK|ICEBRIJ)/.test(name))) || /TUNN/.test(name)) continue;   /* (los arcos de hielo sí: van con sus patas) */
+        const name = names[dat[i]], cls = dat[i + 20]; if (!name || cls === 50 || (files.keepUp && files.keepUp.has(i / 22)) || ((cls === 3 || cls === 7 || cls === 8) && !(env === 'SNOW' && /^(STACK|ICEBRIJ)/.test(name))) || /TUNN/.test(name)) continue;   /* (los arcos de hielo sí: van con sus patas) */
         const m = getModelO(name); if (!m) continue; const Vs = m.verts.filter(Boolean); if (!Vs.length) continue;
         const ox = dv.getInt32(i + 1, true), oy = dv.getInt32(i + 5, true), oz = dv.getInt32(i + 9, true), k = 2 * Math.PI / 65536, Rm = BRR.rot(dv.getInt16(i + 13, true) * k, dv.getUint16(i + 15, true) * k, dv.getInt16(i + 17, true) * k);
         const G = Vs.map(v => BRR.toGL(ox + Rm[0][0] * v[0] + Rm[0][1] * v[1] + Rm[0][2] * v[2], oy + Rm[1][0] * v[0] + Rm[1][1] * v[1] + Rm[1][2] * v[2], oz + Rm[2][0] * v[0] + Rm[2][1] * v[1] + Rm[2][2] * v[2]));
