@@ -273,8 +273,8 @@ void main(){ vec3 c = aa==1 ? fxaa(uv) : texture(C,uv).rgb;
       for(int i=-3;i<=3;i++) for(int j=-3;j<=3;j++){ vec2 q=uv+vec2(float(i),float(j))*px*k*3.; acc+=texture(C,q).rgb; n+=1.; } c=mix(c,acc/n,k); } }
   if(bloom>0.){ vec3 b=texture(BL,uv).rgb; c=c+b*bloom*(1.-c); }
   if(edge>0.){ float z0=texture(D,uv).r; if(z0<.9999){ float d0=lin(z0), e=0.;   /* cel shading: contorno negro donde salta la profundidad (siluetas de coches, pilotos y objetos) */
-    for(int i=0;i<4;i++){ vec2 q=uv+vec2(i==0?1.:i==1?-1.:0., i==2?1.:i==3?-1.:0.)*px*1.2; float dz=lin(texture(D,q).r)-d0; e=max(e,smoothstep(.06,.12,abs(dz)/d0)); }
-    c=mix(c,vec3(.02),e*edge*(1.-smoothstep(60.,160.,d0))); } }   /* resplandor: luces, sol y reflejos brillantes se derraman un poco */
+    for(int i=0;i<8;i++){ vec2 q=uv+vec2(i==0||i==4||i==5?1.:i==1||i==6||i==7?-1.:0., i==2||i==4||i==6?1.:i==3||i==5||i==7?-1.:0.)*px*(i<4?2.:1.5); float dz=lin(texture(D,q).r)-d0; e=max(e,smoothstep(.035,.08,abs(dz)/d0)); }   /* (más grueso y más marcado) */
+    c=mix(c,vec3(.01),e*edge*(1.-smoothstep(100.,240.,d0))); } }   /* resplandor: luces, sol y reflejos brillantes se derraman un poco */
   c*=exp2(expo); o=vec4(c,1.); }`;
         this.post = prog(gl, VS, FS, []); this.PU = {}; for (const n of ['C', 'D', 'px', 'aa', 'expo', 'dof', 'focus', 'ssao', 'BL', 'bloom', 'edge']) this.PU[n] = gl.getUniformLocation(this.post, n);
         this.postVao = gl.createVertexArray();
