@@ -600,7 +600,7 @@
     home: { pane: 'home', col: 'h_main', title: '' }, single: { pane: 'home', col: 'h_single', title: 'Un jugador', back: 'home' }, multi: { pane: 'home', col: 'h_multi', title: 'Multijugador', back: 'home' },
     quick: { pane: 'quick', title: 'Carrera rápida', back: 'single' }, gp: { pane: 'quick', title: 'Grand Prix', back: 'single' }, f1: { pane: 'quick', title: 'Fórmula 1', back: 'single' }, kart: { pane: 'quick', title: 'Karting', back: 'single' }, kanjo: { pane: 'quick', title: 'Kanjo Loop', back: 'single' }, mx: { pane: 'quick', title: 'Motocross', back: 'single' }, derby: { pane: 'quick', title: 'Destruction Derby', back: 'single' }, drift: { pane: 'quick', title: 'Drift', back: 'single' }, tt: { pane: 'quick', title: 'Contrareloj', back: 'single' }, free: { pane: 'quick', title: 'Modo libre', back: 'single' }, split: { pane: 'quick', title: 'Pantalla partida', back: 'multi' },
     tourn: { pane: 'tourn', title: 'Campeonato', back: 'single' }, online: { pane: 'online', title: 'Online', back: 'multi' }, lan: { pane: 'online', title: 'Red local (LAN)', back: 'multi' },
-    mods: { pane: 'mods', title: 'Mods', back: 'home' }, profile: { pane: 'profile', title: 'Piloto y escudería', back: 'home' } };
+    mods: { pane: 'mods', title: 'Mods', back: 'home' }, maps: { pane: 'maps', title: 'Circuitos y editor', back: 'home' }, profile: { pane: 'profile', title: 'Piloto y escudería', back: 'home' } };
   let view = 'home', qmode = 'quick', ttMode = false, freeMode = false, kjLibre = false, driftMode = false, driftNet = null;
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
@@ -625,7 +625,7 @@
     if (v === 'orig') { if (orig) { opt.menu = 'original'; save(); orig.open(); } return; }
     if (v === 'reto') { retoOpen(); return; }
     if (v === 'friends') { frOpen(); return; }
-    if (v === 'comm') { cmOpen(); return; }
+    if (v === 'comm') v = 'maps';
     if (v === 'editor') { if (!BRR.editor) return; BRR.editor.open(); return; }
     if (v === 'replays') { $('rplist').hidden = false; rpRenderList(); setTimeout(() => navFocusFirst($('rplist')), 0); return; }
     if (v === 'garage') { $('garage').hidden = false; garSel = opt.vehicle; garRender(); setTimeout(() => navFocusFirst($('garage')), 0); return; }
@@ -633,11 +633,11 @@
     if (v === 'exit') { show('bye'); state = 'bye'; if (audio) audio.stopMusic(); try { window.close(); } catch (e) { } if (NAT) setTimeout(() => window.close(), 300); return; }
     if (v === 'back') v = (VIEWS[view] || {}).back || 'home';
     const W = VIEWS[v]; if (!W) return; view = v;
-    for (const p of ['home', 'quick', 'tourn', 'online', 'mods', 'profile']) $('pane_' + p).hidden = p !== W.pane;
+    for (const p of ['home', 'quick', 'tourn', 'online', 'mods', 'profile', 'maps']) $('pane_' + p).hidden = p !== W.pane;
     for (const c of ['h_main', 'h_single', 'h_multi']) $(c).hidden = c !== W.col;
     $('m_back').hidden = v === 'home'; $('m_title').textContent = W.title; $('menu').classList.toggle('homeview', W.pane === 'home');
     if (W.pane === 'quick') { setQuickMode(v); setTimeout(qvLoad, 0); }
-    if (v === 'online') onlineEnter(); if (v === 'lan') lanEnter(); if (v === 'profile') { renderProfile(); renderHorns(); renderProfiles(); renderStats(); renderAch(); } if (v === 'mods') renderMods(); if (W.pane === 'home') renderHomeProf();
+    if (v === 'online') onlineEnter(); if (v === 'lan') lanEnter(); if (v === 'profile') { renderProfile(); renderHorns(); renderProfiles(); renderStats(); renderAch(); } if (v === 'mods') renderMods(); if (v === 'maps') mpRender(); if (W.pane === 'home') renderHomeProf();
     if (globeT) { globeT.drawn = false; globeT.start(); } if (globeD) { globeD.drawn = false; globeD.start(); }
     setTimeout(() => navFocusFirst(W.pane === 'home' ? $(W.col) : $('pane_' + W.pane)), 0);
   }
@@ -2519,7 +2519,7 @@
   // circuitos que su autor ha borrado o retirado: fuera también de los descargados de todos
   async function cmPurge(dels) { if (!dels || !dels.length || !BRR.editor) return; const D = await BRR.editor.downloads(), gone = D.filter(r => dels.includes(r.id)); for (const r of gone) await BRR.editor.delDownload(r.id); if (gone.length) await customRefresh(); }
   setTimeout(async () => { try { if (BRR.editor && BRR.cloud && BRR.cloud.trackList && (await BRR.editor.downloads()).length) { const R = await BRR.cloud.trackList(); await cmPurge(R.dels); } } catch (e) { } }, 15000);
-  function cmOpen(tab) { cmCache = null; $('comm').hidden = false; cmTab = tab || cmTab; cmRender(); setTimeout(() => navFocusFirst($('comm')), 0); }
+  function cmOpen(tab) { cmCache = null; if (tab) mpTab = tab; if (state === 'menu') go('maps'); }   // (antes una ventana; ahora una pantalla del menú como la de elegir circuito)
   async function cmPlay(level) { await customRefresh(); $('comm').hidden = true; go('quick'); setTimeout(() => selectTrack(level, false), 60); }
   async function cmRender() {
     for (const b of document.querySelectorAll('#comm [data-ct]')) b.classList.toggle('on', b.dataset.ct === cmTab);
@@ -2564,6 +2564,64 @@
     $('cm_close').onclick = () => { $('comm').hidden = true; }; $('comm').onclick = e => { if (e.target.id === 'comm') $('comm').hidden = true; };
     $('cm_editor').onclick = () => { $('comm').hidden = true; BRR.editor && BRR.editor.open(); };
     let st = 0; $('cm_search').oninput = () => { clearTimeout(st); st = setTimeout(cmRender, 250); }; $('cm_search').addEventListener('keydown', e => e.stopPropagation());
+  })();
+
+  // ---------- «Circuitos y editor»: pantalla como la de elegir circuito (tarjetas a la izquierda, ficha a la derecha) ----------
+  let mpTab = 'com', mpKind = '', mpSel = null, mpItems = [];
+  const MP_KIND = { normal: '🏁 Normal', gp: '🏎️ Grand Prix', drift: '💨 Drift', kart: '🛞 Karting', mx: '🏍️ Motocross', kanjo: '🌃 Kanjo', derby: '💥 Derby' };
+  const mpKindOf = t => t.derby ? 'derby' : t.mx ? 'mx' : t.kanjo ? 'kanjo' : (kindOfId(t.id) || t.kind || 'normal');
+  const imgOfT = t => t.cover || (t.derby && BRR.derby ? BRR.derby.preview({ P: t.derby.P || [] }) : BRR.editor.preview(t.mx && t.wp ? t.wp : t.road || [], t.base));
+  async function mpLoad() {
+    const ED = BRR.editor, theme = b => LEVEL_NAMES[BRR.envOf(b)] || b, out = [];
+    if (mpTab === 'com') { let R = cmCache; if (!R || Date.now() - R.at > 60000) { try { const [a, v] = await Promise.all([BRR.cloud.trackList(), BRR.cloud.votesAll ? BRR.cloud.votesAll().catch(() => new Map()) : new Map()]); R = a; R.votes = v; R.at = Date.now(); cmCache = R; } catch (e) { R = { rows: [], online: false, votes: new Map() }; } }
+      await cmPurge(R.dels); const dl = new Set((await ED.downloads()).map(x => x.id)), mine = new Set((await ED.listTracks()).map(x => x.id)), VT = R.votes || new Map();
+      for (const r of R.rows) { const v = VT.get(r.id) || { up: 0, down: 0, mine: 0 }; out.push({ id: r.id, src: 'com', name: r.name, author: r.author || '?', img: typeof r.c === 'string' && /^data:image\/jpeg;base64,/.test(r.c) ? r.c : ED.preview((r.path || []).map(p => [p[0], p[1]]), r.base), kind: r.kind || 'normal',
+        sub: `de ${esc(r.author || '?')} · ${esc(theme(r.base))} · ${r.len || '?'} m · ${new Date(r.t).toLocaleDateString()}`, desc: r.desc || '', votes: v, mineT: mine.has(r.id), ownCloud: !!(r.pid && BRR.cloud && r.pid === BRR.cloud.id), downloaded: dl.has(r.id), t: r.t }); }
+      out.sort((a, b) => (b.votes.up - b.votes.down) - (a.votes.up - a.votes.down) || b.t - a.t); mpItems.online = R.online; }
+    else if (mpTab === 'dl') { for (const r of await ED.downloads()) { const t = await ED.get(r.id); if (t) out.push({ id: r.id, src: 'dl', name: r.name, author: r.author || '?', img: imgOfT(t), kind: mpKindOf(t), sub: `de ${esc(r.author || '?')} · ${esc(theme(r.base))} · ${r.len || '?'} m`, desc: t.desc || '', on: r.on, t: r.date || 0 }); } }
+    else { for (const r of await ED.listTracks()) { const t = await ED.get(r.id); if (t) out.push({ id: r.id, src: 'mine', name: r.name, img: imgOfT(t), kind: mpKindOf(t), sub: `${t.derby ? 'Destruction Derby' : esc(theme(r.base))}${r.len ? ' · ' + r.len + ' m' : ''} · ${new Date(r.updated).toLocaleDateString()}` + (t.pub ? ' · 🌐 publicado' + (t.pub.rev < t.rev - 1 ? ' (hay cambios sin publicar)' : '') : ''), desc: t.desc || '', on: !r.off, pub: !!t.pub, special: BRR.editor.special(t), derby: !!t.derby, t: r.updated }); } }
+    return out; }
+  async function mpRender(keepSel) {
+    for (const b of document.querySelectorAll('#mp_tabs [data-mt]')) b.classList.toggle('on', b.dataset.mt === mpTab);
+    for (const b of document.querySelectorAll('#mp_kinds [data-mk]')) b.classList.toggle('on', b.dataset.mk === mpKind);
+    if (!BRR.editor) return; const tab = mpTab; $('mp_msg').textContent = mpTab === 'com' ? 'Buscando mapas…' : ''; let L = [];
+    try { L = await mpLoad(); } catch (e) { L = []; } if (tab !== mpTab) return; mpItems = L;
+    const q = $('mp_search').value.trim().toLowerCase(), V = L.filter(it => (!mpKind || it.kind === mpKind) && (!q || (it.name + ' ' + (it.author || '')).toLowerCase().includes(q)));
+    $('mp_grid').innerHTML = V.map(it => `<div class="tcard" data-id="${esc(it.id)}"><img src="${it.img}" alt=""><span class="mpb">${(MP_KIND[it.kind] || '').split(' ')[0]}</span>${it.votes ? `<span class="mpv">▲ ${it.votes.up}</span>` : ''}<div class="tag"><b data-notr>${esc(it.name)}</b><span data-notr>${esc(it.author ? it.author : '')}</span></div></div>`).join('');
+    $('mp_msg').textContent = V.length ? '' : mpTab === 'com' ? (mpItems.online === false ? 'No se puede conectar con la nube de mapas (¿sin Internet?).' : L.length ? 'Ninguno coincide con la búsqueda.' : 'Todavía no hay mapas publicados. ¡Publica el primero!') : mpTab === 'dl' ? (L.length ? 'Ninguno coincide con la búsqueda.' : 'No has descargado ninguno. Mira en «Comunidad».') : (L.length ? 'Ninguno coincide con la búsqueda.' : 'Aún no has hecho ninguno. Pulsa «➕ Nuevo mapa».');
+    for (const c of $('mp_grid').querySelectorAll('.tcard')) { c.tabIndex = 0; c.onclick = () => { menuBeep(); mpSelect(c.dataset.id); }; c.ondblclick = () => mpAct('play', c.dataset.id); }
+    const pick = keepSel && V.find(it => it.id === mpSel) ? mpSel : V.length ? V[0].id : null; mpSelect(pick); }
+  function mpSelect(id) { mpSel = id; for (const c of $('mp_grid').querySelectorAll('.tcard')) c.classList.toggle('on', c.dataset.id === id); const it = mpItems.find(x => x.id === id);
+    $('mp_img').src = it ? it.img : ''; $('mp_img').style.display = it ? '' : 'none'; $('mp_kind').style.display = it ? '' : 'none'; $('mp_name').textContent = it ? it.name : ''; $('mp_kind').textContent = it ? MP_KIND[it.kind] || '' : ''; $('mp_sub').innerHTML = it ? it.sub : ''; $('mp_desc').textContent = it ? it.desc : '';
+    const v = it && it.votes; $('mp_votes').innerHTML = v ? `<span class="cvote"><button data-a="vup" class="vup${v.mine > 0 ? ' on' : ''}" title="Me gusta">▲ ${v.up}</button><button data-a="vdn" class="vdn${v.mine < 0 ? ' on' : ''}" title="No me gusta">▼ ${v.down}</button></span>` : '';
+    let A = ''; const AND = document.documentElement.classList.contains('android');
+    if (it && it.src === 'com') A = (it.mineT ? '<button data-a="play" class="main">▶ Correr</button>' : it.downloaded ? '<button data-a="play" class="main">▶ Correr</button><button data-a="get" title="Volver a descargar">⟳ Descargar otra vez</button>' : '<button data-a="get" class="main">⬇ Descargar</button>') + (it.mineT || it.ownCloud ? '<span class="small">Tuyo</span><button data-a="unpubc" title="Retirar de la comunidad">Retirar</button>' : '');
+    else if (it && it.src === 'dl') A = `<button data-a="play" class="main">▶ Correr</button><label class="small"><input type="checkbox" data-a="on" ${it.on ? 'checked' : ''}> En las listas</label><button data-a="del" title="Borrar">🗑 Borrar</button>`;
+    else if (it) A = `<button data-a="play" class="main">▶ Correr</button>${it.special ? (AND ? '' : '<button data-a="edit3d">🧊 Editar</button>') : '<button data-a="edit">✏️ Editar</button>' + (AND ? '' : '<button data-a="edit3d">🧊 Editar en 3D</button>')}${it.derby ? '' : `<button data-a="pub">${it.pub ? '🌐 Actualizar' : '🌐 Publicar'}</button>`}${it.pub ? '<button data-a="unpub" title="Retirar de la comunidad">Retirar</button>' : ''}<label class="small"><input type="checkbox" data-a="mon" ${it.on ? 'checked' : ''}> En las listas</label><button data-a="delmine" title="Borrar (si está publicado, se retira también de la comunidad)">🗑 Borrar</button>`;
+    $('mp_acts').innerHTML = A;
+    for (const b of document.querySelectorAll('#mp_acts [data-a], #mp_votes [data-a]')) b[b.tagName === 'INPUT' ? 'onchange' : 'onclick'] = () => mpAct(b.dataset.a, id, b); }
+  async function mpAct(a, id, b) { const ED = BRR.editor; if (!id) return; try {
+      if (a === 'get') { if (b) { b.disabled = true; b.textContent = 'Descargando…'; } await ED.download(id, true); await customRefresh(); mpRender(true); }
+      else if (a === 'play') { const t = await ED.get(id); if (!t) { if (mpTab === 'com') { await ED.download(id, true); return mpAct('play', id); } return; } if (t.src === 'com') await ED.setDownloadOn(id, true); else await ED.setMineOn(id, true); await customRefresh();
+        const kd = mpKindOf(t), lv = ED.levelOf(t), KEY = { gp: 'gpLevel', drift: 'driftLevel', kart: 'kartLevel', mx: 'mxLevel', kanjo: 'kanjoLevel', derby: 'derbyLevel' }[kd];
+        if (KEY) { opt[KEY] = lv; save(); go(kd); setTimeout(() => selectTrack(lv, false), 60); } else { go('quick'); setTimeout(() => selectTrack(lv, false), 60); } }
+      else if (a === 'on') { await ED.setDownloadOn(id, b.checked); customRefresh(); }
+      else if (a === 'mon') { await ED.setMineOn(id, b.checked); customRefresh(); }
+      else if (a === 'del') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Borrar?'; return; } await ED.delDownload(id); await customRefresh(); mpRender(); }
+      else if (a === 'edit') { const t = await ED.get(id); if (t) ED.open(t); }
+      else if (a === 'edit3d') { const t = await ED.get(id); if (t && BRR.editor3d) { if (ED.hide) ED.hide(); BRR.editor3d.open(t); } }
+      else if (a === 'pub') { const t = await ED.get(id); b.disabled = true; b.textContent = 'Publicando…'; await ED.publish(t, opt.netName || 'Piloto'); achUnlock('publica'); cmCache = null; mpRender(true); }
+      else if (a === 'unpubc') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Retirar?'; return; } b.disabled = true; await BRR.cloud.trackDel(id); const t = await ED.get(id); if (t && t.pub) { delete t.pub; await ED.saveTrack(t); } cmCache = null; mpRender(); }
+      else if (a === 'unpub') { const t = await ED.get(id); b.disabled = true; await ED.unpublish(t); cmCache = null; mpRender(true); }
+      else if (a === 'delmine') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Borrar?'; return; } await ED.delTrack(id); cmCache = null; await customRefresh(); mpRender(); }
+      else if (a === 'vup' || a === 'vdn') { achUnlock('voto'); const VT = cmCache && cmCache.votes, it = mpItems.find(x => x.id === id); if (!VT || !it) return; const o = VT.get(id) || { up: 0, down: 0, mine: 0 }, want = a === 'vup' ? 1 : -1, nv = o.mine === want ? 0 : want;
+        if (o.mine > 0) o.up--; else if (o.mine < 0) o.down--; if (nv > 0) o.up++; else if (nv < 0) o.down++; o.mine = nv; VT.set(id, o); it.votes = o; BRR.cloud.voteSet(id, nv); mpSelect(id); const c = $('mp_grid').querySelector(`.tcard[data-id="${CSS.escape(id)}"] .mpv`); if (c) c.textContent = '▲ ' + o.up; }
+    } catch (e) { if (b) { b.disabled = false; b.textContent = '✗ ' + (e.message || e); } } }
+  (function mpSetup() {
+    for (const b of document.querySelectorAll('#mp_tabs [data-mt]')) b.onclick = () => { mpTab = b.dataset.mt; mpRender(); };
+    for (const b of document.querySelectorAll('#mp_kinds [data-mk]')) b.onclick = () => { mpKind = b.dataset.mk; mpRender(); };
+    let st = 0; $('mp_search').oninput = () => { clearTimeout(st); st = setTimeout(() => mpRender(), 250); }; $('mp_search').addEventListener('keydown', e => e.stopPropagation());
+    $('mp_new').onclick = () => { BRR.editor && BRR.editor.open(); }; $('mp_editor').onclick = () => { BRR.editor && BRR.editor.open(); };
   })();
   // ---------- amigos: código de amigo (tu id), lista guardada, quién está conectado y en qué sala, invitaciones ----------
   const frCode = id => String(id || '').toUpperCase().replace(/^(.{4})(.+)$/, '$1-$2');
@@ -2746,7 +2804,7 @@
   function netLaunch() {
     const r = BRR_net.room; if (!r || !BRR_net.isHost) return; const info = r.info || {};
     const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null }));
-    { const K = kindOfRoom(info); if (kindOfT(tById(info.level)) !== K) { const f = netTracks(K)[0]; if (f) info.level = f.id; } }   // nunca un circuito de otro modo
+    { const K = kindOfRoom(info); if (mpKindOf(tById(info.level)) !== K) { const f = netTracks(K)[0]; if (f) info.level = f.id; } }   // nunca un circuito de otro modo
     const t = tById(info.level), cars = (t && t.cars && t.cars.length) ? t.cars : ['JEEP'];
     const freeR = info.mode === 'free'; for (const p of players) if (!freeR && !cars.includes(p.veh) || !p.veh) p.veh = cars[0];
     const used = new Set(players.map(p => p.team)), free = [1, 2, 3, 4, 5, 6].filter(x => !used.has(x)), prof = ['experto', 'agresivo', 'imprevisible', 'prudente', 'torpe'];

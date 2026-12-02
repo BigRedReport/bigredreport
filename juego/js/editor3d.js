@@ -192,7 +192,7 @@
   async function saveNow(msg) { if (!T) return; readUI(); syncH(); if (mode === 'mx') ptsChanged(); if (mode === 'kanjo') kjTunFrac(); const S = ED.spline(T.road); T.lenM = Math.round(S.total || 0); await ED.saveTrack(T); dirtySave = false; if (msg) toast('Guardado'); }
   async function play() { if (!T) return; if (mode === 'derby') { if (DP().length < 2) { toast('La arena necesita al menos 2 plataformas'); return; } BRR.derby.setCustom(T); } else if (mode === 'mx') { if ((T.wp || []).length < 3) { toast('Pon al menos 3 puntos: salida, un waypoint y la meta'); return; } } else if (T.road.length < 3) { toast('El recorrido necesita al menos 3 puntos'); return; } else if (T.open) { snap(); T.open = false; roadUI(); roadChanged(true); } await saveNow(false); const t = T; host.hidden = true; isOpen = false; ED.play3d(t); }
   function close() { host.hidden = true; isOpen = false; }
-  async function exit() { if (T && dirtySave) await saveNow(false); close(); if (ED && ED.close) ED.close(); }
+  async function exit() { if (T && dirtySave) await saveNow(false); close(); if (ED && ED.close) ED.close(); if (ED && ED.afterExit) ED.afterExit(); }
 
   // ---------- deshacer ----------
   const cur = () => ({ h: T.h ? T.h.slice() : null, t: T.t ? T.t.slice() : null, road: JSON.stringify(T.road), objs: JSON.stringify(T.objs), w: T.w, open: !!T.open, x: JSON.stringify({ wp: T.wp, hs: T.hs, tunP: T.tunP, derby: T.derby }) });

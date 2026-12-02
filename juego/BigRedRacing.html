@@ -223,6 +223,9 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   #gpm .card{max-height:92vh;overflow:auto;width:min(640px,96vw)} .gptracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
   .gptrack{padding:6px;border-radius:10px;border:2px solid var(--line);background:#0e121b;cursor:pointer;text-align:left;margin:0} .gptrack.on{border-color:var(--red,#e2231a)} .gptrack img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;display:block} .gptrack b{display:block;margin-top:4px}
   #gp_champ table,#q_gpchamp table{width:100%;border-collapse:collapse;margin-top:8px} #gp_champ td,#q_gpchamp td{padding:3px 6px;border-top:1px solid var(--line)} #gp_champ td:last-child,#q_gpchamp td:last-child{text-align:right;font-weight:700} #gp_champ tr.me td,#q_gpchamp tr.me td{color:#ffd23f}
+  .mpbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px} .mpbar input{flex:1;min-width:160px;margin:0} .mpkinds{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px} .mpkinds button{width:auto;margin:0;padding:5px 10px;font-size:13px;border-radius:999px} .mpkinds button.on{background:var(--red,#e2231a);color:#fff;border-color:transparent}
+  .mpacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0} .mpacts button{width:auto;margin:0;padding:7px 12px} .mpnew{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line)} .mpnew button{margin:0}
+  .tcard .mpb{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px} .tcard .mpv{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.72);color:#3ccf5a;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
   .tgph{margin:14px 0 6px;font-weight:800;font-size:15px;color:#ffd23f;letter-spacing:.5px}
   .tcol{overflow:auto;min-height:0;padding-right:2px} .tcol .tracks{overflow:visible}
   #pane_home{position:relative} .hside{position:absolute;top:0;right:0;bottom:0;width:min(330px,42vw);display:flex;flex-direction:column;gap:10px;pointer-events:none} .hside>*{pointer-events:auto}
@@ -378,6 +381,24 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
         <div id="q_dr" hidden><label class="row">Física del drift</label><select id="m_dphys"><option value="A">A · la de ahora</option><option value="B">B · arcade (estilo kart)</option></select></div>
         <div id="q_gp" hidden><div id="q_gpchamp"></div><button class="main" id="q_cup" style="width:100%;margin:8px 0">CAMPEONATO</button><button id="q_quit" class="small2" style="width:100%;margin:0 0 8px" hidden>Abandonar el campeonato</button></div>
         <button class="main" id="go">Correr</button>
+      </div>
+    </aside>
+  </section>
+  <section id="pane_maps" class="pane" hidden>
+    <div class="tcol">
+      <div class="mpbar"><nav class="ctabs" id="mp_tabs"><button data-mt="com" class="on">🌐 Comunidad</button><button data-mt="dl">⬇ Descargados</button><button data-mt="mine">🛠 Míos</button></nav><input id="mp_search" placeholder="Buscar por nombre o autor"></div>
+      <div class="mpkinds" id="mp_kinds"><button data-mk="" class="on">Todos</button><button data-mk="normal">🏁 Normal</button><button data-mk="gp">🏎️ Grand Prix</button><button data-mk="drift">💨 Drift</button><button data-mk="kart">🛞 Karting</button><button data-mk="mx">🏍️ Motocross</button><button data-mk="kanjo">🌃 Kanjo</button><button data-mk="derby">💥 Derby</button></div>
+      <div id="mp_grid" class="tracks"></div><p class="small" id="mp_msg"></p>
+    </div>
+    <aside class="detail">
+      <div class="dimg"><img id="mp_img" alt=""></div>
+      <div class="dbody">
+        <div class="dhead"><h2 id="mp_name" data-notr></h2><span id="mp_kind" class="diff"></span></div>
+        <p class="small" id="mp_sub"></p><p id="mp_desc" data-notr></p>
+        <div class="mpacts" id="mp_votes"></div>
+        <div class="mpacts" id="mp_acts"></div>
+        <div class="mpnew"><button id="mp_new" class="main">➕ Nuevo mapa</button><button id="mp_editor">🛠️ Abrir el editor</button></div>
+        <p class="small">Los mapas «en las listas» salen al elegir circuito en su modo (carrera rápida, Grand Prix, Motocross, Kanjo, Derby…) y online. Online, si alguien no tiene el mapa, se le descarga solo antes de empezar.</p>
       </div>
     </aside>
   </section>
