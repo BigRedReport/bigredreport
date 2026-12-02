@@ -81,6 +81,10 @@
         if (Math.sign(z1 - z0) !== g.fwdSign) continue;          // paso hacia atrás: no cuenta
         this.cross(g);
       }
+      if (this.lvl.custom && this.lvl.custom.mx) {   // motocross: el control vale en cuanto tocas el cilindro (radio 10 m), no una línea por dentro
+        const g = this.gates.find(q => q.num === this.expected);
+        if (g) { const dx = p[0] - q[0], dz = p[2] - q[2], l2 = dx * dx + dz * dz, t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((g.c[0] - q[0]) * dx + (g.c[2] - q[2]) * dz) / l2)) : 1;
+          if (Math.hypot(q[0] + dx * t - g.c[0], q[2] + dz * t - g.c[2]) < 10.8 && Math.abs(p[1] - g.c[1]) < 40) this.cross(g); } }
       // seguimiento sobre el recorrido con continuidad (los circuitos se cruzan consigo mismos)
       let pr = this.project(p, { near: this.seg });
       if (pr.d2 > 45 * 45) { const v = V.len(car.v) > 2 ? V.norm(car.v) : car.forward(); pr = this.project(p, { dir: v }); }

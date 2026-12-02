@@ -472,7 +472,7 @@
         const dA = DR && !DB && this.dOn ? (this.dRamp || 0) * (this.dSpd ?? 1) : 0;   // drift A en marcha: el motor empuja en el sentido de la marcha (abajo), no hacia el morro
         let Flong = (K.thrust ? 0 : DR ? (w.steer || (DB && DB.on) ? 0 : drive * 1.55 * dmul / nRear * (1 - dA)) : drive * dmul / this.ndrive) - vLong * (DB && DB.on ? 2 : 25 - 23 * dA) + Flong0;
         if (braking) Flong -= Math.sign(vLong) * Math.min(braking * 9 * (F1 ? 4.6 : GP ? GPB : this.derbyMode ? 2.1 : def.agile ? 2.8 : 1) * share, Math.abs(vLong) * share / dt * 0.5);
-        if (inp.handbrake && !w.steer && !DR) Flong -= Math.sign(vLong) * Math.min(6 * share, Math.abs(vLong) * share / dt * 0.5);
+        if (inp.handbrake && !w.steer && !DR) Flong -= Math.sign(vLong) * Math.min((def.agile ? 16 : 6) * share, Math.abs(vLong) * share / dt * 0.5);
         if (!throttle && !brake && Math.abs(vLong) < 1.5) Flong -= vLong * Math.min(0.3 * share / dt, 6000);
         const lk = GP && braking ? (F1 ? 2.7 : 1.7) : (this.derbyMode || def.agile) && braking ? 1.8 : 1, lim = mu * Fs * 1.15, tot = Math.hypot(Flat, Flong / lk);   // GP: frenos de carreras (la frenada agarra mucho más sin bloquear)
         // derrape visible (marcas, humo, chirrido): de lado solo si la rueda resbala de verdad (>~1 m/s), no por el tope de agarre
@@ -606,8 +606,10 @@
           if (brake > 0.05) { const k = Math.max(0, 1 - 1.6 * brake * dt); this.v[0] *= k; this.v[2] *= k; F[1] -= this.m * 9.81 * 0.9 * brake; this._airH = Math.hypot(this.v[0], this.v[2]); }   // frenar en el aire: corta el salto y baja antes
           else this._airH = Math.max(this._airH || 0, hv); }
         if (grounded && inp.wheelie > 0.3 && vf > 2) { const hf = V.norm([fwd[0], 0, fwd[2]]), want = V.norm(V.madd(hf, [0, 1, 0], 1.5 * inp.wheelie)), pe = V.dot(V.cross(fwd, want), right), wr = V.dot(this.w, right);   // caballito (stick hacia abajo): hasta unos 55°
-          T = V.madd(T, right, (pe * 50 - wr * 7) * this.I[0]); }
-        if (grounded && Math.abs(vf) > 0.8) { const wy = V.dot(this.w, up), lim = 14 / Math.max(3, Math.abs(vf)), want = Math.max(-lim, Math.min(lim, -this.steerAng * vf / 1.35)); T = V.madd(T, up, (want - wy) * this.I[1] * 4); }   // giro ágil (despacio y rápido): sigue lo que pide el manillar
+          T = V.madd(T, right, (pe * 13 - wr * 5) * this.I[0]); }   /* (sube poco a poco, no de golpe) */
+        if (grounded && Math.abs(vf) > 0.8) { const hb = inp.handbrake && vf > 3, wy = V.dot(this.w, up), lim = (hb ? 19 : 14) / Math.max(3, Math.abs(vf)), want = Math.max(-lim, Math.min(lim, -this.steerAng * vf / 1.35 * (hb ? 1.7 : 1))); T = V.madd(T, up, (want - wy) * this.I[1] * (hb ? 6 : 4)); 
+          if (hb) { const hv = Math.hypot(this.v[0], this.v[2]), k = Math.max(0, 1 - 0.6 * dt); this.v[0] *= k; this.v[2] *= k;   // derrape (freno de mano): bloquea la trasera, la cola sale y la moto gira y frena; la trayectoria sigue al morro poco a poco (no se va recta hacia delante)
+            if (hv > 1) { const hf = V.norm([fwd[0], 0, fwd[2]]), a = Math.min(1, 3.2 * dt), nx = this.v[0] / hv * (1 - a) + hf[0] * a, nz = this.v[2] / hv * (1 - a) + hf[2] * a, nl = Math.hypot(nx, nz) || 1, h2 = Math.hypot(this.v[0], this.v[2]); this.v[0] = nx / nl * h2; this.v[2] = nz / nl * h2; } } }   // giro ágil (despacio y rápido): sigue lo que pide el manillar
         else if (this._airT) { const hv = Math.hypot(this.v[0], this.v[2]), want = (this._airH || 0) * 0.95; if (this._airT > 0.25 && hv < want && hv > 0.5) { const k = want / hv; this.v[0] *= k; this.v[2] *= k; } this._airT = 0; this._airH = 0; } }
       // integración
       if (!F.every(Number.isFinite)) this._nanAt = 'fuerzas'; else if (!T.every(Number.isFinite)) this._nanAt = 'par';   // diagnóstico: dónde nace un valor imposible

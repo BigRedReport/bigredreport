@@ -793,6 +793,9 @@
     ['gp_campeon', '👑', 'Campeón del Grand Prix', 'Gana el campeonato del Grand Prix'], ['fin_mundo', '🪧', 'El fin del mundo', 'Encuentra el cartel de «The end of the world» escondido en Italia'], ['gp_todos', '🗺️', 'Gira mundial', 'Corre en todos los circuitos del Grand Prix'],
     ['drift_10k', '💨', 'De lado', 'Consigue 10.000 puntos de drift en una sesión'], ['drift_100k', '🔥', 'Rey del drift', 'Consigue 100.000 puntos de drift en una sesión'], ['drift_combo', '🌀', 'Combo largo', 'Encadena un derrape de 5.000 puntos'], ['drift_todos', '🗺️', 'Derrapando por el mundo', 'Derrapa en todos los circuitos de drift'],
     ['t_llantas', '🛞', 'Llantas nuevas', 'Cambia las llantas en el garaje'], ['t_neon', '🌈', 'Luces de neón', 'Ponle neones a un coche'], ['t_cristal', '🕶️', 'Lunas tintadas', 'Cambia los cristales de un coche'],
+    ['mx_corre', '🏍️', 'Polvo en la cara', 'Termina una carrera de motocross'], ['mx_podio', '🥉', 'Podio en la Baja', 'Acaba entre los tres primeros en motocross'], ['mx_gana', '🏆', 'Rey de la Baja', 'Gana una carrera de motocross'],
+    ['mx_limpio', '✨', 'Sin morder el polvo', 'Termina una carrera de motocross sin caerte'], ['mx_salto', '🦅', 'Supercross', 'Pasa más de 3 segundos en el aire con la moto de cross'], ['mx_saltos', '🛫', 'Saltamontes', 'Haz 50 saltos de más de un segundo con la moto de cross'],
+    ['mx_caballito', '🐴', 'Caballito', 'Aguanta 3 segundos haciendo el caballito'], ['mx_online', '🌐', 'Motocross en red', 'Termina una carrera de motocross online'], ['mx_todos', '🗺️', 'Todo terreno', 'Corre en todos los mapas de Baja'],
     ['t_claxon', '📣', 'Bocina propia', 'Cambia el claxon'], ['t_color', '🎨', 'A tu gusto', 'Pinta tu coche de un color propio'],
   ];
   BRR.achHook = id => achUnlock(id);   // para el editor
@@ -857,7 +860,7 @@
     $('pf_achn').textContent = n + ' / ' + ACH.length;
     // por secciones, de lo básico a lo más difícil
     const SEC = [['Primeros pasos', ['primera', 'victoria', 'estilo', 'foto', 'bocinazos']], ['Carreras', ['sinnitro', 'remontada', 'record', 'vuelo', 'vuelco', 'ovejas', 'destrozos']],
-      ['Campeonato', ['serie', 'torneo']], ['Modos extra', ['m_elim', 'm_bomba', 'm_zombi', 'm_poli', 'm_caco', 'm_kart', 'm_misil']], ['Modo libre', ['libre', 'rampero']], ['Grand Prix', ACH.filter(x => x[0].startsWith('gp_')).map(x => x[0])], ['Fórmula 1', ['f1_corre', 'f1_podio', 'f1_gana', 'f1_campeon', 'f1_todos']], ['Karting', ['k_corre', 'k_podio', 'k_gana', 'k_campeon', 'k_todos']], ['Drift', ['drift_10k', 'drift_combo', 'drift_100k', 'drift_todos']], ['Kanjo Loop', ['kj_corre', 'kj_gana', 'kj_limpio', 'kj_tt', 'kj_libre']], ['Destruction Derby', ['db_tira', 'db_gana', 'db_5']],
+      ['Campeonato', ['serie', 'torneo']], ['Modos extra', ['m_elim', 'm_bomba', 'm_zombi', 'm_poli', 'm_caco', 'm_kart', 'm_misil']], ['Modo libre', ['libre', 'rampero']], ['Grand Prix', ACH.filter(x => x[0].startsWith('gp_')).map(x => x[0])], ['Fórmula 1', ['f1_corre', 'f1_podio', 'f1_gana', 'f1_campeon', 'f1_todos']], ['Karting', ['k_corre', 'k_podio', 'k_gana', 'k_campeon', 'k_todos']], ['Drift', ['drift_10k', 'drift_combo', 'drift_100k', 'drift_todos']], ['Kanjo Loop', ['kj_corre', 'kj_gana', 'kj_limpio', 'kj_tt', 'kj_libre']], ['Motocross', ['mx_corre', 'mx_podio', 'mx_gana', 'mx_limpio', 'mx_salto', 'mx_saltos', 'mx_caballito', 'mx_online', 'mx_todos']], ['Destruction Derby', ['db_tira', 'db_gana', 'db_5']],
       ['Multijugador', ['fiesta', 'online', 'onlinewin']], ['Constancia', ['km100', 'veterano', 'garaje', 'turista']], ['Circuitos', ACH.filter(x => x[0].startsWith('v_')).map(x => x[0])]];
     const used = new Set(SEC.flatMap(x => x[1])); const rest = ACH.filter(x => !used.has(x[0])).map(x => x[0]); if (rest.length) SEC.push(['Otros', rest]);
     const card = a => `<div class="ach${A[a[0]] ? ' on' : ''}" title="${a[3]}"><span class="ai">${A[a[0]] ? achIco(a[1]) : '🔒'}</span><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`;
@@ -1421,8 +1424,9 @@
         if (c.lastHit > 9) { const v = pickV('CRASH') || pickV('CRAS'); if (v) audio.voice(v); } }
       c.lastHit = 0;
       if (c.landed) { audio.play('GEN/BIG.WAV', { vol: Math.min(1, c.landed / 10) }); c.landed = 0;
-        if (c.lastAir > 1.0) { const v = pickV('JUMP'); if (v) audio.voice(v); } if (c.isPlayer && c.human === 0 && c.lastAir > 2) achUnlock('vuelo'); }
-      const up = c.R[1][1]; if (up < 0.1 && !S2.rolled) { S2.rolled = true; if (c.isPlayer && c.human === 0 && state === 'race') achUnlock('vuelco'); const v = pickV('ROLL'); if (v) audio.voice(v); } if (up > 0.8) S2.rolled = false;
+        if (c.lastAir > 1.0) { const v = pickV('JUMP'); if (v) audio.voice(v); } if (c.isPlayer && c.human === 0 && c.lastAir > 2) achUnlock('vuelo');
+          if (c.isPlayer && c.human === 0 && c.def.agile && isMxLevel(curLevelId)) { if (c.lastAir > 3) achUnlock('mx_salto'); if (c.lastAir > 1) achCount('mxJumps', 50, 'mx_saltos'); } }
+      const up = c.R[1][1]; if (up < 0.1 && !S2.rolled) { S2.rolled = true; if (c.isPlayer && c.human === 0 && state === 'race') { achUnlock('vuelco'); c.mxFell = true; } const v = pickV('ROLL'); if (v) audio.voice(v); } if (up > 0.8) S2.rolled = false;
     }
     if (snd.city) snd.city.set(paused ? 0 : 0.5, humans[0] && humans[0].car.kjTun);
     if (snd.crowd && snd.crowd.length) {   // las 3 gradas más cercanas a la cámara; se animan más cuando pasan coches cerca
@@ -1523,6 +1527,8 @@
       achUnlock('primera'); if (win) achUnlock('victoria'); if (win && !h.usedNitro) achUnlock('sinnitro'); if (win && h.wasLast) achUnlock('remontada');
       if (ttMode && h.newLap) achUnlock('record'); if (netRace) { achUnlock('online'); if (win) achUnlock('onlinewin'); }
       if (isKanjoLevel(curLevelId) && !kjLibre) { achUnlock('kj_corre'); if (win) achUnlock('kj_gana'); if (!h.car.kjHit) achUnlock('kj_limpio'); if (ttMode) achUnlock('kj_tt'); }   // Kanjo Loop
+      if (isMxLevel(curLevelId)) { achUnlock('mx_corre'); if (withR && h.pos <= 3) achUnlock('mx_podio'); if (win) achUnlock('mx_gana'); if (!h.car.mxFell) achUnlock('mx_limpio'); if (netRace) achUnlock('mx_online');   // motocross
+        const mp = String(curLevelId).split('~')[1].replace(/-r\d+$/, ''), S0 = statsGet(), M = S0.mxT || {}; M[mp] = 1; statsAdd(S2 => S2.mxT = M); if ((BRR.MX_TRACKS || []).every(g => M[g.id.replace(/-r\d+$/, '')])) achUnlock('mx_todos'); }
       if (humans.length >= 2) achUnlock('fiesta'); if (opt.paint && myTeamName()) achUnlock('estilo');
       const S = statsGet(); if ((S.races || 0) >= 50) achUnlock('veterano'); if ((S.km || 0) >= 100) achUnlock('km100');
       statsAdd(S2 => { S2.tracks = S2.tracks || {}; if (!lvl.custom) S2.tracks[lvl.name] = 1; if (front && front.tracks && Object.keys(S2.tracks).filter(k => !FREE_ONLY.has(k)).length >= front.tracks.filter(t => !t.custom && !FREE_ONLY.has(t.id)).length) achUnlock('turista'); }); }
@@ -4026,7 +4032,8 @@
       if (netRace) netFrame(dt);
       updatePositions(dt); crazyFrame(dt); { const dbOn = !!(crazy && crazy.mode === 'derby'); if (!dbOn && (!$('dbs_btn').hidden || !$('dbstats').hidden)) { $('dbs_btn').hidden = true; $('dbstats').hidden = true; } if (dbOn) for (const gp of pads()) { const b8 = !!(gp.buttons[13] && gp.buttons[13].pressed); if (b8 && !dbPadPrev[gp.index]) derbyStats($('dbstats').hidden); dbPadPrev[gp.index] = b8;   /* clasificación: cruceta abajo (Select es la cámara) */ } } kartFrame(dt); crazySirens(); neonFrame(); smokeFrame(dt); rpRecord(dt); if (netRace) { crazyNetHits(); crazyNetSend(dt); } for (const c of realCars) c.hitBy = null;   // los choques de este fotograma ya se han usado
       if (kjLibre && humans[0] && humans[0].race.phase === 'race') { const h0 = humans[0]; h0.kjKm = (h0.kjKm || 0) + Math.abs(h0.car.speed()) * dt / 1000; if (h0.kjKm >= 50) achUnlock('kj_libre'); }
-      if (humans[0] && humans[0].race.phase === 'race') { const h0 = humans[0]; if (h0.race.t > 8 && order.length >= 4 && h0.pos === order.length) h0.wasLast = true; if (freeMode && (h0.freeT = (h0.freeT || 0) + dt) > 300) achUnlock('libre'); statAcc.km += Math.abs(humans[0].car.speed()) * dt / 1000; statAcc.t += dt; statAcc.veh = humans[0].car.def.name; }
+      if (humans[0] && humans[0].race.phase === 'race') { const h0 = humans[0]; if (h0.race.t > 8 && order.length >= 4 && h0.pos === order.length) h0.wasLast = true; if (freeMode && (h0.freeT = (h0.freeT || 0) + dt) > 300) achUnlock('libre');
+        { const c0 = h0.car, W = c0.W || []; if (c0.def.agile && W.length >= 2) { const fr = W.filter(w => w.steer), bk = W.filter(w => !w.steer), f = c0.forward(); if (fr.length && bk.length && !fr.some(w => w.contact) && bk.some(w => w.contact) && f[1] > 0.3) { if ((h0.whT = (h0.whT || 0) + dt) >= 3) achUnlock('mx_caballito'); } else h0.whT = 0; } }   /* caballito: rueda de delante en el aire y la de detrás en el suelo */ statAcc.km += Math.abs(humans[0].car.speed()) * dt / 1000; statAcc.t += dt; statAcc.veh = humans[0].car.def.name; }
       for (const hit of props.update(dt, realCars)) propSound(hit);
       for (const c of realCars) if (c.boostT > 0) c.boostT -= dt;
       for (const c of realCars) if (c.nitroT > 0) { const tc = c._tint || (c._tint = (hexRGB(carCol(c)) || [255, 140, 30]).map(x => x / 255)); fx.flame(V.add(c.p, BRR.mv(c.R, c.def.nitro || [0, 0.4, c.def.box.c[2] + c.def.box.h[2]])), V.mul(c.forward(), -4), c.v, tc, (c.boostT || 0) > 0 ? 1.7 : 1.2); }

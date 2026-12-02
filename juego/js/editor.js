@@ -227,6 +227,13 @@
     lvl.roadSeg = (x, z, k0, win) => { let m = 1e9, bk = k0, px = x, pz = z; for (let j = -win; j <= win; j++) { const k = ((k0 + j) % n + n) % n, a = SS[k], b = SS[(k + 1) % n], ax = a.x * CS, az = -a.z * CS, dx = b.x * CS - ax, dz = -b.z * CS - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), dd = Math.hypot(x - ax - dx * t, z - az - dz * t); if (dd < m) { m = dd; bk = k; px = ax + dx * t; pz = az + dz * t; } } return { d: m, k: bk, x: px, z: pz }; };   // distancia al tramo de la vuelta que toca (no al de al lado)
       lvl.roadSegN = n; lvl.roadSegFirst = (x, z) => { let m = 1e9, bk = 0; for (let k = 0; k < n; k += 1) { const a = SS[k], d = Math.hypot(x - a.x * CS, z + a.z * CS); if (d < m) { m = d; bk = k; } } return bk; }; }
     lvl.roadHalf = half * CM; }   // distancia (m) al centro de la carretera: la IA de los karts no se sale de ella
+    if (T.mx && T._img && T._img.data) {   // motocross: el polvo y las rodadas toman el color del suelo real (la foto del mapa), nunca agua ni tonos azulados
+      const im = T._img, CS = CELL * BRR.S, S1 = lvl.surface, cache = new Map(), SAND = [0.78, 0.68, 0.5];
+      lvl.surface = (x, z) => { const fx = x / CS, fz = -z / CS; if (fx < 0 || fz < 0 || fx > 255 || fz > 255) return S1(x, z); const ix = Math.floor(fx / 2), iz = Math.floor(fz / 2), kk = iz * 128 + ix; let r = cache.get(kk); if (r) return r;
+        const px = Math.min(im.w - 3, Math.max(0, Math.floor((fx + 0.5) / 256 * im.w) - 1)), py = Math.min(im.h - 3, Math.max(0, Math.floor((fz + 0.5) / 256 * im.h) - 1)); let R = 0, G = 0, Bc = 0;
+        for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) { const i = ((py + v) * im.w + px + u) * 4; R += im.data[i]; G += im.data[i + 1]; Bc += im.data[i + 2]; }
+        let col = [R, G, Bc].map(c => Math.min(1, c / 9 / 255 * 1.1)); if (col[2] > col[0] * 0.95 || col[2] > col[1]) col = SAND;   // azulado (orilla, agua pintada): arena
+        const t0 = S1(x, z).type, type = (t0 === 'agua' || t0 === 'asfalto' || t0 === 'nieve') && t0 !== T.surf ? (T.surf || 'tierra') : t0;   /* (la baldosa de debajo puede ser nieve o agua: en la foto es arena o tierra) */ r = { type, col }; cache.set(kk, r); return r; }; }
     lvl.custom = T; lvl.title = T.name || 'Mi circuito'; lvl.aiKey = name + ':' + (T.rev || 0) + ':' + (T.updated || 0); return lvl;
   };
 
