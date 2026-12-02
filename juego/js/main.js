@@ -2478,13 +2478,17 @@
       const best = +(ST.get('brr_kjlibre') || 0); if (h.kjPts > best) ST.set('brr_kjlibre', String(h.kjPts)); } }
   function isDerbyLevel(level) { return !!(BRR.derby && BRR.derby.mapOf(level)); }
   const derbyCars = () => (BRR.derby ? BRR.derby.CARS : []).filter(n => files.has(n + '.VHC'));
-  function isMxLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (BRR.MX_TRACKS || []).some(g => g.id === id); }
-  function isKanjoLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (BRR.KANJO_TRACKS || []).some(g => g.id === id); }
+  function isMxLevel(level) { const id = String(level || '').split('~')[1]; return !!id && ((BRR.MX_TRACKS || []).some(g => g.id === id) || customKindOf(id) === 'mx'); }
+  const customKindOf = id => { const c = customKinds.find(q => q.id === id); if (c) return c.kind; if (edTrack && edTrack.id === id) return edTrack.derby ? 'derby' : edTrack.mx ? 'mx' : edTrack.kanjo ? 'kanjo' : edTrack.kind || 'normal'; return null; };   // los hechos en el editor (también el que se está probando)
+  function isKanjoLevel(level) { const id = String(level || '').split('~')[1]; return !!id && ((BRR.KANJO_TRACKS || []).some(g => g.id === id) || customKindOf(id) === 'kanjo'); }
   function isGPLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (kindOfId(id) === 'gp' || customKinds.some(c => c.id === id && c.kind === 'gp')); }
   async function customRefresh() {
     if (!front || !BRR.editor) return; let A = []; try { A = await BRR.editor.active(); } catch (e) { }
     front.tracks = front.tracks.filter(t => !t.custom); customKinds = [];
-    for (const r of A) { const t = await BRR.editor.get(r.id); if (!t || !t.road || t.road.length < 3 || t.open) continue; const b = front.tracks.find(x => x.id === t.base) || {}, kind = kindOfId(t.id) || t.kind || 'normal';
+    for (const r of A) { const t = await BRR.editor.get(r.id);
+      if (t && t.derby && BRR.derby) { if (!(t.derby.P || []).length) continue; const m = BRR.derby.setCustom(t); customKinds.push({ id: t.id, name: t.name, t, kind: 'derby', custom: true });   // arenas de derby hechas en el editor 3D
+        front.tracks.push({ id: BRR.editor.levelOf(t), custom: true, kind: 'derby', place: t.name, view: t.cover || BRR.derby.preview(m), diff: 2, laps: 0, cars: derbyCars(), planet: 0, comment: t.desc || '', desc: (r.mine ? 'Tu arena' : 'Arena de ' + (t.author || 'la comunidad')) + ' · Destruction Derby' }); continue; }
+      if (!t || !t.road || t.road.length < 3 || t.open) continue; const b = front.tracks.find(x => x.id === t.base) || {}, kind = kindOfId(t.id) || t.kind || 'normal';
       if (kind !== 'normal') customKinds.push({ id: t.id, name: t.name, laps: t.laps, t, kind, custom: true });
       front.tracks.push({ id: BRR.editor.levelOf(t), custom: true, kind, place: t.name, view: t.cover || BRR.editor.preview(t.road, t.base), diff: 1, laps: t.laps, cars: kind === 'gp' ? GP_CARS.slice() : kind === 'drift' ? DRIFT_CARS.slice() : kind === 'kart' ? ['KART'] : b.cars || ['JEEP'], planet: 0, lon: t.lon, lat: t.lat, comment: t.desc || '',
         desc: (r.mine ? 'Tu circuito' : 'Circuito de ' + (t.author || 'la comunidad')) + ' · ' + (t.placeName || LEVEL_NAMES[BRR.envOf(t.base)] || t.base) }); }

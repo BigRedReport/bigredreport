@@ -359,10 +359,11 @@
     const L = await listTracks(), el = $('ed_list');
     el.innerHTML = (L.length ? L.map(r => `<div class="rpl" data-id="${r.id}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(r.base)})</span><br><span class="small">${new Date(r.updated).toLocaleString()} · ${r.len ? r.len + ' m' : ''}</span></div><div class="rplb"><button data-a="open" class="main">Abrir</button><button data-a="e3d" class="noandroid" title="Abrir en el editor 3D (beta)">🧊 3D</button><button data-a="play">▶</button><button data-a="exp" title="Exportar archivo">⬇</button><button data-a="del" title="Borrar">🗑</button></div></div>`).join('') : '<p class="small">Aún no tienes circuitos. Empieza uno nuevo eligiendo el tema.</p>');
     for (const b of el.querySelectorAll('button')) b.onclick = async () => { const id = b.closest('.rpl').dataset.id, a = b.dataset.a, t = await dget('trk_' + id); if (!t && a !== 'del') return;
-      if (a === 'open') { $('ed_home').hidden = true; await openTrack(t); }
+      if (a === 'open' && ED.special(t)) { if (document.documentElement.classList.contains('android')) toast('Este mapa solo se edita en el ordenador (editor 3D)'); else ED.to3d(t); }
+      else if (a === 'open') { $('ed_home').hidden = true; await openTrack(t); }
       else if (a === 'e3d') ED.to3d(t);
       else if (a === 'play') host.play(t);
-      else if (a === 'exp') exportTrack(t);
+      else if (a === 'exp') { if (t.derby) toast('Las arenas de derby aún no se pueden exportar'); else exportTrack(t); }
       else if (a === 'del') { if (b.dataset.sure) { await delTrack(id); renderList(); } else { b.dataset.sure = 1; b.textContent = '¿Borrar?'; } } };
   }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -390,7 +391,7 @@
         <div class="edp" data-p="set"><p class="small" style="margin:0">Portada (sale en las listas y en la comunidad):</p><img id="ed_cover" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222"><div class="edrow"><button id="ed_coverf">📂 Cargar imagen</button><button id="ed_cover3d">📷 Sacar foto en 3D</button><button id="ed_coverx" title="Quitar la portada">✕</button></div><input type="file" id="ed_coverfile" accept="image/*" hidden><div class="edrow"><span>Vueltas</span><input type="number" id="ed_laps" min="1" max="20" style="width:70px"></div><div class="edrow"><span>Nitros</span><input type="number" id="ed_nitros" min="0" max="12" style="width:70px"></div><div class="edrow"><span>Modo</span><select id="ed_kind"><option value="normal">Normal (carreras, contrarreloj…)</option><option value="gp">Grand Prix</option><option value="drift">Drift</option><option value="kart">Karting</option></select></div><div class="edrow"><span>Hora</span><select id="ed_hora"><option value="">La que elija el jugador</option><option value="manana">Amanecer</option><option value="dia">Mediodía</option><option value="tarde">Atardecer</option><option value="noche">Noche</option></select></div><div class="edrow"><span>Clima</span><select id="ed_clima"><option value="">El que elija el jugador</option><option value="despejado">Despejado</option><option value="nublado">Nublado</option><option value="niebla">Niebla</option><option value="lluvia">Lluvia</option><option value="nieve">Nieve</option></select></div><div class="edrow"><span>Lugar</span><select id="ed_place"><option value="">Sin lugar</option>${PLACES.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select></div><p class="small" style="margin:6px 0 2px">Comentario (sale debajo del nombre):</p><input id="ed_desc" maxlength="80" placeholder="Ej.: rápido, con muchas curvas enlazadas" style="width:100%"><p class="small" style="margin:10px 0 2px">Tamaño del trazado (todo junto, con los objetos): <b id="ed_scalev">100%</b></p><input type="range" id="ed_scale" min="50" max="200" value="100" style="width:100%">
           <p class="small">Rueda del ratón: zoom · arrastrar con botón derecho o central (o Espacio): mover la vista. En pantalla táctil: dos dedos para mover y pellizcar para el zoom.</p><div class="edrow"><button id="ed_exp">⬇ Exportar archivo</button></div></div></div></div>
       <div id="ed_home" class="edhome" hidden><div class="card"><h2>🛠 Mis circuitos</h2><div id="ed_list"></div>
-        <h3 style="margin:14px 0 6px">Nuevo circuito</h3><div class="edrow"><span>Tema</span><select id="ed_theme"></select><button id="ed_new" class="main">Crear</button><button id="ed_new3d" class="noandroid">🧊 Crear en 3D</button></div>
+        <h3 style="margin:14px 0 6px">Nuevo circuito</h3><div class="edrow"><span>Modo</span><select id="ed_mode"><option value="normal">Normal (carreras, drift, karting, Grand Prix)</option><option value="mx">Motocross (Baja)</option><option value="derby">Destruction Derby</option><option value="kanjo">Kanjo</option></select></div><div class="edrow" id="ed_themerow"><span>Tema</span><select id="ed_theme"></select><button id="ed_new" class="main">Crear</button><button id="ed_new3d" class="noandroid">🧊 Crear en 3D</button></div>
         <div class="grid2" style="margin-top:12px"><button id="ed_imp">📂 Importar archivo…</button><button id="ed_hclose">Cerrar</button></div><input type="file" id="ed_file" accept=".brrtrack,application/json" hidden></div></div>`;
     document.body.appendChild(host); cv = $('ed_cv'); cx2 = cv.getContext('2d');
     { const NEED = /^ed_(w|surf|scale|coverfile|decor|close|rev|clear|flatall|delsel|odel|kind|name|place|laps|nitros|kerbs|bridge)$/;   // sin circuito abierto (en la pantalla de inicio del editor) estos controles no hacen nada
@@ -432,9 +433,11 @@
       try { await ED.publish(T, host.author()); toast('Publicado en la comunidad'); if (BRR.achHook) BRR.achHook('publica'); } catch (e) { toast(e.message || String(e)); } b.disabled = false; b.textContent = '🌐 Publicar'; };
     $('ed_exp').onclick = async () => { await saveNow(false); exportTrack(T); };
     $('ed_theme').innerHTML = THEMES.map(t => `<option value="${t}">${t}</option>`).join('');
-    $('ed_new3d').onclick = async () => { const base = $('ed_theme').value; try { const t = await ED.newTrack(base); await saveTrack(t); if (BRR.achHook) BRR.achHook('mapa'); ED.to3d(t); } catch (e) { toast('No se pudo crear: ' + e.message); } };
+    { const AND = document.documentElement.classList.contains('android'); for (const o of $('ed_mode').options) if (o.value !== 'normal' && AND) { o.disabled = true; o.textContent += ' (solo en ordenador)'; }
+      $('ed_mode').onchange = () => { $('ed_themerow').style.display = $('ed_mode').value === 'derby' ? 'none' : ''; }; }
+    $('ed_new3d').onclick = async () => { const base = $('ed_theme').value; try { const t = await ED.newTrack(base, $('ed_mode').value); await saveTrack(t); if (BRR.achHook) BRR.achHook('mapa'); ED.to3d(t); } catch (e) { toast('No se pudo crear: ' + e.message); } };
     $('ed_to3d').onclick = () => { if (T) ED.to3d(T); };
-    $('ed_new').onclick = async () => { const base = $('ed_theme').value; try { const Bb = await loadBase(host.files(), base); $('ed_home').hidden = true; await openTrack(newTrack(base, Bb)); await saveNow(false); if (BRR.achHook) BRR.achHook('mapa'); } catch (e) { toast('No se puede usar ese tema: ' + (e.message || e)); } };
+    $('ed_new').onclick = async () => { const base = $('ed_theme').value; if ($('ed_mode').value !== 'normal') { $('ed_new3d').onclick(); return; } try { const Bb = await loadBase(host.files(), base); $('ed_home').hidden = true; await openTrack(newTrack(base, Bb)); await saveNow(false); if (BRR.achHook) BRR.achHook('mapa'); } catch (e) { toast('No se puede usar ese tema: ' + (e.message || e)); } };
     $('ed_hclose').onclick = () => { if (T) $('ed_home').hidden = true; else ED.close(); };
     $('ed_imp').onclick = () => $('ed_file').click();
     $('ed_file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const t = await importTrack(f); renderList(); toast('Importado: ' + t.name); } catch (x) { toast(x.message || String(x)); } };
@@ -490,7 +493,14 @@
   };
   ED.close = function () { host.hidden = true; if (host.close) host.close(); };
   // para el editor 3D (editor3d.js): el mismo almacenamiento, los mismos circuitos y el mismo «Probar»
-  ED.files = () => host.files(); ED.PLACES = PLACES; ED.genHills = (H, style) => genHills(H, style); ED.setK = setK; ED.allModels = () => allModels(host.files()); ED.newTrack = async base => newTrack(base, await loadBase(host.files(), base));
+  ED.files = () => host.files(); ED.PLACES = PLACES; ED.genHills = (H, style) => genHills(H, style); ED.setK = setK; ED.allModels = () => allModels(host.files()); ED.special = t => !!(t && (t.derby || t.mx || t.kanjo));
+  ED.newTrack = async (base, mode = 'normal') => { const uid = () => ((BRR.cloud && BRR.cloud.id) || 'x') + '-' + Date.now().toString(36);
+    if (mode === 'derby') { const m0 = BRR.derby && (BRR.derby.MAPS.find(m => m.id === 'cruz') || BRR.derby.MAPS[0]);   // arena: se empieza con la Cruz (plana y ancha) para ir cambiándola
+      return { v: 1, id: uid(), name: 'Mi arena', base: BRR.derby ? BRR.derby.BASE : 'CHOPPER3', kind: 'derby', derby: { P: m0 ? JSON.parse(JSON.stringify(m0.P)) : [] }, road: [], objs: [], laps: 0, nitros: 0, rev: 0 }; }
+    const t = newTrack(base, await loadBase(host.files(), base));
+    if (mode === 'mx') { Object.assign(t, { name: 'Mi mapa de Baja', mx: 1, baja: 1, kind: 'mx', cellK: 0.5, laps: 1, w: 12, nitros: 0, surf: 'tierra', open: false, wp: [] }); genHills(t.h, 'medio'); }   // 1 km de lado; los puntos (wp): salida, waypoints y meta
+    if (mode === 'kanjo') Object.assign(t, { name: 'Mi loop', kanjo: 1, kind: 'kanjo', cellK: 2, laps: 2, w: 15, nitros: 0, surf: 'asfalto', hs: [], tunP: [] });   // 4 km de lado: autopista elevada (hs: altura por punto; tunP: túnel desde ese punto)
+    return t; };
   ED.play3d = t => { ED._from3d = true; host.play(t); }; ED.hide = () => { host.hidden = true; };
   ED.to3d = async t => { if (!BRR.editor3d) return; if (t === T) await saveNow(false); host.hidden = true; BRR.editor3d.open(t); };
   ED.isOpen = () => host && !host.hidden; ED._view = () => view; ED.cur = () => T; ED.objThumb = (l, n) => host.objThumb(l, n);

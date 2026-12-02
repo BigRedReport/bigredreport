@@ -47,7 +47,9 @@
     slab(P, 0, y, 0, 14, 14); for (const [x, z] of [[-64, -64], [64, -64], [-64, 64], [64, 64]]) slab(P, x, y, z, 11, 11);
     MAPS.push({ id: 'parrilla', name: 'Parrilla', desc: 'Vigas muy estrechas y todo huecos', P }); }
   DB.MAPS = MAPS; DB.levelOf = m => DB.BASE + '~dby-' + m.id;
-  DB.mapOf = level => { const id = String(level || '').split('~')[1] || ''; return id.startsWith('dby-') ? MAPS.find(m => 'dby-' + m.id === id) || null : null; };
+  // arenas hechas en el editor 3D (se guardan como los circuitos: { derby: { P } }); se registran al cargar la lista o al probarlas
+  DB.CUSTOM = new Map(); DB.setCustom = t => { const m = { id: t.id, name: t.name || 'Mi arena', desc: 'Arena hecha en el editor', P: (t.derby && t.derby.P) || [], view: t.cover || null, custom: 1 }; DB.CUSTOM.set(t.id, m); return m; };
+  DB.mapOf = level => { const id = String(level || '').split('~')[1] || ''; return id.startsWith('dby-') ? MAPS.find(m => 'dby-' + m.id === id) || null : DB.CUSTOM.get(id) || null; };
 
   // vista desde arriba (tarjeta del mapa): más claro cuanto más alto
   DB.preview = m => { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; const g = cv.getContext('2d');
