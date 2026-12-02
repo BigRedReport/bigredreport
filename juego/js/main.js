@@ -1180,7 +1180,8 @@
       if (cT) lvl.title = cT.name; if (dbyMap) { BRR.derby.install(lvl, dbyMap); lvl.title = dbyMap.name; }
       trackPipes = []; if (cT) for (const o of cT.objs || []) if (o.n === 'HALFPIPE') { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // half pipes puestos en el editor
         trackPipes.push({ p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]] }); }
-      trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
+      trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { if (o.n === 'SHAPE' && BRR.SHAPES) { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, K = BRR.SHAPES.mesh(R, o.sh, o.col); trackProcs.push({ n: o.sh === 'ramp' ? 'RAMP' : 'FORMA', p: [x, lvl.terrain(x, z) + (+o.y || 0), z], R: BRR.SHAPES.mat(o), up: K.up, tris: o.solid === false ? [] : K.tris }); continue; }   /* formas del editor 3D (sólidas o de adorno) */
+        const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
         if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1, y: +o.y || 0 }); continue; }   // vallas: se unen en bloques (abajo)
         trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03 + (+o.y || 0), z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
       trackBridges = cT && cT.bridge && BRR.editor && BRR.editor.spline ? buildBridges(cT) : [];
@@ -1338,7 +1339,7 @@
     trackBridges.forEach((q, k) => lvl.collider.setDyn('pb' + k, q.tris, 'PUENTE'));
     if (trackKanjo) trackKanjo.chunks.forEach((q, k) => lvl.collider.setDyn('kj' + k, q.tris, 'MURO'));
     if (trackDerby) lvl.collider.setDyn('dby', trackDerby.tris, 'PUENTE');
-    trackProcs.forEach((q, k) => { const T = q.n === 'GANTRY' ? gantryMesh(q.w, q.chk, q.yl, q.yr, q.yt).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
+    trackProcs.forEach((q, k) => { const T = q.tris ? q.tris : q.n === 'GANTRY' ? gantryMesh(q.w, q.chk, q.yl, q.yr, q.yt).tris : procMesh(q.n).tris; if (T.length) lvl.collider.setDyn('pp' + k, T.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), q.n); });
     const S = BRR.S, a = -lvl.start.yaw, gx = lvl.start.x / S, gz = -lvl.start.z / S;
     const fw = [Math.sin(a), Math.cos(a)], rt = [Math.cos(a), -Math.sin(a)];
     const all = netRace ? netRace.order.map(e => e.id === netRace.myId ? humans[0].car : (rivals.find(r => r.id === e.id) || {}).car).filter(Boolean) : [...rivals.map(r => r.car), ...humans.map(h => h.car).reverse()];

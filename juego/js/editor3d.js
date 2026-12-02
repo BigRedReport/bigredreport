@@ -39,7 +39,7 @@
 #ed3 #e3_toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:7px 14px;border-radius:8px} #ed3 #e3_toast[hidden]{display:none}
 #ed3 .e3home{position:absolute;inset:0;background:rgba(5,6,10,.92);display:flex;align-items:center;justify-content:center;z-index:3} #ed3 .e3home[hidden]{display:none} #ed3 .e3home .card{max-width:640px;width:92%;max-height:86vh;overflow:auto}
 #ed3 .e3list .rpl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#333)}
-#ed3 select#e3_obj{width:100%} #ed3 .e3beta{background:#ffd23f;color:#000;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:bold}`;
+#ed3 select#e3_obj{width:100%} #ed3 .e3shpadd{display:grid;grid-template-columns:repeat(4,1fr);gap:5px} #ed3 .e3shpadd button{padding:6px 2px;font-size:12px} #ed3 .e3inv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} #ed3 .e3inv .it{background:#151821;border:1px solid var(--line,#333);border-radius:8px;padding:4px;text-align:center;font-size:11px;cursor:pointer;position:relative} #ed3 .e3inv .it img{width:100%;aspect-ratio:1;object-fit:contain;display:block} #ed3 .e3inv .it.on{border-color:#ffd23f} #ed3 .e3inv .it .x{position:absolute;top:2px;right:2px;padding:0 5px;font-size:11px} #ed3 .e3beta{background:#ffd23f;color:#000;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:bold}`;
     document.head.appendChild(st);
     host.innerHTML = `<div class="e3top"><b>🧊 Editor 3D</b> <span class="e3beta">BETA</span><input id="e3_name" maxlength="40" placeholder="Nombre del mapa"><span class="small">Tema: <b id="e3_base"></b></span>
       <span style="flex:1"></span><button id="e3_undo" title="Deshacer (Ctrl+Z)">↶</button><button id="e3_redo" title="Rehacer (Ctrl+Y)">↷</button><button id="e3_save" title="Guardar (Ctrl+S)">💾 Guardar</button><button id="e3_play" class="main" title="Probar (F5)">▶ Probar</button><button id="e3_2d" title="Abrir este mapa en el editor 2D">🗺 Editor 2D</button><button id="e3_my">📁 Mis mapas</button><button id="e3_exit">✕ Salir</button></div>
@@ -47,7 +47,7 @@
         <div class="e3home" id="e3_home" hidden><div class="card"><h2>🧊 Editor 3D <span class="e3beta">BETA</span></h2><div id="e3_list" class="e3list"></div>
           <h3 style="margin:14px 0 6px">Mapa nuevo</h3><div class="e3row"><span>Modo</span><select id="e3_mode"><option value="normal">Normal (carreras, drift, karting, Grand Prix)</option><option value="mx">Motocross (Baja)</option><option value="derby">Destruction Derby</option><option value="kanjo">Kanjo</option></select></div><div class="e3row" id="e3_themerow"><span>Tema</span><select id="e3_theme"></select><button id="e3_new" class="main">Crear</button></div>
           <div class="e3row" style="margin-top:12px"><button id="e3_hclose">Cerrar</button></div></div></div></div>
-      <div class="e3side"><div class="e3tools"><button data-t="sel" title="1">🖐 Mover</button><button data-t="terr" title="2">⛰️ Terreno</button><button data-t="paint" title="3">🎨 Suelo</button><button data-t="road" title="4">🛣️ Recorrido</button><button data-t="obj" title="5">🌴 Objetos</button><button data-t="set" title="6">⚙️ Ajustes</button></div>
+      <div class="e3side"><div class="e3tools"><button data-t="sel" title="1">🖐 Mover</button><button data-t="terr" title="2">⛰️ Terreno</button><button data-t="paint" title="3">🎨 Suelo</button><button data-t="road" title="4">🛣️ Recorrido</button><button data-t="obj" title="5">🌴 Objetos</button><button data-t="shp" title="7">🔷 Formas</button><button data-t="set" title="6">⚙️ Ajustes</button></div>
         <div class="e3p" data-p="sel"><div id="e3_dbyp" hidden><p class="small">Clic en una plataforma para elegirla. Arrástrala para moverla o usa las asas: flechas para moverla, <b style="color:#ffd23f">aro</b> para girarla, los <b>cubos blancos</b> de las puntas para estirarla o cambiarle la dirección y las <b style="color:#5ae06a">flechas verdes</b> de las puntas para inclinarla (subir o bajar cada punta).</p>
           <div class="e3row"><button id="e3_dbeam" class="main">➕ Viga</button><button id="e3_dslab" class="main">➕ Losa</button><button id="e3_dramp" class="main">➕ Rampa</button></div>
           <div class="e3row"><span>Tipo</span><select id="e3_dk"><option value="v">Viga de madera</option><option value="l">Losa gris</option></select></div>
@@ -73,6 +73,14 @@
         <div class="e3p" data-p="obj"><canvas id="e3_othumb" width="192" height="150" style="display:block;width:100%;max-width:240px;margin:0 auto;border-radius:10px;background:radial-gradient(#2a3040,#10131b)"></canvas>
           <input id="e3_osearch" placeholder="Buscar…" style="width:100%"><select id="e3_obj" size="10"></select>
           <div class="e3row"><label class="small"><input type="checkbox" id="e3_ornd" checked> Giro al azar</label></div><p class="small">Clic en el suelo para poner el objeto elegido. Luego puedes moverlo con 🖐 Mover.</p></div>
+        <div class="e3p" data-p="shp"><p class="small">Pon formas, estíralas y píntalas. Con varias elegidas (Mayús+clic) puedes agruparlas y se mueven juntas (por ejemplo, un tronco marrón y una esfera verde aplastada: un árbol). Lo que guardes en el inventario lo puedes poner en cualquier mapa.</p>
+          <div class="e3shpadd" id="e3_shpadd"></div>
+          <div id="e3_shpp"><div class="e3row"><span class="small">Tamaño (m)</span><input type="number" id="e3_ssx" min="0.1" max="400" step="0.5" style="width:62px" title="Ancho"><input type="number" id="e3_ssy" min="0.1" max="400" step="0.5" style="width:62px" title="Alto"><input type="number" id="e3_ssz" min="0.1" max="400" step="0.5" style="width:62px" title="Largo"></div>
+            <div class="e3row"><span class="small">Inclinar (°)</span><input type="number" id="e3_srx" min="-90" max="90" step="5" style="width:62px" title="Hacia delante o atrás"><input type="number" id="e3_srz" min="-90" max="90" step="5" style="width:62px" title="A un lado"><span class="small">Color</span><input type="color" id="e3_scol" style="width:46px;height:30px;padding:0"><label class="small"><input type="checkbox" id="e3_ssol"> Sólida</label></div>
+            <p class="small" style="margin:0">Cubos blancos: estirar · flechas: mover · aro: girar.</p></div>
+          <div class="e3row"><button id="e3_grp">🔗 Agrupar (Ctrl+G)</button><button id="e3_ungrp">✂ Desagrupar</button></div>
+          <div class="e3row"><button id="e3_copy">📋 Copiar (Ctrl+C)</button><button id="e3_paste">📌 Pegar (Ctrl+V)</button></div>
+          <p class="small" style="margin:6px 0 2px"><b>🎒 Inventario</b></p><div class="e3row"><input id="e3_invname" maxlength="30" placeholder="Nombre (p. ej. Árbol)" style="flex:1"><button id="e3_invsave">Guardar lo elegido</button></div><div id="e3_inv" class="e3inv"></div></div>
         <div class="e3p" data-p="set"><div class="e3row"><span>Vueltas</span><input type="number" id="e3_laps" min="1" max="20" style="width:70px"><span>Nitros</span><input type="number" id="e3_nitros" min="0" max="12" style="width:70px"></div>
           <div class="e3row" id="e3_kindrow"><span>Modo</span><select id="e3_kind"><option value="normal">Normal (carreras, contrarreloj…)</option><option value="gp">Grand Prix</option><option value="drift">Drift</option><option value="kart">Karting</option></select></div>
           <p class="small" style="margin:0">Portada (sale en las listas y en la comunidad):</p><img id="e3_cover" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222">
@@ -118,7 +126,7 @@
     $('e3_dup').onclick = duplicate; $('e3_del').onclick = delSel; $('e3_ground').onclick = () => { if (!sel.length) return; snap(); for (const o of selObjs()) delete o.y; selUI(); };
     $('e3_oy').onchange = () => { const L = selObjs(); if (!L.length) return; snap(); const v = Math.max(-30, Math.min(300, +$('e3_oy').value || 0)); for (const o of L) { if (v) o.y = v; else delete o.y; } };
     $('e3_or').onchange = () => { const L = selObjs(); if (!L.length) return; snap(); for (const o of L) o.r = ((+$('e3_or').value || 0) % 360 + 360) % 360; };
-    $('e3_ornd').onchange = () => { objRnd = $('e3_ornd').checked; };
+    $('e3_ornd').onchange = () => { objRnd = $('e3_ornd').checked; }; shpSetup();
     // derby
     $('e3_dbeam').onclick = () => dAdd('beam'); $('e3_dslab').onclick = () => dAdd('slab'); $('e3_dramp').onclick = () => dAdd('ramp');
     $('e3_ddup').onclick = dDup; $('e3_ddel').onclick = dDel;
@@ -142,11 +150,11 @@
   }
   function toast(t) { const e = $('e3_toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 1900); }
   function resize() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); }
-  function setTool(t) { if (mode === 'derby' && !['sel', 'set'].includes(t)) t = 'sel'; tool = t; for (const b of host.querySelectorAll('[data-t]')) b.classList.toggle('on', b.dataset.t === t); for (const p of host.querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== t; if (t !== 'sel' && t !== 'obj') { sel = []; selUI(); } helpUI(); if (t === 'obj') othumb(); }
+  function setTool(t) { if (mode === 'derby' && !['sel', 'set'].includes(t)) t = 'sel'; tool = t; for (const b of host.querySelectorAll('[data-t]')) b.classList.toggle('on', b.dataset.t === t); for (const p of host.querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== t; if (t !== 'sel' && t !== 'obj' && t !== 'shp') { sel = []; selUI(); } if (t !== 'shp' && invPlace) { invPlace = null; invUI(); } helpUI(); if (t === 'obj') othumb(); }
   function helpUI() {
     const H = { sel: 'Clic: elegir · arrastrar: mover · asas: mover en un eje, subir o girar · Supr: borrar · Ctrl+D: duplicar · R: girar 15° · Re Pág / Av Pág: subir / bajar',
       terr: 'Clic y arrastra para pintar el relieve · [ ]: tamaño · Mayús: al revés (bajar ↔ subir)', paint: 'Clic y arrastra para pintar el suelo con la baldosa elegida',
-      road: 'Clic: añadir punto · arrastrar: mover · clic derecho / Supr: quitar', dby: 'Clic: elegir plataforma · arrastrar: mover · asas: mover, girar, estirar (cubos) e inclinar (flechas verdes) · imán: las puntas se pegan y se nivelan (Alt: sin imán) · Ctrl: de metro en metro', obj: 'Clic en el suelo: poner el objeto elegido', set: 'Ajustes del mapa' };
+      road: 'Clic: añadir punto · arrastrar: mover · clic derecho / Supr: quitar', shp: 'Botones: poner una forma · cubos blancos: estirar · flechas: mover · aro: girar · Mayús+clic: elegir varias · Ctrl+G: agrupar · Ctrl+C / Ctrl+V: copiar y pegar', dby: 'Clic: elegir plataforma · arrastrar: mover · asas: mover, girar, estirar (cubos) e inclinar (flechas verdes) · imán: las puntas se pegan y se nivelan (Alt: sin imán) · Ctrl: de metro en metro', obj: 'Clic en el suelo: poner el objeto elegido', set: 'Ajustes del mapa' };
     $('e3_help').innerHTML = (H[mode === 'derby' && tool === 'sel' ? 'dby' : tool] || '') + '<br>Cámara: botón derecho girar · central (o Mayús+derecho) desplazar · rueda acercar · WASD moverte · Q/E girar'; }
 
   // ---------- abrir / guardar ----------
@@ -280,6 +288,7 @@
   async function othumb() { if (!objPick || !ED.objThumb) return; const [lev, n] = objPick.split('|'); try { othL = await ED.objThumb(lev, n); } catch (e) { othL = null; } }
   const levOf = o => BRR.PROC_OBJS && BRR.PROC_OBJS[o.n] ? 'BRR' : o.s || T.base;
   function meshOf(o) {
+    if (o.n === 'SHAPE') { const key = mkey(o); let m = meshCache.get(key); if (!m) { const K = BRR.SHAPES.build(o.sh, o.col); m = { up: R.upload(K.mb), c: [0, 0.5, 0], h: [0.5, 0.5, 0.5], r: 0.87 }; meshCache.set(key, m); } return m; }
     const lev = levOf(o), key = lev + '|' + o.n; if (meshCache.has(key)) return meshCache.get(key); meshCache.set(key, null);
     (async () => { try { let mb;
         if (lev === 'BRR') { const D = BRR.PROC_OBJS[o.n]; if (!D || D.smoke) { meshCache.set(key, { up: null, c: [0, 1, 0], r: 1.5, h: [1, 1, 1] }); return; } mb = D.build().mb; }
@@ -292,13 +301,16 @@
         meshCache.set(key, { up: R.upload(mb), c, h, r: Math.hypot(...h), lo, hi }); } catch (e) { meshCache.set(key, { up: null, c: [0, 1, 0], r: 1.5, h: [1, 1, 1] }); } })();
     return null; }
   // giro del objeto (grados) → matriz del mundo (la misma que usa el juego)
-  function rotOf(o) { const a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = o.k || 1;
+  const mkey = o => o.n === 'SHAPE' ? 'SH|' + o.sh + '|' + o.col : levOf(o) + '|' + o.n;
+  function rotOf(o) { if (o.n === 'SHAPE') return BRR.SHAPES.mat(o); const a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = o.k || 1;
     if (levOf(o) === 'BRR') return [[c * k, 0, -s * k], [0, k, 0], [s * k, 0, c * k]];
     const Ro = BRR.rot(0, a, 0), F = [1, -1, -1]; return [0, 1, 2].map(i => [0, 1, 2].map(j => F[i] * Ro[i][j] * F[j])); }
-  const objPos = o => toW(o.x, o.z, groundY(o.x, o.z) + (+o.y || 0));
+  // los objetos propios (gradas, vallas, árboles, formas) van en unidades de 8 m; los del juego original, en casillas (en mapas con casillas de otro tamaño no es lo mismo)
+  const fO = o => o.n === 'SHAPE' || (BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]) ? 8 / CS : 1;
+  const objPos = o => { const f = fO(o), cx = o.x * f, cz = o.z * f; return toW(cx, cz, groundY(Math.max(0, Math.min(255, cx)), Math.max(0, Math.min(255, cz))) + (+o.y || 0)); };
   const selObjs = () => sel.filter(s => s.kind === 'obj').map(s => s.o).filter(o => T.objs.includes(o));
   function selUI() { const L = selObjs(); $('e3_selinfo').textContent = L.length ? (L.length === 1 ? L[0].n + (L[0].s ? ' (de ' + L[0].s + ')' : '') : L.length + ' ' + (BRR.t || (x => x))('objetos elegidos')) : 'Nada elegido';
-    $('e3_oy').value = L.length === 1 ? (+L[0].y || 0) : ''; $('e3_or').value = L.length === 1 ? Math.round(L[0].r || 0) : ''; }
+    $('e3_oy').value = L.length === 1 ? (+L[0].y || 0) : ''; $('e3_or').value = L.length === 1 ? Math.round(L[0].r || 0) : ''; shpUI(); }
 
   // ---------- cámara, rayos y proyección ----------
   let VP = null, IVP = null, eye = [0, 0, 0];
@@ -314,12 +326,14 @@
       if (above < 0) { let a = t - step, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2, q = V().madd(o, d, m), qx = q[0] / CS, qz = -q[2] / CS; if (q[1] - groundY(Math.max(0, Math.min(255, qx)), Math.max(0, Math.min(255, qz))) < 0) b = m; else a = m; }
         const q = V().madd(o, d, b); return { p: q, t: b, cx: q[0] / CS, cz: -q[2] / CS, inside }; } prev = above; }
     return null; }
+  function inv3(M) { const [a, b, c] = M[0], [d, e, f] = M[1], [g, h, i] = M[2], A = e * i - f * h, Bv = -(d * i - f * g), C = d * h - e * g, det = a * A + b * Bv + c * C; if (Math.abs(det) < 1e-12) return null; const k = 1 / det;
+    return [[A * k, -(b * i - c * h) * k, (b * f - c * e) * k], [Bv * k, (a * i - c * g) * k, -(a * f - c * d) * k], [C * k, -(a * h - b * g) * k, (a * e - b * d) * k]]; }
   function hitObject(ray) { let best = null; const { o, d } = ray;
-    for (const ob of T.objs) { const m = meshCache.get(levOf(ob) + '|' + ob.n); const p = objPos(ob), Rm = rotOf(ob), c = m ? V().add(p, BRR.mv(Rm, m.c)) : V().add(p, [0, 1.5, 0]), r = (m ? m.r : 1.5) * (ob.k || 1);
+    for (const ob of T.objs) { const m = meshCache.get(mkey(ob)); const p = objPos(ob), Rm = rotOf(ob), c = m ? V().add(p, BRR.mv(Rm, m.c)) : V().add(p, [0, 1.5, 0]), r = (m ? m.r : 1.5) * (ob.n === 'SHAPE' ? Math.max(+ob.sx || 1, +ob.sy || 1, +ob.sz || 1) : (ob.k || 1));
       const oc = V().sub(o, c), b = V().dot(oc, d), cc = V().dot(oc, oc) - r * r, disc = b * b - cc; if (disc < 0) continue; const t = -b - Math.sqrt(disc); if (t < 0 && cc > 0) continue;
       // dentro de la esfera: afina con la caja girada
-      if (m && m.h) { const Rt = [[Rm[0][0], Rm[1][0], Rm[2][0]], [Rm[0][1], Rm[1][1], Rm[2][1]], [Rm[0][2], Rm[1][2], Rm[2][2]]], k2 = (ob.k || 1) ** 2, lo2 = BRR.mv(Rt, V().sub(o, c)).map(v => v / k2), ld = BRR.mv(Rt, d).map(v => v / k2);
-        let t0 = -1e9, t1 = 1e9; for (let a = 0; a < 3; a++) { const h = m.h[a] * 1.05 + 0.3; if (Math.abs(ld[a]) < 1e-9) { if (Math.abs(lo2[a]) > h) { t0 = 1e9; break; } continue; } let u = (-h - lo2[a]) / ld[a], w = (h - lo2[a]) / ld[a]; if (u > w) [u, w] = [w, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, w); }
+      if (m && m.h) { const Mi = inv3(Rm); if (!Mi) continue; const lo2 = BRR.mv(Mi, V().sub(o, c)), ld = BRR.mv(Mi, d);
+        let t0 = -1e9, t1 = 1e9; for (let a = 0; a < 3; a++) { const h = m.h[a] * 1.05 + (ob.n === 'SHAPE' ? 0.02 : 0.3); if (Math.abs(ld[a]) < 1e-9) { if (Math.abs(lo2[a]) > h) { t0 = 1e9; break; } continue; } let u = (-h - lo2[a]) / ld[a], w = (h - lo2[a]) / ld[a]; if (u > w) [u, w] = [w, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, w); }
         if (t0 > t1 || t1 < 0) continue; if (!best || t0 < best.t) best = { o: ob, t: Math.max(0, t0) }; continue; }
       if (!best || t < best.t) best = { o: ob, t: Math.max(0, t) }; }
     return best; }
@@ -330,6 +344,7 @@
     for (const [ax, dir] of [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, -1]]]) { const e = proj(V().madd(G.c, dir, G.s)); if (!e) continue; const d = segDist(px, py, c0, e); if (d < 10 && (!best || d < best.d)) best = { kind: 'ax', ax, dir, d }; }
     let prev = null; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, q = proj(V().add(G.c, [Math.cos(a) * G.s * 0.72, 0, Math.sin(a) * G.s * 0.72])); if (q && prev) { const d = segDist(px, py, prev, q); if (d < 8 && (!best || d < best.d - 2)) best = { kind: 'ring', d }; } prev = q; }
     return best; }
+  function sclHit(px, py) { const H = sclHandles(); if (!H) return null; let best = null; for (const h of H) { const q = proj(h.e); if (!q) continue; const d = Math.hypot(q[0] - px, q[1] - py); if (d < 12 && (!best || d < best.d)) best = { ...h, d }; } return best; }
   function segDist(px, py, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2)); return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); }
   function axisParam(ray, c, dir) { const w0 = V().sub(c, ray.o), a = V().dot(dir, dir), b = V().dot(dir, ray.d), cc = V().dot(ray.d, ray.d), d = V().dot(dir, w0), e = V().dot(ray.d, w0), den = a * cc - b * b; if (Math.abs(den) < 1e-6) return null; return (b * e - cc * d) / den; }
 
@@ -339,15 +354,17 @@
     if (!T) return; const [px, py] = cursor(); camMats(); const ray = rayAt(px, py);
     if (btn === 2 || btn === 1) { drag = { kind: btn === 1 || (e && e.shiftKey) ? 'pan' : 'orbit', x: px, y: py, moved: false, btn, rclick: btn === 2 }; return; }
     if (mode === 'derby') { if (tool === 'sel') dDown(px, py, e); return; }
-    if (tool === 'sel' || tool === 'obj') {
-      const gh = sel.length ? gizmoHit(px, py) : null;
+    if (tool === 'sel' || tool === 'obj' || tool === 'shp') {
+      const shift = !!(e && e.shiftKey), sh = sel.length && !shift ? sclHit(px, py) : null;   /* (Mayús: elegir varios, sin asas) */ if (sh) { snap(); drag = { kind: 'scl', h: sh, s0: axisParam(ray, sh.e, sh.u), base: { sx: +sh.o.sx || 1, sy: +sh.o.sy || 1, sz: +sh.o.sz || 1 } }; return; }
+      const gh = sel.length && !shift ? gizmoHit(px, py) : null;
       if (gh) { snap(); const G = gizmoFrame(), L = selObjs(); drag = { kind: gh.kind === 'ring' ? 'rot' : 'axis', ax: gh.ax, dir: gh.dir, c: G.c, s0: gh.kind === 'ax' ? axisParam(ray, G.c, gh.dir) : null, a0: Math.atan2(py - (proj(G.c) || [0, 0])[1], px - (proj(G.c) || [0, 0])[0]), base: L.map(o => ({ o, x: o.x, z: o.z, y: +o.y || 0, r: o.r || 0 })) }; return; }
       const ho = hitObject(ray), ht = hitTerrain(ray);
       if (ho && (!ht || ho.t <= ht.t + 2)) { const it = sel.find(s => s.kind === 'obj' && s.o === ho.o);
-        if (e && e.shiftKey) { if (it) sel = sel.filter(s => s !== it); else sel.push({ kind: 'obj', o: ho.o }); selUI(); return; }
-        if (!it) sel = [{ kind: 'obj', o: ho.o }]; selUI(); snap(); const gp = ht ? [ht.cx, ht.cz] : [ho.o.x, ho.o.z];
+        if (e && e.shiftKey) { const G0 = withGroup(ho.o); if (it) sel = sel.filter(s => !G0.includes(s.o)); else for (const q of G0) if (!sel.some(s => s.o === q)) sel.push({ kind: 'obj', o: q }); selUI(); return; }
+        if (!it) sel = withGroup(ho.o).map(q => ({ kind: 'obj', o: q })); selUI(); snap(); const gp = ht ? [ht.cx, ht.cz] : [ho.o.x * fO(ho.o), ho.o.z * fO(ho.o)];
         drag = { kind: 'move', g0: gp, base: selObjs().map(o => ({ o, x: o.x, z: o.z })), moved: false }; return; }
-      if (tool === 'obj' && ht && ht.inside && objPick) { snap(); const [lev, n] = objPick.split('|'), o = { n, x: +ht.cx.toFixed(2), z: +ht.cz.toFixed(2), r: objRnd ? Math.round(Math.random() * 360) : 0 }; if (lev !== 'BRR' && lev !== T.base) o.s = lev; T.objs.push(o); sel = [{ kind: 'obj', o }]; selUI(); meshOf(o); drag = { kind: 'move', g0: [ht.cx, ht.cz], base: [{ o, x: o.x, z: o.z }] }; return; }
+      if (tool === 'obj' && ht && ht.inside && objPick) { snap(); const [lev, n] = objPick.split('|'), o = { n, x: 0, z: 0, r: objRnd ? Math.round(Math.random() * 360) : 0 }; o.x = +(ht.cx / fO(o)).toFixed(2); o.z = +(ht.cz / fO(o)).toFixed(2); if (lev !== 'BRR' && lev !== T.base) o.s = lev; T.objs.push(o); sel = [{ kind: 'obj', o }]; selUI(); meshOf(o); drag = { kind: 'move', g0: [ht.cx, ht.cz], base: [{ o, x: o.x, z: o.z }] }; return; }
+      if (tool === 'shp' && invPlace && ht && ht.inside) { placeRel(invPlace.objs, ht.cx, ht.cz); return; }
       if (!(e && e.shiftKey)) { sel = []; selUI(); } return; }
     if (tool === 'road') { const hp = hitRoadPoint(px, py); if (hp) { snap(); drag = { kind: 'rpt', i: hp.i }; kjSel = hp.i; kjUI(); return; } const ht = hitTerrain(ray); if (!ht || !ht.inside) return; snap(); addRoadPoint(ht.cx, ht.cz); return; }
     if (tool === 'terr' || tool === 'paint') { const ht = hitTerrain(ray); if (!ht || !ht.inside) return; snap(); drag = { kind: tool, flat: hAt(hf, ht.cx, ht.cz), inv: !!(e && e.shiftKey) }; brushAt(ht.cx, ht.cz, 1 / 60); return; }
@@ -362,7 +379,7 @@
       const [px, py] = cursor(); if (tool === 'road') { camMats(); const hp = hitRoadPoint(px, py); if (hp) { snap(); ptRemove(hp.i); roadChanged(true); kjUI(); } } return; }
     if (d.kind === 'terr') { const P = prepare(true); terrAll(); rebuildRoad(P); }
     if (d.kind === 'rpt') roadChanged(true);
-    if (d.kind === 'move' || d.kind === 'axis' || d.kind === 'rot') selUI();
+    if (d.kind === 'move' || d.kind === 'axis' || d.kind === 'rot' || d.kind === 'scl') selUI();
     if (/^d(move|axis|end|endy|rot)$/.test(d.kind)) { dMagnet = null; dMesh(); dUI(); } }
   function addRoadPoint(cx, cz) { const R0 = pts(), p = [+cx.toFixed(2), +cz.toFixed(2)];
     if (mode === 'mx' || T.open || R0.length < 3) { ptInsert(R0.length, p); kjSel = R0.length - 1; } else { let bi = 0, bd = 1e9; for (let i = 0; i < R0.length; i++) { const a = R0[i], b = R0[(i + 1) % R0.length], d = segDist(p[0], p[1], a, b); if (d < bd) { bd = d; bi = i; } } ptInsert(bi + 1, p); kjSel = bi + 1; }
@@ -372,7 +389,7 @@
   function rotSel(d) { if (mode === 'derby') { dRotSel(d); return; } const L = selObjs(); if (!L.length) return; snap(); for (const o of L) o.r = (((o.r || 0) + d) % 360 + 360) % 360; selUI(); }
   function delSel() { if (mode === 'derby') { dDel(); return; } if (tool === 'road' && drag == null) { const hp = mouse.in ? hitRoadPoint(mouse.x, mouse.y) : null; if (hp) { snap(); ptRemove(hp.i); roadChanged(true); kjUI(); return; } }
     const L = selObjs(); if (!L.length) return; snap(); T.objs = T.objs.filter(o => !L.includes(o)); sel = []; selUI(); }
-  function duplicate() { if (mode === 'derby') { dDup(); return; } const L = selObjs(); if (!L.length) return; snap(); const nw = L.map(o => ({ ...o, x: +(o.x + 1.5).toFixed(2), z: +(o.z + 1.5).toFixed(2) })); T.objs.push(...nw); sel = nw.map(o => ({ kind: 'obj', o })); selUI(); toast('Duplicado: arrástralo donde quieras'); }
+  function duplicate() { if (mode === 'derby') { dDup(); return; } const L = selObjs(); if (!L.length) return; snap(); const gm = new Map(), nw = L.map(o => ({ ...o, x: +(o.x + 1.5).toFixed(2), z: +(o.z + 1.5).toFixed(2), ...(o.g ? { g: gm.get(o.g) || (gm.set(o.g, gid()), gm.get(o.g)) } : {}) })); T.objs.push(...nw); sel = nw.map(o => ({ kind: 'obj', o })); selUI(); toast('Duplicado: arrástralo donde quieras'); }
   function frameSel() { const G = gizmoFrame(); if (G) { cam.t = G.c.slice(); cam.dist = Math.min(cam.dist, 60); } }
   function onKey(e) {
     const k = e.key, c = e.ctrlKey || e.metaKey; keys[e.code] = true;
@@ -380,8 +397,9 @@
     if (c && (k === 's' || k === 'S')) { e.preventDefault(); saveNow(true); return; } if (c && (k === 'd' || k === 'D')) { e.preventDefault(); duplicate(); return; }
     if (k === 'F5') { e.preventDefault(); play(); return; }
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); delSel(); return; }
-    if (k === 'Escape') { sel = []; selUI(); drag = null; return; }
-    if (/^[1-6]$/.test(k) && !c) { setTool(['sel', 'terr', 'paint', 'road', 'obj', 'set'][+k - 1]); return; }
+    if (k === 'Escape') { sel = []; invPlace = null; invUI(); selUI(); drag = null; return; }
+    if (c && (k === 'g' || k === 'G')) { e.preventDefault(); groupSel(); return; } if (c && (k === 'c' || k === 'C')) { e.preventDefault(); copySel(); return; } if (c && (k === 'v' || k === 'V')) { e.preventDefault(); pasteAt(null); return; }
+    if (/^[1-7]$/.test(k) && !c) { setTool(['sel', 'terr', 'paint', 'road', 'obj', 'set', 'shp'][+k - 1]); return; }
     if ((k === 'r' || k === 'R') && !c) { rotSel(e.shiftKey ? -15 : 15); return; }
     if (k === 'PageUp') { e.preventDefault(); nudgeY(e.shiftKey ? 5 : 0.5); return; } if (k === 'PageDown') { e.preventDefault(); nudgeY(e.shiftKey ? -5 : -0.5); return; }
     if (k === 'f' || k === 'F') { frameSel(); return; }
@@ -422,7 +440,7 @@
     const lt = g.buttons[6] ? g.buttons[6].value : 0, rt = g.buttons[7] ? g.buttons[7].value : 0; if (lt > 0.1 || rt > 0.1) zoom(Math.exp((lt - rt) * 1.8 * dt));
     if (pr(0)) onDown(0, null); if (!b(0) && padPrev[0]) onUp(0, null);
     if (pr(1)) { sel = []; selUI(); drag = null; } if (pr(2)) delSel();
-    if (pr(3)) { const L = mode === 'derby' ? ['sel', 'set'] : ['sel', 'terr', 'paint', 'road', 'obj']; setTool(L[(L.indexOf(tool) + 1) % L.length]); toast(host.querySelector(`[data-t="${tool}"]`).textContent); }
+    if (pr(3)) { const L = mode === 'derby' ? ['sel', 'set'] : ['sel', 'terr', 'paint', 'road', 'obj', 'shp']; setTool(L[(L.indexOf(tool) + 1) % L.length]); toast(host.querySelector(`[data-t="${tool}"]`).textContent); }
     if (tool === 'sel' || tool === 'obj') { if (pr(4)) rotSel(-15); if (pr(5)) rotSel(15); if (pr(12)) nudgeY(0.5); if (pr(13)) nudgeY(-0.5); }
     else if (tool === 'terr') { const M = ['up', 'down', 'flat', 'smooth', 'noise']; if (pr(4) || pr(5)) { brush.mode = M[(M.indexOf(brush.mode) + (pr(5) ? 1 : M.length - 1)) % M.length]; for (const x of host.querySelectorAll('[data-m]')) x.classList.toggle('on', x.dataset.m === brush.mode); toast(host.querySelector(`[data-m="${brush.mode}"]`).textContent); }
       if (pr(12)) { brush.r = Math.min(40, brush.r + 1); $('e3_r').value = brush.r; } if (pr(13)) { brush.r = Math.max(1, brush.r - 1); $('e3_r').value = brush.r; } if (pr(15)) { brush.str = Math.min(2, brush.str + 0.2); $('e3_s').value = Math.round(brush.str * 5); } if (pr(14)) { brush.str = Math.max(0.2, brush.str - 0.2); $('e3_s').value = Math.round(brush.str * 5); } $('e3_rv').textContent = Math.round(brush.r * CS) + ' m'; }
@@ -432,6 +450,50 @@
   }
 
 
+
+  // ---------- formas, grupos, copiar y pegar, inventario ----------
+  let clip = null, invPlace = null; const INV_KEY = 'brr_inv3d';
+  const invGet = () => { try { return JSON.parse(localStorage.getItem(INV_KEY) || '[]'); } catch (e) { return []; } };
+  const invSet = L => { try { localStorage.setItem(INV_KEY, JSON.stringify(L)); return true; } catch (e) { toast('No se ha podido guardar el inventario (¿sin espacio?)'); return false; } };
+  const gid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const selShape = () => { const L = selObjs(); return L.length === 1 && L[0].n === 'SHAPE' ? L[0] : null; };
+  function shpSetup() {
+    $('e3_shpadd').innerHTML = Object.entries(BRR.SHAPES ? BRR.SHAPES.TYPES : {}).map(([k, v]) => `<button data-sh="${k}">${{ box: '⬛', cyl: '🛢️', sph: '⚪', cone: '🔺', ramp: '📐', tube: '⭕', pyr: '🔻' }[k] || ''} ${v}</button>`).join('');
+    for (const b of $('e3_shpadd').querySelectorAll('[data-sh]')) b.onclick = () => shpAdd(b.dataset.sh);
+    for (const id of ['e3_ssx', 'e3_ssy', 'e3_ssz', 'e3_srx', 'e3_srz']) $(id).onchange = () => { const o = selShape(); if (!o) return; snap(); const k = { e3_ssx: 'sx', e3_ssy: 'sy', e3_ssz: 'sz', e3_srx: 'rx', e3_srz: 'rz' }[id], v = +$(id).value || 0; o[k] = k[0] === 's' ? Math.max(0.1, Math.min(400, v || 1)) : Math.max(-90, Math.min(90, v)); };
+    $('e3_scol').oninput = () => { const L = selObjs().filter(o => o.n === 'SHAPE'); if (!L.length) return; if (!drag || drag.kind !== 'col') { snap(); drag = { kind: 'col' }; } for (const o of L) { o.col = $('e3_scol').value; meshOf(o); } };
+    $('e3_scol').onchange = () => { if (drag && drag.kind === 'col') drag = null; };
+    $('e3_ssol').onchange = () => { const L = selObjs().filter(o => o.n === 'SHAPE'); if (!L.length) return; snap(); for (const o of L) { if ($('e3_ssol').checked) delete o.solid; else o.solid = false; } };
+    $('e3_grp').onclick = groupSel; $('e3_ungrp').onclick = ungroupSel; $('e3_copy').onclick = copySel; $('e3_paste').onclick = () => pasteAt(null);
+    $('e3_invsave').onclick = invSave; invUI(); }
+  function screenGround() { camMats(); const d = Math.min(2, devicePixelRatio || 1), ray = rayAt(cv.width / d / 2, cv.height / d / 2), h = hitTerrain(ray); return h && h.inside ? [h.cx, h.cz] : [cam.t[0] / CS, -cam.t[2] / CS]; }
+  function shpAdd(sh) { if (!T || !BRR.SHAPES) return; const [cx, cz] = screenGround(); snap(); const o = { ...BRR.SHAPES.def(sh), r: 0 }; o.x = +(cx / fO(o)).toFixed(2); o.z = +(cz / fO(o)).toFixed(2); T.objs.push(o); meshOf(o); sel = [{ kind: 'obj', o }]; selUI(); }
+  // elegir uno de un grupo elige el grupo entero
+  const withGroup = o => o.g ? T.objs.filter(q => q.g === o.g) : [o];
+  function groupSel() { const L = selObjs(); if (L.length < 2) { toast('Elige dos o más (Mayús+clic)'); return; } snap(); const g = gid(); for (const o of L) o.g = g; toast('Agrupados: ahora se mueven juntos'); selUI(); }
+  function ungroupSel() { const L = selObjs(); if (!L.some(o => o.g)) return; snap(); for (const o of L) delete o.g; toast('Desagrupados'); selUI(); }
+  // copia relativa: posiciones en metros desde el centro (así se puede pegar en mapas con casillas de otro tamaño)
+  function relOf(L) { const P = L.map(o => [o.x * fO(o) * CS, o.z * fO(o) * CS]), cx = P.reduce((a, p) => a + p[0], 0) / P.length, cz = P.reduce((a, p) => a + p[1], 0) / P.length;
+    return L.map((o, i) => { const q = JSON.parse(JSON.stringify(o)); q.dx = +(P[i][0] - cx).toFixed(2); q.dz = +(P[i][1] - cz).toFixed(2); delete q.x; delete q.z; return q; }); }
+  function placeRel(R0, cx, cz) { snap(); const gm = new Map(), out = R0.map(q => { const o = JSON.parse(JSON.stringify(q)), f = fO(o); o.x = +((cx + q.dx / CS) / f).toFixed(3); o.z = +((cz + q.dz / CS) / f).toFixed(3); delete o.dx; delete o.dz; if (o.g) { if (!gm.has(o.g)) gm.set(o.g, gid()); o.g = gm.get(o.g); } return o; });
+    if (out.length > 1 && !out.some(o => o.g)) { const g = gid(); for (const o of out) o.g = g; }
+    T.objs.push(...out); for (const o of out) meshOf(o); sel = out.map(o => ({ kind: 'obj', o })); selUI(); return out; }
+  function copySel() { const L = selObjs(); if (!L.length) return; clip = relOf(L); { const t = BRR.t || (x => x); toast(t('Copiado:') + ' ' + L.length + ' ' + t('(Ctrl+V para pegar donde apunta el ratón)')); } }
+  function pasteAt(h) { if (!clip || !T) return; let c = h; if (!c) { camMats(); const ht = mouse.in ? hitTerrain(rayAt(mouse.x, mouse.y)) : null; c = ht && ht.inside ? [ht.cx, ht.cz] : screenGround(); } placeRel(clip, c[0], c[1]); }
+  function invUI() { const L = invGet(), el = $('e3_inv'); el.innerHTML = L.length ? L.map(it => `<div class="it${invPlace && invPlace.id === it.id ? ' on' : ''}" data-id="${esc(it.id)}" title="Clic: ponerlo en el mapa">${it.img ? `<img src="${it.img}" alt="">` : '<div style="font-size:30px">🎒</div>'}<span>${esc(it.name)}</span><button class="x" data-del="1" title="Quitar del inventario">✕</button></div>`).join('') : '<p class="small" style="grid-column:1/-1">Vacío. Elige formas u objetos y pulsa «Guardar lo elegido».</p>';
+    for (const d of el.querySelectorAll('.it')) d.onclick = e => { const id = d.dataset.id, L2 = invGet(), it = L2.find(x => x.id === id); if (!it) return; if (e.target.dataset.del) { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '¿?'; e.stopPropagation(); return; } invSet(L2.filter(x => x.id !== id)); if (invPlace && invPlace.id === id) invPlace = null; invUI(); return; }
+      invPlace = invPlace && invPlace.id === id ? null : it; invUI(); if (invPlace) toast('Clic en el suelo para ponerlo (puedes poner varios; Esc para acabar)'); }; }
+  function invSave() { const L = selObjs(); if (!L.length) { toast('Elige antes lo que quieras guardar'); return; } const name = ($('e3_invname').value || '').trim().slice(0, 30) || 'Objeto ' + (invGet().length + 1), rel = relOf(L);
+    let img = null; try { const parts = [], c = [0, 0, 0]; let ext = 2; for (const o of rel) { const m = meshOf(o); if (!m || !m.up) continue; const y = +o.y || 0, W = M4().fromRT(rotOf(o), [o.dx, y, -o.dz]); parts.push({ b: m.up, W }); ext = Math.max(ext, Math.hypot(o.dx, o.dz) + (o.n === 'SHAPE' ? Math.max(+o.sx || 1, +o.sy || 1, +o.sz || 1) : (m.r || 2)), y + (o.n === 'SHAPE' ? +o.sy || 1 : (m.h ? m.h[1] * 2 : 3))); }
+      if (parts.length) { let top = 0; for (const o of rel) top = Math.max(top, (+o.y || 0) + (o.n === 'SHAPE' ? +o.sy || 1 : 3)); img = R.thumb([], { size: 128, yaw: 0.7, pitch: -0.45, dist: ext * 2.4, target: [0, top / 2, 0], parts }); } } catch (e) { img = null; }
+    const L2 = invGet(); L2.unshift({ id: gid(), name, objs: rel, img }); if (invSet(L2)) { $('e3_invname').value = ''; invUI(); toast((BRR.t || (x => x))('Guardado en el inventario:') + ' ' + name); } }
+  function shpUI() { const o = selShape(), L = selObjs(), anyS = L.some(q => q.n === 'SHAPE'); if (!$('e3_shpp')) return; for (const id of ['e3_ssx', 'e3_ssy', 'e3_ssz', 'e3_srx', 'e3_srz']) $(id).disabled = !o; $('e3_scol').disabled = $('e3_ssol').disabled = !anyS;
+    if (o) { $('e3_ssx').value = +(+o.sx || 1).toFixed(2); $('e3_ssy').value = +(+o.sy || 1).toFixed(2); $('e3_ssz').value = +(+o.sz || 1).toFixed(2); $('e3_srx').value = Math.round(o.rx || 0); $('e3_srz').value = Math.round(o.rz || 0); }
+    const s0 = L.find(q => q.n === 'SHAPE'); if (s0) { $('e3_scol').value = /^#[0-9a-f]{6}$/i.test(s0.col) ? s0.col : '#b0b0b0'; $('e3_ssol').checked = s0.solid !== false; }
+    $('e3_grp').disabled = L.length < 2; $('e3_ungrp').disabled = !L.some(q => q.g); $('e3_copy').disabled = !L.length; $('e3_paste').disabled = !clip; $('e3_invsave').disabled = !L.length; }
+  // asas para estirar la forma elegida (una sola): cubos en las puntas de sus ejes
+  function sclHandles() { const o = selShape(); if (!o) return null; const M = rotOf(o), p = objPos(o), col = j => [M[0][j], M[1][j], M[2][j]], c = V().add(p, V().mul(col(1), 0.5));
+    return ['x', 'y', 'z'].map((ax, j) => { const v = col(j), L = V().len(v) || 1, u = V().mul(v, 1 / L), e = j === 1 ? V().add(p, v) : V().madd(c, u, L / 2); return { ax, j, u, e: V().madd(e, u, 0.4), o }; }); }
   // ---------- modos: normal, motocross (Baja), Kanjo y Destruction Derby ----------
   let mode = 'normal', kjSel = -1, kjCityOn = false, kjCityDirty = false, kjCity = null, kjDeck = null, kjStub = null, mxUp = null, cylUp = null, dUp = null, dSelUp = null, dSel = -1, waterUp = null, dMagnet = null;
   const modeOf = t => t.derby ? 'derby' : t.mx ? 'mx' : t.kanjo ? 'kanjo' : 'normal';
@@ -444,7 +506,7 @@
   function ptClear() { if (mode === 'mx') T.wp = []; T.road = []; if (mode === 'kanjo') { T.hs = []; T.tunP = []; kjSel = -1; } ptsChanged(); }
   function modeUI() {
     const D = mode === 'derby', MX = mode === 'mx', KJ = mode === 'kanjo';
-    for (const t of ['terr', 'paint', 'road', 'obj']) host.querySelector(`[data-t="${t}"]`).hidden = D;
+    for (const t of ['terr', 'paint', 'road', 'obj', 'shp']) host.querySelector(`[data-t="${t}"]`).hidden = D;
     host.querySelector('[data-t="road"]').textContent = MX ? '📍 Waypoints' : '🛣️ Recorrido'; host.querySelector('[data-t="sel"]').textContent = D ? '🧱 Plataformas' : '🖐 Mover';
     $('e3_dbyp').hidden = !D; $('e3_objp').hidden = D; $('e3_mxp').hidden = !MX; $('e3_kjp').hidden = !KJ; $('e3_close').hidden = MX; $('e3_roadhelp').hidden = MX; $('e3_surfrow').hidden = MX || KJ; $('e3_rtilerow').hidden = MX || KJ; $('e3_kindrow').hidden = mode !== 'normal';
     $('e3_w').parentElement.hidden = MX; $('e3_laps').parentElement.hidden = D || MX; if (D && !['sel', 'set'].includes(tool)) tool = 'sel'; }
@@ -474,11 +536,11 @@
   function mxTrees() { if (!T) return; const env = BRR.envOf(T.base), K2 = Object.keys(BRR.PROC_OBJS || {}).filter(k => /^MXT_/.test(k) && (env === 'SNOW' ? /^MXT_(NI|PI)/.test(k) : env === 'RUF' || env === 'MOON' ? /^MXT_(SE|AM|PI)/.test(k) : !/^MXT_NI/.test(k)));   /* nieve: pinos nevados; desierto: secos */ if (!K2.length) { toast('No hay árboles disponibles'); return; }
     snap(); const S = T.wp && T.wp.length >= 2 ? ED.spline(T.wp, 0.5, true) : [], G = new Map(), key = (x, z) => Math.floor(x / 8) + ',' + Math.floor(z / 8); for (const q of S) { const k = key(q.x, q.z); if (!G.has(k)) G.set(k, []); G.get(k).push(q); }
     const near = (x, z) => { let m = 1e9; const a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of G.get((a + i) + ',' + (b + j)) || []) m = Math.min(m, Math.hypot(q.x - x, q.z - z)); return m * CS; };
-    let n = 0; for (let k = 0; k < 2400 && n < 260; k++) { const x = 4 + Math.random() * 247, z = 4 + Math.random() * 247; if (near(x, z) < (T.w || 12) + 14) continue; T.objs.push({ n: K2[Math.random() * K2.length | 0], x: +x.toFixed(2), z: +z.toFixed(2), r: Math.round(Math.random() * 360), k: +(0.8 + Math.random() * 0.6).toFixed(2) }); n++; }
+    let n = 0; for (let k = 0; k < 2400 && n < 260; k++) { const x = 4 + Math.random() * 247, z = 4 + Math.random() * 247; if (near(x, z) < (T.w || 12) + 14) continue; T.objs.push({ n: K2[Math.random() * K2.length | 0], x: +(x * CS / 8).toFixed(2), z: +(z * CS / 8).toFixed(2), r: Math.round(Math.random() * 360), k: +(0.8 + Math.random() * 0.6).toFixed(2) }); n++; }
     for (const o of T.objs.slice(-n)) meshOf(o); toast(n + ' ' + (BRR.t || (x => x))('árboles puestos (Ctrl+Z para quitarlos)')); }
   function mxBales() { if (!T || !T.wp || T.wp.length < 2) { toast('Pon antes los waypoints'); return; } snap(); let n = 0;
     T.wp.forEach((p, i) => { if (i === 0) return; const q = T.wp[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l, r = 11 / CS, a = Math.atan2(dx, dz) * 180 / Math.PI;
-      for (const sg of [-1, 1]) { T.objs.push({ n: i === T.wp.length - 1 ? 'PACA_R' : 'PACA', x: +(p[0] + nx * r * sg).toFixed(2), z: +(p[1] + nz * r * sg).toFixed(2), r: Math.round(a + 90) }); n++; } });
+      for (const sg of [-1, 1]) { T.objs.push({ n: i === T.wp.length - 1 ? 'PACA_R' : 'PACA', x: +((p[0] + nx * r * sg) * CS / 8).toFixed(2), z: +((p[1] + nz * r * sg) * CS / 8).toFixed(2), r: Math.round(a + 90) }); n++; } });
     for (const o of T.objs.slice(-n)) meshOf(o); toast(n + ' ' + (BRR.t || (x => x))('balas de paja (Ctrl+Z para quitarlas)')); }
   // --- Destruction Derby: plataformas { a, b, w, k } sobre el mar (metros desde el centro; el agua a 0) ---
   const DP = () => T.derby.P;
@@ -579,14 +641,15 @@
       if ((drag.kind === 'terr' || drag.kind === 'paint') && hoverHit && hoverHit.inside) brushAt(hoverHit.cx, hoverHit.cz, dt);
       else if (drag.kind === 'rpt' && hoverHit && hoverHit.inside) { pts()[drag.i] = [+hoverHit.cx.toFixed(2), +hoverHit.cz.toFixed(2)]; ptsChanged(); if (!drag.t || now - drag.t > 60) { drag.t = now; rebuildRoad(null); } }
       else if (drag.kind === 'move' && hoverHit) { const ctl = keys.ControlLeft || keys.ControlRight; let dx = hoverHit.cx - drag.g0[0], dz = hoverHit.cz - drag.g0[1]; if (ctl) { dx = Math.round(dx * CS) / CS; dz = Math.round(dz * CS) / CS; }
-        for (const q of drag.base) { q.o.x = +Math.max(0, Math.min(255, q.x + dx)).toFixed(3); q.o.z = +Math.max(0, Math.min(255, q.z + dz)).toFixed(3); } }
+        for (const q of drag.base) { const f = fO(q.o); q.o.x = +Math.max(0, Math.min(255 / f, q.x + dx / f)).toFixed(3); q.o.z = +Math.max(0, Math.min(255 / f, q.z + dz / f)).toFixed(3); } }
       else if (drag.kind === 'axis' && drag.s0 != null) { const s = axisParam(ray, drag.c, drag.dir); if (s != null) { let d = s - drag.s0; if (keys.ControlLeft || keys.ControlRight) d = Math.round(d);
-          for (const q of drag.base) { if (drag.ax === 'y') { const v = Math.max(-30, Math.min(300, q.y + d)); if (Math.abs(v) > 1e-3) q.o.y = +v.toFixed(2); else delete q.o.y; } else if (drag.ax === 'x') q.o.x = +Math.max(0, Math.min(255, q.x + d / CS)).toFixed(3); else q.o.z = +Math.max(0, Math.min(255, q.z + d / CS)).toFixed(3); } } }
+          for (const q of drag.base) { if (drag.ax === 'y') { const v = Math.max(-30, Math.min(300, q.y + d)); if (Math.abs(v) > 1e-3) q.o.y = +v.toFixed(2); else delete q.o.y; } else if (drag.ax === 'x') q.o.x = +Math.max(0, Math.min(255 / fO(q.o), q.x + d / CS / fO(q.o))).toFixed(3); else q.o.z = +Math.max(0, Math.min(255 / fO(q.o), q.z + d / CS / fO(q.o))).toFixed(3); } } }
+      else if (drag.kind === 'scl' && drag.s0 != null) { const H = drag.h, s = axisParam(ray, H.e, H.u); if (s != null) { let d = s - drag.s0, k = 's' + H.ax; let v = drag.base[k] + (H.j === 1 ? d : 2 * d); if (keys.ControlLeft || keys.ControlRight) v = Math.round(v * 2) / 2; H.o[k] = +Math.max(0.1, Math.min(400, v)).toFixed(2); } }
       else if (drag.kind === 'rot') { const c0 = proj(drag.c) || [0, 0]; let a = Math.atan2(py - c0[1], px - c0[0]) - drag.a0; let deg = a * 180 / Math.PI * (cam.pitch > 0 ? 1 : -1); if (keys.ControlLeft || keys.ControlRight) deg = Math.round(deg / 15) * 15;
         for (const q of drag.base) q.o.r = +(((q.r - deg) % 360 + 360) % 360).toFixed(1); }
     }
     if (prepDirty && now - prepT > 200) rebuildRoad(prepare(true));
-    hover = null; if (!drag && (tool === 'sel' || tool === 'obj') && sel.length) hover = gizmoHit(px, py);
+    hover = null; if (!drag && (tool === 'sel' || tool === 'obj' || tool === 'shp') && sel.length) hover = sclHit(px, py) ? { kind: 'scl', ...sclHit(px, py) } : gizmoHit(px, py);
     // dibujo
     R.begin(eye, view, P, 4000, R.hor || [0.6, 0.7, 0.8]);
     for (const c of chunks) if (c) R.draw(c);
@@ -605,14 +668,16 @@
     if ((tool === 'terr' || tool === 'paint') && hoverHit && hoverHit.inside) { const r = (tool === 'paint' ? brush.pr + 0.5 : brush.r) * CS, n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.283, cx = hoverHit.cx + Math.cos(a) * r / CS, cz = hoverHit.cz + Math.sin(a) * r / CS; if (cx < 0 || cz < 0 || cx > 255 || cz > 255) continue; R.drawGlow(pr.box, M4().fromRT([[0.25, 0, 0], [0, 0.25, 0], [0, 0, 0.25]], toW(cx, cz, groundY(cx, cz) + 0.1)), 1); } }
     // elegidos: caja y asas (encima de todo)
     const L = selObjs();
-    for (const o of L) { const m = meshCache.get(levOf(o) + '|' + o.n); if (!m) continue; const Rm = rotOf(o), h = m.h, p = objPos(o), c = V().add(p, BRR.mv(Rm, [m.c[0], m.c[1] - h[1], m.c[2]]));
+    for (const o of L) { const m = meshCache.get(mkey(o)); if (!m) continue; const Rm = rotOf(o), h = m.h, p = objPos(o), c = V().add(p, BRR.mv(Rm, [m.c[0], m.c[1] - h[1], m.c[2]]));
       const S2 = [0, 1, 2].map(i => [0, 1, 2].map(j => Rm[i][j] * [h[0] + 0.15, h[1] * 2 + 0.15, h[2] + 0.15][j])); R.drawGlow(pr.selBox, M4().fromRT(S2, c), 1); }
     const G = gizmoFrame();
     if (G) { const gl = R.gl; gl.disable(gl.DEPTH_TEST); const s = G.s;
       const A = { x: [[0, -s, 0], [s, 0, 0], [0, 0, s]], y: [[s, 0, 0], [0, s, 0], [0, 0, s]], z: [[s, 0, 0], [0, 0, -s], [0, s, 0]] };   // columnas: la flecha (eje Y del modelo) apunta hacia +X, +Y o −Z
       for (const ax of ['x', 'y', 'z']) { const C = A[ax], Rm = [[C[0][0], C[1][0], C[2][0]], [C[0][1], C[1][1], C[2][1]], [C[0][2], C[1][2], C[2][2]]], on = (hover && hover.kind === 'ax' && hover.ax === ax) || (drag && drag.kind === 'axis' && drag.ax === ax);
         R.drawGlow(on ? pr.axH : pr.ax[ax], M4().fromRT(Rm, G.c), 1); }
-      const onR = (hover && hover.kind === 'ring') || (drag && drag.kind === 'rot'); R.drawGlow(onR ? pr.ringH : pr.ring, M4().fromRT([[s, 0, 0], [0, s, 0], [0, 0, s]], G.c), 1); gl.enable(gl.DEPTH_TEST); }
+      const onR = (hover && hover.kind === 'ring') || (drag && drag.kind === 'rot'); R.drawGlow(onR ? pr.ringH : pr.ring, M4().fromRT([[s, 0, 0], [0, s, 0], [0, 0, s]], G.c), 1);
+      const H = sclHandles(); if (H) for (const h of H) { const k = V().len(V().sub(eye, h.e)) * 0.012, on = (hover && hover.kind === 'scl' && hover.ax === h.ax) || (drag && drag.kind === 'scl' && drag.h.ax === h.ax); R.drawGlow(pr.box, M4().fromRT([[k, 0, 0], [0, k, 0], [0, 0, k]], [h.e[0], h.e[1] - k, h.e[2]]), on ? 1.8 : 1.1); }
+      gl.enable(gl.DEPTH_TEST); }
     // estado
     if (!frame.t || now - frame.t > 200) { frame.t = now; const tx = hoverHit && hoverHit.inside ? `x ${Math.round(hoverHit.cx * CS)} m · z ${Math.round(hoverHit.cz * CS)} m · ${(BRR.t || (x => x))('altura')} ${(groundY(hoverHit.cx, hoverHit.cz)).toFixed(1)} m` : '';
       const t = BRR.t || (x => x); $('e3_stat').textContent = `${T.objs.length} ${t('objetos')} · ${t('recorrido')} ${T.road.length} ${t('puntos')}${tx ? ' · ' + tx : ''}${dirtySave ? ' · ' + t('sin guardar') : ''}`; }
