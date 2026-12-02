@@ -2597,7 +2597,7 @@
     let A = ''; const AND = document.documentElement.classList.contains('android');
     if (it && it.src === 'com') A = (it.mineT ? '<button data-a="play" class="main">▶ Correr</button>' : it.downloaded ? '<button data-a="play" class="main">▶ Correr</button><button data-a="get" title="Volver a descargar">⟳ Descargar otra vez</button>' : '<button data-a="get" class="main">⬇ Descargar</button>') + (it.mineT || it.ownCloud ? '<span class="small">Tuyo</span><button data-a="unpubc" title="Retirar de la comunidad">Retirar</button>' : '');
     else if (it && it.src === 'dl') A = `<button data-a="play" class="main">▶ Correr</button><label class="small"><input type="checkbox" data-a="on" ${it.on ? 'checked' : ''}> En las listas</label><button data-a="del" title="Borrar">🗑 Borrar</button>`;
-    else if (it) A = `<button data-a="play" class="main">▶ Correr</button>${it.special ? (AND ? '' : '<button data-a="edit3d">🧊 Editar</button>') : '<button data-a="edit">✏️ Editar</button>' + (AND ? '' : '<button data-a="edit3d">🧊 Editar en 3D</button>')}${it.derby ? '' : `<button data-a="pub">${it.pub ? '🌐 Actualizar' : '🌐 Publicar'}</button>`}${it.pub ? '<button data-a="unpub" title="Retirar de la comunidad">Retirar</button>' : ''}<label class="small"><input type="checkbox" data-a="mon" ${it.on ? 'checked' : ''}> En las listas</label><button data-a="delmine" title="Borrar (si está publicado, se retira también de la comunidad)">🗑 Borrar</button>`;
+    else if (it) A = `<button data-a="play" class="main">▶ Correr</button>${it.special ? (AND ? '' : '<button data-a="edit3d">🧊 Editar</button>') : '<button data-a="edit">✏️ Editar</button>' + (AND ? '' : '<button data-a="edit3d">🧊 Editar en 3D</button>')}<button data-a="pub">${it.pub ? '🌐 Actualizar' : '🌐 Publicar'}</button><button data-a="exp" title="Guardar el mapa en un archivo">⬇ Exportar</button>${it.pub ? '<button data-a="unpub" title="Retirar de la comunidad">Retirar</button>' : ''}<label class="small"><input type="checkbox" data-a="mon" ${it.on ? 'checked' : ''}> En las listas</label><button data-a="delmine" title="Borrar (si está publicado, se retira también de la comunidad)">🗑 Borrar</button>`;
     $('mp_acts').innerHTML = A;
     for (const b of document.querySelectorAll('#mp_acts [data-a], #mp_votes [data-a]')) b[b.tagName === 'INPUT' ? 'onchange' : 'onclick'] = () => mpAct(b.dataset.a, id, b); }
   async function mpAct(a, id, b) { const ED = BRR.editor; if (!id) return; try {
@@ -2605,6 +2605,7 @@
       else if (a === 'play') { const t = await ED.get(id); if (!t) { if (mpTab === 'com') { await ED.download(id, true); return mpAct('play', id); } return; } if (t.src === 'com') await ED.setDownloadOn(id, true); else await ED.setMineOn(id, true); await customRefresh();
         const kd = mpKindOf(t), lv = ED.levelOf(t), KEY = { gp: 'gpLevel', drift: 'driftLevel', kart: 'kartLevel', mx: 'mxLevel', kanjo: 'kanjoLevel', derby: 'derbyLevel' }[kd];
         if (KEY) { opt[KEY] = lv; save(); go(kd); setTimeout(() => selectTrack(lv, false), 60); } else { go('quick'); setTimeout(() => selectTrack(lv, false), 60); } }
+      else if (a === 'exp') { const t = await ED.get(id); if (t) ED.exportTrack(t); }
       else if (a === 'on') { await ED.setDownloadOn(id, b.checked); customRefresh(); }
       else if (a === 'mon') { await ED.setMineOn(id, b.checked); customRefresh(); }
       else if (a === 'del') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Borrar?'; return; } await ED.delDownload(id); await customRefresh(); mpRender(); }
@@ -2621,7 +2622,7 @@
     for (const b of document.querySelectorAll('#mp_tabs [data-mt]')) b.onclick = () => { mpTab = b.dataset.mt; mpRender(); };
     for (const b of document.querySelectorAll('#mp_kinds [data-mk]')) b.onclick = () => { mpKind = b.dataset.mk; mpRender(); };
     let st = 0; $('mp_search').oninput = () => { clearTimeout(st); st = setTimeout(() => mpRender(), 250); }; $('mp_search').addEventListener('keydown', e => e.stopPropagation());
-    $('mp_new').onclick = () => { BRR.editor && BRR.editor.open(); }; $('mp_editor').onclick = () => { BRR.editor && BRR.editor.open(); };
+    $('mp_new').onclick = () => { BRR.editor && BRR.editor.open(); }; $('mp_imp').onclick = () => $('mp_file').click(); $('mp_file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !BRR.editor) return; try { await BRR.editor.importFile(f); mpTab = 'mine'; await customRefresh(); mpRender(); } catch (x) { $('mp_msg').textContent = '✗ ' + (x.message || x); } }; $('mp_editor').onclick = () => { BRR.editor && BRR.editor.open(); };
   })();
   // ---------- amigos: código de amigo (tu id), lista guardada, quién está conectado y en qué sala, invitaciones ----------
   const frCode = id => String(id || '').toUpperCase().replace(/^(.{4})(.+)$/, '$1-$2');
