@@ -37,7 +37,7 @@ def load(d):
                         u=T[ta][0]*(1-s-t*(1-s))+T[tb][0]*s+T[tc][0]*t*(1-s); v=T[ta][1]*(1-s-t*(1-s))+T[tb][1]*s+T[tc][1]*t*(1-s)
                         acc.append(im[int((1-v%1)*h)%h, int((u%1)*w)%w])
                 acc=np.array(acc); alpha=acc[:,3].mean(); col=tuple((acc[:,:3]*acc[:,3:4]).sum(0)/max(1e-6,acc[:,3].sum()))
-        out.append((V[a],V[b],V[c],col,alpha,m))
+        out.append((V[a],V[b],V[c],col,alpha,m, (T[ta],T[tb],T[tc]) if ta is not None else None, tn))
     return out
 if __name__=='__main__':
     from PIL import ImageDraw

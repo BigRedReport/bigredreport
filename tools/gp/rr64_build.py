@@ -1,5 +1,5 @@
 # Coches del Grand Prix (modelos low-poly que mandó el usuario): sin las ruedas del modelo (van las del juego) ni la sombra; un color por cara (de su textura)
-import sys, json, base64, struct, numpy as np
+import sys, os, json, base64, struct, numpy as np
 sys.path.insert(0, '/home/claude/tools'); import rr64
 CARS = [('RRULTRA', 'Ultra_64'), ('RRAZUL', 'Blue_Mappy'), ('RRMANDA', 'Micro_Mouse_Mappy'), ('RRRYUKYU', 'RT_Ryukyu')]
 out = {}
@@ -15,6 +15,37 @@ for key, d in CARS:
             if all(mn[0] - 0.08 <= v[0] <= mx[0] + 0.08 and mn[1] - 0.1 <= v[1] <= mx[1] + 0.12 and mn[2] - 0.12 <= v[2] <= mx[2] + 0.12 for v in t[:3]): return True
         return False
     body = [t for t in T if not inwheel(t) and max(v[1] for v in t[:3]) > 0.03 and t[4] > 0.3]
+    # más detalle: cada cara se parte en trocitos (según cuántos píxeles de textura tiene) y cada trocito toma el color de su sitio en la textura,
+    # suavizada antes (filtro de mediana) para que letras y dibujos de las pegatinas queden en manchas de color, no legibles
+    from PIL import Image, ImageFilter
+    TX = {}
+    def texf(tn):
+        if tn not in TX:
+            f = os.path.join('/home/claude/rr64/' + d, tn if tn.endswith('.png') else tn + '.png'); im = Image.open(f).convert('RGBA')
+            rgb = im.convert('RGB').filter(ImageFilter.MedianFilter(5)); TX[tn] = (np.asarray(rgb).astype(float) / 255, np.asarray(im)[:, :, 3].astype(float) / 255)
+        return TX[tn]
+    sub = []
+    for t in body:
+        uv, tn = t[6], t[7]
+        if not uv or not tn: sub.append((t[0], t[1], t[2], t[3])); continue
+        rgb, al = texf(tn); h, w = al.shape
+        L = max(np.hypot((uv[i][0] - uv[j][0]) * w, (uv[i][1] - uv[j][1]) * h) for i, j in ((0, 1), (1, 2), (2, 0))); n = int(max(1, min(8, round(L / 3))))
+        P0 = [np.array(v) for v in t[:3]]; U0 = [np.array(q) for q in uv]
+        pt = lambda i, j: ((n - i - j) / n, i / n, j / n)
+        def at(b): return sum(P0[k] * b[k] for k in range(3)), sum(U0[k] * b[k] for k in range(3))
+        for i in range(n):
+            for j in range(n - i):
+                tris = [(pt(i, j), pt(i + 1, j), pt(i, j + 1))]
+                if i + j < n - 1: tris.append((pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)))
+                for B in tris:
+                    ps = [at(b)[0] for b in B]; cu = sum(at(b)[1] for b in B) / 3; x = int((cu[0] % 1) * w) % w; y = int((1 - cu[1] % 1) * h) % h
+                    c = tuple(rgb[y, x]) if al[y, x] > 0.3 else t[3]
+                    sub.append((tuple(ps[0]), tuple(ps[1]), tuple(ps[2]), c))
+    body = sub
+    # paleta: como mucho 250 colores por coche
+    allc = np.array([t[3] for t in body]); pim = Image.fromarray((allc.reshape(-1, 1, 3) * 255).clip(0, 255).astype(np.uint8)).quantize(250, method=Image.Quantize.MEDIANCUT)
+    pal = np.array(pim.getpalette()[:750]).reshape(-1, 3) / 255; qi = np.asarray(pim).reshape(-1)
+    body = [(t[0], t[1], t[2], tuple(pal[qi[k]])) for k, t in enumerate(body)]
     # girar 180° (el morro del modelo mira a +z; en el juego, a -z)
     tf = lambda v: (-v[0], v[1], -v[2])
     cols = []; ci = []
