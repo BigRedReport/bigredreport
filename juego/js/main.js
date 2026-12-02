@@ -1190,7 +1190,7 @@
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
       trackFences = buildMerged(trackMerge); trackMerge = [];
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
-      if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx) continue; const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
+      if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx || cT.mx) continue;   /* (motocross: sin pórticos; los checkpoints son haces de luz, ver cpBeams) */ const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
         const GW = cT.mx ? (cT.w || 12) + 10 : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
         { const hw = GW / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
         const gx = GW / 2 + 1, ty = t => lvl.terrain(g.c[0] + g.ax[0] * t, g.c[2] + g.ax[2] * t) - y, yl = cT.mx ? ty(-gx) : 0, yr = cT.mx ? ty(gx) : 0; let yt = 0; if (cT.mx) for (let t = -gx; t <= gx; t += 2) yt = Math.max(yt, ty(t));   /* motocross: cada poste hasta su suelo y la viga por encima del terreno */
@@ -3409,6 +3409,24 @@
       q = q.map((x, k) => x + (qb[k] - x) * u); const l = Math.hypot(...q) || 1; c.q = q.map(x => x / l);
       const sp = p0 ? Math.hypot(c.p[0] - p0[0], c.p[2] - p0[2]) : 0; for (const w of c.W) { w.spin += sp / (w.radius || 0.3); w.len = 0.3; } c.v = [0, 0, 0]; }
   }
+  /* Motocross: el siguiente checkpoint como en las carreras de San Andreas: un cilindro de luz de color desde el suelo hasta el cielo y, dentro, una flecha que apunta al siguiente */
+  let beamM = null;
+  function beamMeshes() { if (beamM) return beamM; const mk = (col, fn) => { const mb = new BRR.MeshBuilder(lvl.mesh.pal), g = mb.group('COLOR'), P = (x, y, z) => { g.pos.push(x, y, z); g.col.push(...col); g.lay.push(0); }; fn(P); return R.upload(mb); };
+    const cyl = col => mk(col, P => { const n = 28, r = 7, h = 160; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, x1 = Math.cos(b) * r, z1 = Math.sin(b) * r; P(x0, -3, z0); P(x1, -3, z1); P(x1, h, z1); P(x0, -3, z0); P(x1, h, z1); P(x0, h, z0); } });
+    const ring = col => mk(col, P => { const n = 28, r0 = 6.3, r1 = 7; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, c = Math.cos, s = Math.sin; P(c(a) * r0, 0, s(a) * r0); P(c(b) * r1, 0, s(b) * r1); P(c(a) * r1, 0, s(a) * r1); P(c(a) * r0, 0, s(a) * r0); P(c(b) * r0, 0, s(b) * r0); P(c(b) * r1, 0, s(b) * r1); } });
+    const arrow = col => mk(col, P => { const q = [[0, -3.2], [2.6, 0.4], [1, 0.4], [1, 3], [-1, 3], [-1, 0.4], [-2.6, 0.4]].map(([x, z]) => [x * 1.5, z * 1.5]), T = [[0, 1, 2], [0, 2, 6], [0, 6, 5], [2, 3, 4], [2, 4, 5]], th = 0.35;   // flecha plana con algo de grosor; la punta hacia -z
+      for (const [a, b, c] of T) for (const y of [0, th]) { for (const k of y ? [a, c, b] : [a, b, c]) P(q[k][0], y, q[k][1]); }
+      for (let i = 0; i < q.length; i++) { const A = q[i], B = q[(i + 1) % q.length]; P(A[0], 0, A[1]); P(B[0], 0, B[1]); P(B[0], th, B[1]); P(A[0], 0, A[1]); P(B[0], th, B[1]); P(A[0], th, A[1]); } });
+    return beamM = { cyl: cyl([1, 0.12, 0.08]), cylF: cyl([1, 0.85, 0.1]), ring: ring([1, 0.2, 0.15]), ringF: ring([1, 0.9, 0.2]), arrow: arrow([1, 0.92, 0.25]) }; }
+  function cpBeams(h) {
+    if (!lvl || !lvl.custom || !lvl.custom.mx || !h.race || h.race.phase === 'finished') return;
+    const rc = h.race, g = rc.gates.find(q => q.num === rc.expected); if (!g) return; const M = beamMeshes(), fin = rc.expected === 0, y = lvl.terrain(g.c[0], g.c[2]);
+    const nx = fin ? null : rc.gates.find(q => q.num === (rc.expected >= rc.maxNum ? 0 : rc.expected + 1)), t = performance.now() / 1000;
+    if (nx) { const dx = nx.c[0] - g.c[0], dz = nx.c[2] - g.c[2], a = Math.atan2(-dx, -dz), ca = Math.cos(a), sa = Math.sin(a);
+      R.drawGlow(M.arrow, BRR.M4.fromRT([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], [g.c[0], y + 2.6 + Math.sin(t * 3) * 0.35, g.c[2]]), 1.1); }   /* (sin sombrear: se ve bien de lejos) */
+    R.draw(fin ? M.ringF : M.ring, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y + 0.08, g.c[2]]));
+    R.drawBeam(fin ? M.cylF : M.cyl, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y, g.c[2]]), 0.32);
+  }
   function ghostDraw(h) {
     if (!ghosts.length || h !== humans[0]) return;
     for (const g of ghosts) { if (!g.show) continue; const c = g.car; if (V.len(V.sub(c.p, h.cam.pos)) < 2.5) continue;   // no tapar la cámara
@@ -4057,7 +4075,7 @@
       const kjA = c => { if (c.kjTun && R.ambient) { R.ambient(BRR.kanjo.AMB_SKY, BRR.kanjo.AMB_GND); return true; } return false; };   // Kanjo: dentro de los túneles los coches se bañan de luz amarilla
       for (const hh of humans) { const ka = kjA(hh.car); drawCar(hh.car, hh.draw, hh === h && ['capo', 'parachoques'].includes(h.camMode || opt.cam) ? (h.camMode || opt.cam) : false, hh === humans[0] ? carDraw : hh.dd); if (ka) R.ambient(); }
       for (const r of rivals) { const d2 = (r.car.p[0] - cam.pos[0]) ** 2 + (r.car.p[2] - cam.pos[2]) ** 2; if (d2 < far * far) { const ka = kjA(r.car); drawCar(r.car, r.draw, false, r.dd); if (ka) R.ambient(); } }
-      kartDraw(); ghostDraw(h);
+      kartDraw(); ghostDraw(h); cpBeams(h);
       fx.draw(BRR.M4.mul(proj, view), cam.pos, view, far, R.fogUsed || lvl.sky);
       // marcador del jugador
       const c = h.car, rc = h.race;
