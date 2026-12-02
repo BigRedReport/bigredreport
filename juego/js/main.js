@@ -2211,7 +2211,7 @@
   }
   // ---------- lobby online ----------
   // circuitos para el online: cada modo con los suyos (Grand Prix solo los de GP, drift solo los de drift, el resto sin ninguno de esos)
-  const kindOfT = t => t ? t.kind || 'normal' : 'normal', kindOfRoom = info => info && (info.crazy === 'gp' || info.crazy === 'f1') ? 'gp' : info && info.crazy === 'drift' ? 'drift' : info && info.crazy === 'kartgp' ? 'kart' : info && info.crazy === 'kanjo' ? 'kanjo' : info && info.crazy === 'derby' ? 'derby' : 'normal';
+  const kindOfT = t => t ? t.kind || 'normal' : 'normal', kindOfRoom = info => info && (info.crazy === 'gp' || info.crazy === 'f1') ? 'gp' : info && info.crazy === 'drift' ? 'drift' : info && info.crazy === 'kartgp' ? 'kart' : info && info.crazy === 'kanjo' ? 'kanjo' : info && info.crazy === 'mx' ? 'mx' : info && info.crazy === 'derby' ? 'derby' : 'normal';
   function netTracks(k) { const L = front ? front.tracks.filter(t => !FREE_ONLY.has(t.id)) : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myLogo = () => myLogoData() || (typeof opt.logo === 'number' ? opt.logo : null);
@@ -2288,10 +2288,10 @@
     $('n_series').innerHTML = (front && front.series || []).map((se, i) => `<option value="${i}">Serie ${i + 1}: ${se.use.map(id => (tById(id) || {}).place || id).join(', ')}</option>`).join('');
     newModeUI(); navFocusFirst($('n_new')); };
   $('n_cancel').onclick = () => { $('n_new').hidden = true; $('n_home').hidden = false; };
-  const newKind = () => { const m = $('n_mode').value; return m === 'gp' || m === 'f1' ? 'gp' : m === 'drift' ? 'drift' : m === 'kartgp' ? 'kart' : m === 'kanjo' ? 'kanjo' : m === 'derby' ? 'derby' : 'normal'; };
+  const newKind = () => { const m = $('n_mode').value; return m === 'gp' || m === 'f1' ? 'gp' : m === 'drift' ? 'drift' : m === 'kartgp' ? 'kart' : m === 'kanjo' ? 'kanjo' : m === 'mx' ? 'mx' : m === 'derby' ? 'derby' : 'normal'; };
   let lastNewMode = null;
   function newModeUI() { const m = $('n_mode').value, K = newKind(); $('n_kjrow').hidden = m !== 'kanjo'; $('n_dbrow').hidden = m !== 'derby';
-    $('n_mapsrow').hidden = m === 'rotate' || m === 'champ'; $('n_seriesrow').hidden = m !== 'champ'; const kjT = m === 'kanjo' ? $('n_kjtype').value : null; $('n_laps').parentElement.hidden = m === 'free' || m === 'drift' || m === 'derby' || kjT === 'libre'; $('n_ai').parentElement.hidden = $('n_diff').parentElement.hidden = m === 'free' || m === 'drift' || (kjT && kjT !== 'carrera'); $('n_crazy').parentElement.hidden = m === 'free' || m === 'drift' || m === 'gp' || m === 'f1' || m === 'kartgp' || m === 'kanjo' || m === 'derby';   /* Kanjo Loop: sus propios modos (carrera, contrarreloj, libre), no los modos extra */
+    $('n_mapsrow').hidden = m === 'rotate' || m === 'champ'; $('n_seriesrow').hidden = m !== 'champ'; const kjT = m === 'kanjo' ? $('n_kjtype').value : null; $('n_laps').parentElement.hidden = m === 'free' || m === 'drift' || m === 'derby' || m === 'mx' || kjT === 'libre'; $('n_ai').parentElement.hidden = $('n_diff').parentElement.hidden = m === 'free' || m === 'drift' || (kjT && kjT !== 'carrera'); $('n_crazy').parentElement.hidden = m === 'free' || m === 'drift' || m === 'gp' || m === 'f1' || m === 'kartgp' || m === 'kanjo' || m === 'derby';   /* Kanjo Loop: sus propios modos (carrera, contrarreloj, libre), no los modos extra */
     if (kjT === 'tt') $('n_kjtraf').value = 'normal'; $('n_kjtraf').disabled = kjT === 'tt';   /* contrarreloj: siempre con tráfico medio */
     newMaps = newMaps.filter(id => kindOfT(tById(id)) === K); if (!newMaps.length) { const f = netTracks(K)[0]; if (f) newMaps = [f.id]; }   // solo circuitos de ese modo
     if (m !== lastNewMode) { if (/^(gp|f1|kartgp)$/.test(m) || /^(gp|f1|kartgp)$/.test(lastNewMode || '')) $('n_laps').value = '0'; lastNewMode = m; }   // Grand Prix online: las vueltas de cada circuito (se pueden cambiar)
@@ -2303,7 +2303,7 @@
   $('n_create').onclick = async () => {
     if (!BRR_net.connected) await onlineEnter();   // sin conexión con el buscador también se puede jugar (solo con la máquina)
     BRR_net.use(BRR_net.mode === 'server' && BRR_net.connected ? 'server' : 'p2p');
-    const m0 = $('n_mode').value, K = newKind(), mode = m0 === 'gp' || m0 === 'f1' || m0 === 'kartgp' || m0 === 'derby' ? 'list' : m0 === 'drift' || m0 === 'kanjo' ? 'single' : m0, T = netTracks(K); let maps = newMaps.filter(id => kindOfT(tById(id)) === K);
+    const m0 = $('n_mode').value, K = newKind(), mode = m0 === 'gp' || m0 === 'f1' || m0 === 'kartgp' || m0 === 'derby' ? 'list' : m0 === 'drift' || m0 === 'kanjo' || m0 === 'mx' ? 'single' : m0, T = netTracks(K); let maps = newMaps.filter(id => kindOfT(tById(id)) === K);
     if (mode === 'champ') maps = ((front.series || [])[+$('n_series').value] || { use: [] }).use.filter(id => tById(id));
     if (mode === 'rotate') maps = [T[Math.random() * T.length | 0].id];
     if (!maps.length) maps = [T[0].id];
@@ -2743,12 +2743,13 @@
     const cz = !freeR && info.crazy && info.crazy !== 'normal' ? info.crazy : null; if (cz === 'drift') { ais.length = 0; players.forEach((p, i) => { const v = ((BRR_net.members[i] || {}).data || {}).veh; p.veh = files.has('MINI.VHC') ? (DRIFT_CARS.includes(v) ? v : 'PANDA') : p.veh; }); }
     if (cz === 'kart' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'KART'; ais.forEach(a => a.veh = 'KART'); }   // kart online: todos en go-kart
     if (cz === 'f1' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'F1'; ais.forEach(a => a.veh = 'F1'); }
+    if (cz === 'mx' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'DIRTBIKE'; ais.forEach(a => a.veh = 'DIRTBIKE'); }   // Motocross online: todos en moto de cross
     if (cz === 'kanjo' && files.has('MINI.VHC')) { for (const p of players) if (!KANJO_CARS.includes(p.veh)) p.veh = 'CIVICO'; ais.forEach((a, k) => a.veh = KANJO_CARS[k % KANJO_CARS.length]); }   // Kanjo Loop online: cada uno con su coche del Kanjo (Cívico, Supremo u Horizonte)
     if (cz === 'derby') { const DC = derbyCars(), v0 = DC.includes($('n_veh').value) ? $('n_veh').value : DC[0]; if (v0) { for (const p of players) p.veh = v0; ais.forEach(a => a.veh = v0); } }   // Destruction Derby online: todos con el coche del anfitrión
     if (cz === 'kartgp' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'KART'; ais.forEach(a => a.veh = 'KART'); }   // karting online: todos en go-kart   // Fórmula 1 online: todos en F1
     if (cz === 'gp') { const GC = gpCars(); players.forEach((p, i) => { const v = ((BRR_net.members[i] || {}).data || {}).veh; p.veh = GC.includes(v) ? v : GC[0]; }); ais.forEach((a, k) => a.veh = GC[k % GC.length]); }   // GP online: solo sus coches   // drift online: todos con el coche de drift y sin IA
     const kjM = cz === 'kanjo' ? (['carrera', 'tt', 'libre'].includes(info.kjMode) ? info.kjMode : 'carrera') : null; if (kjM && kjM !== 'carrera') ais.length = 0;   /* Kanjo contrarreloj y libre: solo personas */
-    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo)$/.test(cz)) ? 99 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'mucho' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
+    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo|mx)$/.test(cz)) ? 99 : cz === 'mx' ? 1 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'mucho' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
     netLastStart = d; BRR_net.info(info, 'racing'); BRR_net.game(d); netStart(d);
   }
   $('n_start').onclick = netLaunch;
@@ -2964,7 +2965,7 @@
   // el que se elimina desaparece (sin física, sin choques, sin dibujo); gana el último que queda
   let crazy = null, crazyId = 0, crazyPick = 'normal';   // crazyPick: solo lo pone «Correr» del menú moderno
   const BOMB_T = 60, ZOMBIE_T = 300, COPS_T = 300;
-  const CRAZY_NAME = { drift: 'Drift', gp: 'Grand Prix', f1: 'Fórmula 1', elim_cp: 'Eliminación', bomba: 'Bomba caliente', zombie: 'Infección zombi', polis: 'Polis y cacos', kart: 'Modo kart', kartgp: 'Karting', kanjo: 'Kanjo Loop', derby: 'Destruction Derby' };
+  const CRAZY_NAME = { drift: 'Drift', gp: 'Grand Prix', f1: 'Fórmula 1', elim_cp: 'Eliminación', bomba: 'Bomba caliente', zombie: 'Infección zombi', polis: 'Polis y cacos', kart: 'Modo kart', kartgp: 'Karting', kanjo: 'Kanjo Loop', mx: 'Motocross', derby: 'Destruction Derby' };
   const crazyR = () => crazy && crazy.mode !== 'kart';   // modos con eliminados/ganadores propios (el kart es una carrera normal)
   const crazyNoLaps = () => crazyJump() || !!(crazy && crazy.mode === 'derby') || !!(lvl && lvl.derby);   // sin vueltas ni controles
   const crazyJump = () => crazy && (crazy.mode === 'bomba' || crazy.mode === 'zombie' || crazy.mode === 'polis' || crazy.mode === 'derby');   // (en el derbi también)   // modos sin vueltas: se puede saltar
