@@ -487,6 +487,7 @@
     addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
   };
   ED.open = async function (track) {
+    if (BRR.editor3d && !document.documentElement.classList.contains('android')) { BRR.editor3d.open(track); return; }   // ordenador (PC, Mac, Linux): solo el editor 3D; el 2D queda para Android
     host.hidden = false; resize(); if (!host.ro && window.ResizeObserver) { host.ro = new ResizeObserver(() => resize()); host.ro.observe(cv.parentElement); }   /* si la barra de arriba cambia de alto, el lienzo se ajusta (si no, el clic no caía donde se pinchaba) */ requestAnimationFrame(draw); requestAnimationFrame(othumbLoop);
     if (track) { $('ed_home').hidden = true; await openTrack(track, true); setTool(tool); dirty = true; return; }
     if (!T) { $('ed_home').hidden = false; renderList(); } setTool(tool);
