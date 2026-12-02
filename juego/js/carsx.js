@@ -648,7 +648,7 @@
     const g = body.mb.group('COLOR'), gb = body.brake.group('COLOR');   // pilotos traseros (el modelo los traía pintados del color del coche)
     const RL = [[[-0.4, 0.7, 1.864], [-0.72, 0.7, 1.796], [-0.72, 0.86, 1.773], [-0.4, 0.86, 1.867]], [[0.4, 0.7, 1.869], [0.72, 0.7, 1.816], [0.72, 0.86, 1.797], [0.4, 0.86, 1.866]]];   // pegados a la trasera (medidos sobre la malla)
     for (const Q of RL) for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = Q[k]; g.pos.push(v[0], v[1] + G0, v[2]); g.col.push(0.6, 0.04, 0.03); g.lay.push(2); gb.pos.push(v[0], v[1] + G0, v[2] + 0.004); gb.col.push(1, 0.16, 0.1); gb.lay.push(3); }
-    const W = d.wheels.map(w => ({ ...w, c: [Math.sign(w.c[0]) * 0.74, w.c[1], w.c[2] < 0 ? -1.27 : 1.215] })), gearF = d.gearF.map(r => [r[0] * 1.5, r[1] * 1.95, ...r.slice(2)]);   // punta ~190 km/h
+    const W = d.wheels.map(w => ({ ...w, c: [Math.sign(w.c[0]) * 0.74, w.c[1], w.c[2] < 0 ? -1.27 : 1.215] })), gearF = d.gearF.map(r => [r[0] * 1.7, r[1] * 2.15, ...r.slice(2)]);   // punta ~215 km/h, como los otros coches del Kanjo
     return { ...d, gearF, name: 'CIVICO', vname: 'CIVICO', mesh: body.mb, brake: body.brake, wheels: W, box: { c: [0, 0.1, -0.07], h: [0.86, 0.5, 2.0] }, interior: null, logoSlot: false,
       brakeSpots: [[-0.56, 0.78 + G0, 1.84], [0.56, 0.78 + G0, 1.85]], headl: [[-0.56, 0.59 + G0, -1.85], [0.6, 0.59 + G0, -1.85]], nitro: [0.35, 0.22 + G0, 1.9], decoParts: [], headPos: null };
   }
