@@ -490,7 +490,7 @@
   };
   ED.close = function () { host.hidden = true; if (host.close) host.close(); };
   // para el editor 3D (editor3d.js): el mismo almacenamiento, los mismos circuitos y el mismo «Probar»
-  ED.files = () => host.files(); ED.genHills = (H, style) => genHills(H, style); ED.setK = setK; ED.allModels = () => allModels(host.files()); ED.newTrack = async base => newTrack(base, await loadBase(host.files(), base));
+  ED.files = () => host.files(); ED.PLACES = PLACES; ED.genHills = (H, style) => genHills(H, style); ED.setK = setK; ED.allModels = () => allModels(host.files()); ED.newTrack = async base => newTrack(base, await loadBase(host.files(), base));
   ED.play3d = t => { ED._from3d = true; host.play(t); }; ED.hide = () => { host.hidden = true; };
   ED.to3d = async t => { if (!BRR.editor3d) return; if (t === T) await saveNow(false); host.hidden = true; BRR.editor3d.open(t); };
   ED.isOpen = () => host && !host.hidden; ED._view = () => view; ED.cur = () => T; ED.objThumb = (l, n) => host.objThumb(l, n);

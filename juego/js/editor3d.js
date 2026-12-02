@@ -66,7 +66,12 @@
           <div class="e3row"><label class="small"><input type="checkbox" id="e3_ornd" checked> Giro al azar</label></div><p class="small">Clic en el suelo para poner el objeto elegido. Luego puedes moverlo con 🖐 Mover.</p></div>
         <div class="e3p" data-p="set"><div class="e3row"><span>Vueltas</span><input type="number" id="e3_laps" min="1" max="20" style="width:70px"><span>Nitros</span><input type="number" id="e3_nitros" min="0" max="12" style="width:70px"></div>
           <div class="e3row"><span>Modo</span><select id="e3_kind"><option value="normal">Normal (carreras, contrarreloj…)</option><option value="gp">Grand Prix</option><option value="drift">Drift</option><option value="kart">Karting</option></select></div>
-          <p class="small">La portada, el lugar del mundo, la hora y el clima se cambian de momento en el editor 2D (🗺 arriba).</p>
+          <p class="small" style="margin:0">Portada (sale en las listas y en la comunidad):</p><img id="e3_cover" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222">
+          <div class="e3row"><button id="e3_coverf">📂 Cargar imagen</button><button id="e3_coversh" title="Coloca la cámara como quieras y pulsa aquí">📷 Foto de lo que se ve</button><button id="e3_coverx" title="Quitar la portada">✕</button></div><input type="file" id="e3_coverfile" accept="image/*" hidden>
+          <p class="small" style="margin:6px 0 2px">Comentario (sale debajo del nombre):</p><input id="e3_desc" maxlength="80" placeholder="Ej.: rápido, con muchas curvas enlazadas" style="width:100%">
+          <div class="e3row"><span>Hora</span><select id="e3_hora"><option value="">La que elija el jugador</option><option value="manana">Amanecer</option><option value="dia">Mediodía</option><option value="tarde">Atardecer</option><option value="noche">Noche</option></select></div>
+          <div class="e3row"><span>Clima</span><select id="e3_clima"><option value="">El que elija el jugador</option><option value="despejado">Despejado</option><option value="nublado">Nublado</option><option value="niebla">Niebla</option><option value="lluvia">Lluvia</option><option value="nieve">Nieve</option></select></div>
+          <div class="e3row"><span>Lugar</span><select id="e3_place"><option value="">Sin lugar</option></select></div>
           <p class="small"><b>Cámara:</b> botón derecho arrastrando: girar · botón central (o Mayús + derecho): desplazar · rueda: acercar · WASD / flechas: moverte · Q / E: girar · F: ir a lo elegido.<br><b>Mando:</b> stick izquierdo: moverte · stick derecho: girar la cámara · gatillos: acercar y alejar · A: usar la herramienta · B: soltar · X: borrar · Y: cambiar de herramienta · LB / RB: girar el objeto o cambiar de pincel · cruceta: tamaño y fuerza (o subir y bajar el objeto).</p></div>
       </div></div>`;
     document.body.appendChild(host); cv = $('e3_cv');
@@ -90,6 +95,14 @@
     $('e3_laps').onchange = () => { if (T) { T.laps = Math.max(1, Math.min(20, +$('e3_laps').value || 3)); dirtySave = true; } };
     $('e3_nitros').onchange = () => { if (T) { T.nitros = Math.max(0, Math.min(12, +$('e3_nitros').value || 0)); dirtySave = true; } };
     $('e3_kind').onchange = () => { if (T) { T.kind = $('e3_kind').value; dirtySave = true; } };
+    $('e3_hora').onchange = () => { if (T) { T.hora = $('e3_hora').value || undefined; dirtySave = true; } };
+    $('e3_clima').onchange = () => { if (T) { T.clima = $('e3_clima').value || undefined; dirtySave = true; } };
+    $('e3_desc').oninput = () => { if (T) { T.desc = $('e3_desc').value.trim().slice(0, 80); dirtySave = true; } };
+    $('e3_place').onchange = () => { if (!T) return; const pi = $('e3_place').value; if (pi === '') { delete T.lon; delete T.lat; delete T.placeName; } else { const P = ED.PLACES[+pi]; T.lon = P[1]; T.lat = P[2]; T.placeName = P[0]; } dirtySave = true; };
+    $('e3_coverf').onclick = () => $('e3_coverfile').click();
+    $('e3_coverfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !T) return; try { const im = await createImageBitmap(f); setCover(im, im.width, im.height); } catch (x) { toast('No se puede leer esa imagen'); } };
+    $('e3_coversh').onclick = () => { if (T) { shot = true; } };   // la foto se saca al dibujar el siguiente fotograma (sin las asas ni el pincel)
+    $('e3_coverx').onclick = () => { if (!T) return; snap(); delete T.cover; coverUI(); saveNow(false); };
     $('e3_hills').onclick = () => randomTerrain($('e3_hstyle').value); $('e3_flatall').onclick = () => { if (!T) return; snap(); hf.fill(48); syncH(); terrAll(); };
     $('e3_fill').onclick = () => { if (!T) return; snap(); T.t.fill(brush.tile); terrAll(); };
     $('e3_dup').onclick = duplicate; $('e3_del').onclick = delSel; $('e3_ground').onclick = () => { if (!sel.length) return; snap(); for (const o of selObjs()) delete o.y; selUI(); };
@@ -138,6 +151,8 @@
     T = t; ED.setK(T); CS = 8 * (T.cellK || 1); B = await ED.loadBase(ED.files(), T.base); if (T.roadTile == null) T.roadTile = B.roadTile; if (!T.objs) T.objs = [];
     hf = Float32Array.from(T.h); disp = Float32Array.from(T.h); undo = []; redo = []; sel = []; drag = null;
     $('e3_name').value = T.name || ''; $('e3_base').textContent = T.base; $('e3_w').value = T.w || 14; $('e3_wv').textContent = (T.w || 14) + ' m'; $('e3_surf').value = T.surf || ED.defSurf(T.base); $('e3_kerbs').checked = !!T.kerbs;
+    { const ps = $('e3_place'); if (ps.options.length < 2) ps.innerHTML = '<option value="">Sin lugar</option>' + ED.PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join(''); ps.value = T.placeName ? String(ED.PLACES.findIndex(p => p[0] === T.placeName)) : ''; }
+    $('e3_hora').value = T.hora || ''; $('e3_clima').value = T.clima || ''; $('e3_desc').value = T.desc || ''; coverUI();
     $('e3_laps').value = T.laps || 3; $('e3_nitros').value = T.nitros || 0; $('e3_kind').value = T.kind || 'normal'; $('e3_rv').textContent = Math.round(brush.r * CS) + ' m'; roadUI();
     const env = BRR.envOf(T.base); R.setEnvironment([-0.35, 0.75, 0.55], SKY[env] || SKY.CITY);
     for (const c of chunks) freeUp(c); chunks = []; if (atlasTex) { R.gl.deleteTexture(atlasTex); atlasTex = null; } makeAtlas(); tilesUI();
@@ -147,6 +162,11 @@
     let cx = 128, cz = 128; if (T.road.length) { cx = T.road.reduce((a, p) => a + p[0], 0) / T.road.length; cz = T.road.reduce((a, p) => a + p[1], 0) / T.road.length; }
     let ext = 40; for (const p of T.road) ext = Math.max(ext, Math.hypot(p[0] - cx, p[1] - cz)); cam.t = toW(cx, cz, groundY(cx, cz)); cam.dist = Math.min(1500, Math.max(120, ext * CS * 1.6)); cam.yaw = 0.6; cam.pitch = 0.8; dirtySave = false; toast('Listo');
   }
+  // portada: recortada a 16:9 (sin estirar ni difuminar)
+  let shot = false;
+  function setCover(src, w, h) { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d'), k = Math.max(480 / w, 270 / h); g.drawImage(src, (480 - w * k) / 2, (270 - h * k) / 2, w * k, h * k);
+    snap(); T.cover = c.toDataURL('image/jpeg', 0.82); coverUI(); saveNow(false); toast('Portada puesta'); }
+  function coverUI() { if (T) $('e3_cover').src = T.cover || ED.preview(T.road, T.base, 480, 270); }
   function readUI() { if (!T) return; T.name = $('e3_name').value.trim().slice(0, 40) || 'Mi circuito'; }
   async function saveNow(msg) { if (!T) return; readUI(); syncH(); const S = ED.spline(T.road); T.lenM = Math.round(S.total || 0); await ED.saveTrack(T); dirtySave = false; if (msg) toast('Guardado'); }
   async function play() { if (!T) return; if (T.road.length < 3) { toast('El recorrido necesita al menos 3 puntos'); return; } await saveNow(false); const t = T; host.hidden = true; isOpen = false; ED.play3d(t); }
@@ -421,6 +441,7 @@
     const fw = V().norm(V().sub(cam.t, eye)), maxD = Math.max(700, cam.dist * 3);
     for (const o of T.objs) { const p = objPos(o), d = V().sub(p, eye), dl = V().len(d); if (dl > maxD) continue; if (V().dot(d, fw) < -40) continue; const m = meshOf(o), W = M4().fromRT(rotOf(o), p);
       if (m && m.up) R.draw(m.up, W); else R.draw(pr.box, W); }
+    if (shot) { shot = false; setCover(cv, cv.width, cv.height); return; }   // foto para la portada: antes de dibujar asas y marcas
     // recorrido: postes en los puntos (rojo: la salida)
     if (tool === 'road') T.road.forEach((p, i) => { const W = M4().fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], toW(p[0], p[1], groundY(p[0], p[1]))); R.drawGlow(drag && drag.kind === 'rpt' && drag.i === i ? pr.postH : i === 0 ? pr.postS : pr.post, W, 0.5); });
     // pincel: aro en el suelo
