@@ -963,7 +963,7 @@
     if (!$('vehpick').hidden) return $('vehpick');
     if (state === 'pause' || !$('pause').hidden) return $('pause');
     if (state === 'bye') return $('bye');
-    if (BRR.editor3d && BRR.editor3d.isOpen()) return null;   // editor 3D abierto: el mando es suyo
+    if (BRR.editor3d && BRR.editor3d.isOpen()) return BRR.editor3d.homeEl();   // editor 3D abierto: el mando es suyo (salvo en su lista de mapas, que se maneja como el menú)
     if (state === 'menu') return $('menu');
     if (state === 'folder') return $('folder');
     return null;

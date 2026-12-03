@@ -12,7 +12,7 @@
   let hf = null, disp = null, chunks = [], atlasTex = null, atlasInfo = null, roadUp = null, gateUp = null, prepT = 0, prepDirty = false;
   const cam = { t: [1024, 0, -1024], yaw: 0.7, pitch: 0.85, dist: 320 };
   let tool = 'sel', brush = { r: 6, mode: 'up', str: 1, tile: 0 }, mouse = { x: 0, y: 0, in: false }, drag = null, keys = {}, sel = [], hover = null, hoverHit = null;
-  let undo = [], redo = [], objPick = null, catalog = [], meshCache = new Map(), prims = null, padMode = false, padPrev = {}, lastT = 0, dirtySave = false, objRnd = true;
+  let bkPrev = false, undo = [], redo = [], objPick = null, catalog = [], meshCache = new Map(), prims = null, padMode = false, padPrev = {}, lastT = 0, dirtySave = false, objRnd = true;
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -46,7 +46,7 @@
       <div class="e3main"><div class="e3cv"><canvas id="e3_cv" tabindex="0"></canvas><div class="e3stat" id="e3_stat"></div><div class="e3help" id="e3_help"></div><div class="e3cross" id="e3_cross" hidden></div><div id="e3_toast" hidden></div>
         <div class="e3home" id="e3_home" hidden><div class="card"><h2>🧊 Editor de mapas</h2><div id="e3_list" class="e3list"></div>
           <h3 style="margin:14px 0 6px">Mapa nuevo</h3><div class="e3row"><span>Modo</span><select id="e3_mode"><option value="normal">Normal (carreras, drift, karting, Grand Prix)</option><option value="mx">Motocross (Baja)</option><option value="derby">Destruction Derby</option><option value="kanjo">Kanjo</option></select></div><div class="e3row" id="e3_themerow"><span>Tema</span><select id="e3_theme"></select><button id="e3_new" class="main">Crear</button></div>
-          <div class="e3row" style="margin-top:12px"><button id="e3_hclose">Cerrar</button></div></div></div></div>
+          <div class="e3row" style="margin-top:12px"><button id="e3_hback">↩ Volver al mapa</button><button id="e3_hclose">✕ Salir del editor</button></div></div></div></div>
       <div class="e3side"><div class="e3tools"><button data-t="sel" title="1">🖐 Mover</button><button data-t="terr" title="2">⛰️ Terreno</button><button data-t="paint" title="3">🎨 Suelo</button><button data-t="road" title="4">🛣️ Recorrido</button><button data-t="obj" title="5">🌴 Objetos</button><button data-t="shp" title="7">🔷 Formas</button><button data-t="set" title="6">⚙️ Ajustes</button></div>
         <div class="e3p" data-p="sel"><div id="e3_dbyp" hidden><p class="small">Clic en una plataforma para elegirla. Arrástrala para moverla o usa las asas: flechas para moverla, <b style="color:#ffd23f">aro</b> para girarla, los <b>cubos blancos</b> de las puntas para estirarla o cambiarle la dirección y las <b style="color:#5ae06a">flechas verdes</b> de las puntas para inclinarla (subir o bajar cada punta).</p>
           <div class="e3row"><button id="e3_dbeam" class="main">➕ Viga</button><button id="e3_dslab" class="main">➕ Losa</button><button id="e3_dramp" class="main">➕ Rampa</button></div>
@@ -98,7 +98,7 @@
     $('e3_pr').oninput = () => { brush.pr = +$('e3_pr').value; }; brush.pr = 2;
     $('e3_undo').onclick = doUndo; $('e3_redo').onclick = doRedo; $('e3_save').onclick = () => saveNow(true); $('e3_play').onclick = play; $('e3_exit').onclick = () => exit();
     $('e3_my').onclick = async () => { if (T) await saveNow(false); showHome(); };
-    $('e3_hclose').onclick = () => { if (T) $('e3_home').hidden = true; else exit(); };
+    $('e3_hclose').onclick = () => exit(); $('e3_hback').onclick = () => { if (T) $('e3_home').hidden = true; };
     $('e3_mode').onchange = () => { $('e3_themerow').hidden = $('e3_mode').value === 'derby'; };
     $('e3_new').onclick = async () => { try { const t = await ED.newTrack($('e3_theme').value, $('e3_mode').value); await ED.saveTrack(t); if (BRR.achHook) BRR.achHook('mapa'); await openTrack(t); } catch (e) { toast('No se pudo crear: ' + e.message); } };
     $('e3_name').oninput = () => { if (T) { T.name = $('e3_name').value.trim().slice(0, 40) || 'Mi circuito'; dirtySave = true; } };
@@ -163,15 +163,16 @@
     host.hidden = false; isOpen = true; resize();
     if (!R) { try { R = new BRR.Renderer(cv); R.cull = false; } catch (e) { toast('Sin WebGL2: el editor 3D no puede abrirse'); return; } }
     { const sel2 = $('e3_theme'); if (!sel2.options.length) sel2.innerHTML = ED.THEMES.filter(t => ED.files().has(t + '.LEV')).map(t => `<option>${t}</option>`).join(''); }
-    if (track) await openTrack(track); else if (!T) showHome(); else $('e3_home').hidden = true;
+    if (track) await openTrack(track); else showHome();   // sin mapa: la lista (Mis mapas y Mapa nuevo), no el último que se abrió
     setTool(tool); lastT = performance.now(); requestAnimationFrame(frame); cv.focus();
   }
   async function showHome() {
-    $('e3_home').hidden = false; const L = await ED.listTracks(), el = $('e3_list');
+    $('e3_home').hidden = false; $('e3_hback').hidden = !T; setTimeout(() => { const b = $('e3_home').querySelector('button.main, select'); if (b) b.focus(); }, 30); const L = await ED.listTracks(), el = $('e3_list');
     el.innerHTML = L.length ? L.map(r => `<div class="rpl" data-id="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(r.base)})</span><br><span class="small">${new Date(r.updated).toLocaleString()}${r.len ? ' · ' + r.len + ' m' : ''}</span></div><button class="main">Abrir</button></div>`).join('') : '<p class="small">Aún no tienes mapas.</p>';
     for (const b of el.querySelectorAll('button')) b.onclick = async () => { const t = await ED.get(b.closest('.rpl').dataset.id); if (t) await openTrack(t); };
   }
-  async function openTrack(t) {
+  async function openTrack(t) { try { await openTrack0(t); } catch (e) { console.error(e); $('e3_home').hidden = false; toast('No se pudo abrir el mapa: ' + (e && e.message || e)); } }
+  async function openTrack0(t) {
     $('e3_home').hidden = true; toast('Cargando…'); mode = modeOf(t); kjSel = -1; dSel = -1; kjCityOn = false; $('e3_kjcity').classList.remove('on'); if (kjCity && kjCity.free) kjCity.free(); kjCity = null;
     if (mode === 'derby') { T = t; if (!T.derby) T.derby = { P: [] }; if (!T.objs) T.objs = []; if (!T.road) T.road = []; B = null; hf = null; CS = 8; undo = []; redo = []; sel = []; drag = null;
       $('e3_name').value = T.name || ''; $('e3_base').textContent = 'Destruction Derby'; $('e3_desc').value = T.desc || ''; coverUI(); { const ps = $('e3_place'); if (ps.options.length < 2) ps.innerHTML = '<option value="">Sin lugar</option>' + ED.PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join(''); ps.value = T.placeName ? String(ED.PLACES.findIndex(p => p[0] === T.placeName)) : ''; } $('e3_hora').value = T.hora || ''; $('e3_clima').value = T.clima || '';
@@ -199,7 +200,7 @@
   async function saveNow(msg) { if (!T) return; readUI(); syncH(); if (mode === 'mx') ptsChanged(); if (mode === 'kanjo') kjTunFrac(); const S = ED.spline(T.road); T.lenM = Math.round(S.total || 0); await ED.saveTrack(T); dirtySave = false; if (msg) toast('Guardado'); }
   async function play() { if (!T) return; if (mode === 'derby') { if (DP().length < 2) { toast('La arena necesita al menos 2 plataformas'); return; } BRR.derby.setCustom(T); } else if (mode === 'mx') { if ((T.wp || []).length < 3) { toast('Pon al menos 3 puntos: salida, un waypoint y la meta'); return; } } else if (T.road.length < 3) { toast('El recorrido necesita al menos 3 puntos'); return; } else if (T.open) { snap(); T.open = false; roadUI(); roadChanged(true); } await saveNow(false); const t = T; host.hidden = true; isOpen = false; ED.play3d(t); }
   function close() { host.hidden = true; isOpen = false; }
-  async function exit() { if (T && dirtySave) await saveNow(false); close(); if (ED && ED.close) ED.close(); if (ED && ED.afterExit) ED.afterExit(); }
+  async function exit() { try { if (T && dirtySave) await saveNow(false); } catch (e) { console.error(e); } T = null; drag = null; sel = []; close(); if (ED && ED.close) ED.close(); if (ED && ED.afterExit) ED.afterExit(); }
 
   // ---------- deshacer ----------
   const cur = () => ({ h: T.h ? T.h.slice() : null, t: T.t ? T.t.slice() : null, road: JSON.stringify(T.road), objs: JSON.stringify(T.objs), w: T.w, open: !!T.open, x: JSON.stringify({ wp: T.wp, hs: T.hs, tunP: T.tunP, derby: T.derby }) });
@@ -431,7 +432,8 @@
 
   // ---------- mando ----------
   function pollPad(dt) {
-    const P = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!P.length) return; const g = P[0], b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
+    const P = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!P.length) return;
+    { const g0 = P[0], bk = !!(g0.buttons[8] && g0.buttons[8].pressed); if (bk && !bkPrev) { if ($('e3_home').hidden) { saveNow(false); showHome(); } else exit(); } bkPrev = bk; if (!$('e3_home').hidden) return; }   // Back/Select: a la lista de mapas; en la lista, salir. En la lista se navega con el mando como en el menú const g = P[0], b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
     const pr = i => b(i) && !padPrev[i]; const any = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15].some(i => b(i)) || Math.abs(ax(0)) + Math.abs(ax(1)) + Math.abs(ax(2)) + Math.abs(ax(3)) > 0 || (g.buttons[6] && g.buttons[6].value > 0.2) || (g.buttons[7] && g.buttons[7].value > 0.2);
     if (any) padMode = true; if (!padMode) { padPrev = {}; for (let i = 0; i < g.buttons.length; i++) padPrev[i] = b(i); return; }
     const sp = cam.dist * 1.1 * dt, lx = ax(0), ly = ax(1); if (lx || ly) { cam.t[0] += (lx * Math.cos(cam.yaw) + ly * Math.sin(cam.yaw)) * sp; cam.t[2] += (-lx * Math.sin(cam.yaw) + ly * Math.cos(cam.yaw)) * sp; }
@@ -684,5 +686,5 @@
     if (tool === 'obj' && othL && othL.frame) { othA += dt * 0.8; const c = othL.frame(othA), g = $('e3_othumb').getContext('2d'); g.clearRect(0, 0, 192, 150); g.drawImage(c, 0, -21); }
   }
 
-  BRR.editor3d = { open, close, isOpen: () => isOpen && !!host && !host.hidden, cur: () => T, _dbg: { cam, proj: p => { camMats(); return proj(p); }, objPos: o => objPos(o), sel: () => selObjs(), gizmo: () => gizmoFrame(), toW, groundY } };
+  BRR.editor3d = { open, close, homeEl: () => host && !host.hidden && !$('e3_home').hidden ? $('e3_home') : null, isOpen: () => isOpen && !!host && !host.hidden, cur: () => T, _dbg: { cam, proj: p => { camMats(); return proj(p); }, objPos: o => objPos(o), sel: () => selObjs(), gizmo: () => gizmoFrame(), toW, groundY } };
 })();
