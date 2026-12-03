@@ -994,7 +994,7 @@
     if (state === 'menu' && view !== 'home') { sfx('BEEP2'); go('back'); }
   }
   function navPress() { const el = document.activeElement; if (!el || !navRoot() || !navRoot().contains(el)) return;
-    if (el.tagName === 'SELECT') { navAdjust(el, 1) || (el.value = el.options[0].value, el.dispatchEvent(new Event('change'))); return; }
+    if (el.tagName === 'SELECT') { if (!el.options.length) return; navAdjust(el, 1) || (el.value = el.options[0].value, el.dispatchEvent(new Event('change'))); return; }   /* (desplegable vacío: nada) */
     if (el.tagName === 'INPUT' && el.type !== 'checkbox') { el.focus(); return; }
     sfx('BEEP4'); el.click(); }
   let navPadUsed = false, navPrev = {}, navHold = { d: null, t: 0 };
@@ -3049,6 +3049,7 @@
     for (const h of humans) h.car.driftB = driftMode && opt.driftPhys === 'B';   // física del drift: A (la de siempre) o B (arcade)
     gpMode = mode === 'gp' || mode === 'f1' || isGPLevel(curLevelId) || isKanjoLevel(curLevelId); const kartReal = mode === 'kartgp' || isKartLevel(curLevelId); for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { c.gpMode = gpMode; c._top = 0; if (gpMode) c.nitros = 0; c.kartMode = kartReal && c.def.name === 'KART'; if (kartReal) c.nitros = 0; if (c.kartMode) c.vmul = 0.82; }   // karting: punta de ~85 km/h, igual para todos   // karting: punta de ~85 km/h (el «crazy kart» va como siempre)   // karting: física propia del kart (en el modo «crazy kart» se conduce como siempre)   // GP: sin nitros (es el «gran turismo» de Big Red Racing)   // Grand Prix: todos más rápidos (también la IA) driftNet = driftMode && netRace ? { sc: new Map(), t: 0, sendT: 0, over: false } : null;
     if (driftMode || gpMode || mode === 'kartgp' || !CRAZY_NAME[mode] || humans.length + rivals.length < 2) return;
+    if (mode === 'derby' && !(lvl && lvl.derby)) return;   // derby sin arena (p. ej. un mapa que no es de derby): carrera normal en vez de fallar
     // eliminación por controles según el tamaño del circuito: pequeño → cada vuelta; mediano → cada media vuelta; grande → cada ~1 km de controles
     const rc = humans[0].race, G = rc.maxNum + 1, L = rc.total;
     // controles juntos (mapa pequeño) → cada 2 controles; separados (mapa largo) → cada control; y que con muchos coches no pase de unas 2 vueltas
