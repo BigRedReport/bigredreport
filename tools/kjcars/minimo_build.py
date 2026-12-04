@@ -101,6 +101,8 @@ for c in np.unique(col[keepF]):
     V2, F2 = simplify(Vc, Fl, tgt) if tgt < len(Fl) else (Vc, Fl)
     o = len(OV); OV += list(V2); OF += [[a + o, b + o, d + o] for a, b, d in F2]; OC += [c] * len(F2)
 OV = np.array(OV); OF = np.array(OF); OC = np.array(OC); sc = 4000
+# al tamaño del Mini del juego (fuera de Kanjo/GP: ruedas en z -1,156 y 0,859, eje a y -0,4375, vía ±0,594): batalla y anchura ×0,812, alto ×0,9
+KH, KV = 0.812, 0.9; OV = np.c_[OV[:, 0] * KH, (OV[:, 1] + 0.43) * KV - 0.4375, -1.156 + (OV[:, 2] + 1.296) * KH]
 out = {'body': {'v': base64.b64encode(np.round(OV * sc).astype('<i2').tobytes()).decode(), 'f': base64.b64encode(OF.astype('<u2').tobytes()).decode(), 'c': base64.b64encode(OC.astype('u1').tobytes()).decode(), 'sc': sc}}
 assert len(OV) < 65536
 open(sys.argv[2], 'w').write('// Mínimo 50: malla de la carrocería (generada por tools/kjcars/minimo_build.py a partir de un modelo de una sola pieza; colores por piezas)\nwindow.BRR = window.BRR || {}; BRR.MINIMO_MESH = ' + json.dumps(out, separators=(',', ':')) + ';\n')

@@ -549,7 +549,7 @@
     const body = meshCar(d.mesh.pal, M.body, k => COL[k] || P, new Set([6]), true);
     // ruedas: las del Mini del juego (las del modelo eran demasiado grandes)
     return { ...d, name: 'MINIMO', vname: 'MINIMO', mesh: body.mb, brake: body.brake, interior: null, logoSlot: false,   // ruedas (posición y radio), caja de choque, motor y marchas: las del Mini
-      brakeSpots: [[-0.62, 0.14, 1.56], [0.62, 0.14, 1.56]], nitro: [0.3, -0.5, 1.66], decoParts: [], headPos: null };
+      brakeSpots: [[-0.5, 0.08, 1.12], [0.5, 0.08, 1.12]], nitro: [0.24, -0.52, 1.24], decoParts: [], headPos: null };
   }
   function minimoOld(d, P, gl) {
     const G = Math.min(...d.wheels.map(w => w.c[1] - w.radius));   // el suelo bajo las ruedas del Mini del juego
