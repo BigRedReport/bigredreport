@@ -7,6 +7,10 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.12**
+- Mínimo 50: mide como el Mini del juego y las ruedas quedan en los pasos de rueda.
+- Avispa: el piloto va sentado encima del asiento, con los muslos sobre él y los pies en la plataforma.
+
 **Novedades de la 1.2.11**
 - Kanjo Loop · Osaka: rutas completa (10,3 km), media (4,9 km) y corta (3,3 km), en una sola tarjeta con el desplegable «Ruta»; cuestas en el loop grande.
 - Kanjo Loop · Tokyo C1: alturas reales (viaductos, trinchera de Ginza y túneles), tramos en trinchera con muros altos y ruta interior (el otro sentido).
