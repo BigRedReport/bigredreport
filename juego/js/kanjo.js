@@ -75,6 +75,7 @@
   KJ.build = function (lvl, R) {
     const K = lvl.kanjo; if (!K) return null; const GLY = BRR.KJ_GLYPHS ? glyphs16() : null; const { n, X, Z, NX, NZ, SS, Y, hw, near, N, total, ground, PA, inPA } = K, rr = rnd(20261113);
     const paIn = sv => PA && (((sv - PA.s0) % total + total) % total) <= PA.len;
+    const TRN = Array.isArray(K.T && K.T.trench) ? K.T.trench : [], trench = sv => { const f = (((sv % total) + total) % total) / total; return TRN.some(t => f >= t[0] && f < t[1]); };   // tramos en trinchera: muros altos de hormigón a los dos lados
     const kit = () => { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR');
       const tri = (a, b, c, col) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(v[0], v[1], v[2]); g.col.push(col[0], col[1], col[2]); g.lay.push(0); } };
       const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
@@ -111,6 +112,8 @@
             Gl.quad(off(p, o, 1.1), off(q, o, 1.1), off(q, o - sd * 0.04, 1.25), off(p, o - sd * 0.04, 1.25), [0.75, 0.55, 0.2]);   // franja
             A.quad(off(p, o2, 1.0), off(q, o2, 1.0), off(q, o2, 6.0), off(p, o2, 6.0), CONC2);   // por fuera
             continue; }
+          if (trench(sm)) { A.quad(off(p, o), off(q, o), off(q, o, 8.5), off(p, o, 8.5), k % 2 ? CONC : [0.47, 0.47, 0.46]); A.quad(off(p, o, 8.5), off(q, o, 8.5), off(q, o2 + sd * 0.6, 8.5), off(p, o2 + sd * 0.6, 8.5), CONC2);
+            A.quad(off(p, o2 + sd * 0.6, 8.5), off(q, o2 + sd * 0.6, 8.5), off(q, o2 + sd * 0.6, 9.6), off(p, o2 + sd * 0.6, 9.6), RAIL); continue; }   // trinchera: muro alto con valla arriba
           A.quad(off(p, o), off(q, o), off(q, o, 1.0), off(p, o, 1.0), CONC);   // murete (cara de dentro)
           A.quad(off(p, o, 1.0), off(q, o, 1.0), off(q, o2, 1.0), off(p, o2, 1.0), CONC);
           const nz = noise(sm + (sd > 0 ? 5000 : 0)); if (nz < 0.42) { A.quad(off(p, o2, 1.0), off(q, o2, 1.0), off(q, o2, 3.8), off(p, o2, 3.8), k % 2 ? PANEL : [0.26, 0.31, 0.33]); A.quad(off(p, o2 + sd * 0.12, 3.8), off(q, o2 + sd * 0.12, 3.8), off(q, o2 - sd * 0.5, 4.5), off(p, o2 - sd * 0.5, 4.5), PANEL); }   // pantalla acústica con visera
