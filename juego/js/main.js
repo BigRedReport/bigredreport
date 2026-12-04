@@ -590,10 +590,10 @@
   const wakeAudio = () => { if (!audio) return; audio.init(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); if (state === 'menu' || state === 'bye') menuMusic(); };
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wakeAudio, { capture: true });
   setInterval(() => { if (state === 'menu' && audio && (!audio.ctx || !audio.musicTrack) && pads().some(g => g.buttons.some(b => b.pressed))) wakeAudio(); }, 300);
-  // música de los modos Grand Prix y drift (la original si así se elige en Opciones)
+  // música de los modos Grand Prix, drift, Kanjo y motocross (la original si así se elige en Opciones)
   function modeKind(level) { const id = String(level || '').split('~')[1], ck = netRace ? netRace.crazy : crazyPick;
     if (ck === 'drift' || (id && (kindOfId(id) === 'drift' || customKinds.some(c => c.id === id && c.kind === 'drift')))) return 'drift';
-    if (isKanjoLevel(level)) return 'kanjo'; if (ck === 'gp' || isGPLevel(level)) return 'gp'; return null; }
+    if (isKanjoLevel(level)) return 'kanjo'; if (ck === 'mx' || isMxLevel(level)) return 'mx'; if (ck === 'gp' || isGPLevel(level)) return 'gp'; return null; }   // motocross: music/mx.mp3 («Born To Run», de Infraction, sin copyright)
   function modeMusic(level) { const k = modeKind(level); if (!k || !audio || opt.modeMusic === 'original') return false; audio.playStream('music/' + k + '.mp3', (opt.modeVol ?? 80) / 100); $('trackinfo').textContent = ''; return true; }
   // música del menú: la propia del port (music/menu.mp3, «Racing» de MokkaMusic, sin copyright); con «música original» o la tuya, la pista 2 del CD como antes
   function menuMusic() { if (!audio || !audio.ctx || state !== 'menu') return;
