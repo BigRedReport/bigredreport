@@ -1,15 +1,18 @@
 # Mapas de baja: más vegetación. Parte de los objetos que trae cada mapa (versión de git HEAD o la indicada) y añade
 # arboledas (o cactus y matorral en los desiertos) por todo el mapa, lejos de todas las rutas y sin taparlas.
-# Uso: python3 tools/motocross/mas_arboles.py   (reescribe juego/mx/brrbaja-*.js)
+# Uso: python3 tools/motocross/mas_arboles.py [commit de partida]   (reescribe juego/mx/brrbaja-*.js)
 import json, re, io, base64, random, zlib, subprocess, numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 G = 'juego'
+import sys; BASE = sys.argv[1] if len(sys.argv) > 1 else 'c211dc6^'   # versión de los mapas sin la vegetación añadida
 NT = {'PI': 21, 'HO': 20, 'OT': 8, 'AM': 3, 'SE': 12}
 # mapa: (árboles a añadir, mezcla de especies [(clave, peso)], cactus a añadir)
 PLAN = {'brrbaja-turtlerock': (500, [('SE', 1)], 1300), 'brrbaja-moonshine': (500, [('SE', 1)], 1200), 'brrbaja-mesa': (500, [('SE', 1)], 1300),
         'brrbaja-beaver': (3300, [('PI', 3), ('HO', 2), ('OT', 1)], 0), 'brrbaja-cochabamba': (3000, [('HO', 2), ('SE', 2), ('AM', 1)], 0),
-        'brrbaja-mogollon': (3300, [('PI', 3), ('HO', 2), ('AM', 1)], 0), 'brrbaja-wrek': (3000, [('PI', 3), ('HO', 2)], 0)}
+        'brrbaja-mogollon': (3300, [('PI', 3), ('HO', 2), ('AM', 1)], 0), 'brrbaja-wrek': (3000, [('PI', 3), ('HO', 2)], 0),
+        'brrbaja-beachbums': (0, [('SE', 1)], 0), 'brrbaja-bioco': (0, [('HO', 1)], 0), 'brrbaja-redcanyon': (0, [('SE', 1)], 0)}
+ROCKS = (260, 450)   # piedras grandes (chocan) y chinas pequeñas (no chocan), en todos los mapas
 data = open(G + '/js/mx_data.js', encoding='utf-8').read()
 def tracks(mid):
     out = []
@@ -23,7 +26,7 @@ def seg_dist(P, R):   # distancia mínima de los puntos P (N,2) a la polilínea 
     return d
 for mid, (ntree, mix, ncac) in PLAN.items():
     f = G + '/mx/' + mid + '.js'
-    src = subprocess.run(['git', 'show', 'HEAD:juego/mx/' + mid + '.js'], capture_output=True, text=True).stdout or open(f).read()
+    src = subprocess.run(['git', 'show', BASE + ':juego/mx/' + mid + '.js'], capture_output=True, text=True).stdout or open(f).read()
     O = json.loads(re.search(r'BRR\.MX_OBJS\["[^"]+"\]=(\[.*?\]);', src).group(1))
     T = tracks(mid); k = T[0]['cellK']; half = T[0].get('w', 30) / 2 / 8   # unidades de objeto: 8 m
     routes = [np.array(t['road']) * k for t in T]; L = 255 * k
@@ -55,6 +58,20 @@ for mid, (ntree, mix, ncac) in PLAN.items():
     old = np.vstack([old, np.array([[o['x'], o['z']] for o in add])]) if add else old
     for p in place(ncac, 0.3, 0.1):
         add.append({'n': 'CACTUS', 'x': round(float(p[0]), 3), 'z': round(float(p[1]), 3), 'r': rnd.randrange(360), 'k': round(rnd.uniform(2.5, 8.5), 2)})
+    pal = 'R' if T[0]['base'].startswith('RUF') else 'G'; old = np.vstack([old, np.array([[o['x'], o['z']] for o in add])]) if add else old
+    def place2(n, minsep, dmin):   # sin manchas: repartidas por todo el mapa
+        out = []; P = rng.uniform(3 * k, 252 * k, (n * 6, 2)); d = np.min([seg_dist(P, r) for r in routes], axis=0); P = P[d > half + dmin]
+        for p in P:
+            if len(out) >= n: break
+            ref = np.vstack([old] + ([np.array(out)] if out else []))
+            if len(ref) and np.hypot(*(ref - p).T).min() < minsep: continue
+            out.append(p)
+        return out
+    for p in place2(ROCKS[0], 0.6, 1.2):   # grandes: de 1 a 6 m (la aguja, más alta)
+        add.append({'n': 'PIEDRA_%s%d' % (pal, rnd.randrange(4)), 'x': round(float(p[0]), 3), 'z': round(float(p[1]), 3), 'r': rnd.randrange(360), 'k': round(rnd.choice([rnd.uniform(0.8, 1.6), rnd.uniform(1.6, 3), rnd.uniform(3, 5)]), 2)})
+    old = np.vstack([old, np.array([[o['x'], o['z']] for o in add])]) if add else old
+    for p in place2(ROCKS[1], 0.25, 0.25):   # chinas: de 20 a 60 cm, también cerca de las rutas (no chocan)
+        add.append({'n': 'PIEDRAS_' + pal, 'x': round(float(p[0]), 3), 'z': round(float(p[1]), 3), 'r': rnd.randrange(360), 'k': round(rnd.uniform(0.2, 0.6), 2)})
     O2 = O + add
     s = open(f).read(); s = re.sub(r'(BRR\.MX_OBJS\["[^"]+"\]=)\[.*?\];', lambda m: m.group(1) + json.dumps(O2, separators=(',', ':')) + ';', s, count=1)
     open(f, 'w').write(s); print(mid, len(O), '->', len(O2))
