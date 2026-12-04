@@ -3262,9 +3262,9 @@
     const who = crazyWho(o), kw = by ? crazyWho(by) : null;
     for (const x of humans) { const mine = x === o.h, myKill = !!by && by.h === x;
       flash(x, why === 'afk' ? (mine ? '💣 ¡BUM! Demasiado tiempo quieto' : who + ' · 💣 ¡bum! (quieto)') : mine ? (kw ? '¡AL AGUA! Te ha tirado ' + kw : '¡AL AGUA!') : myKill ? '¡Has tirado a ' + who + '!' : kw ? kw + ' ha tirado a ' + who : who + ' · ¡al agua!', 2.5, mine ? 'big warn' : myKill ? 'big' : 'warn'); }
-    if (by && why !== 'afk') { const tk = performance.now() / 1000, bc = by.car;   // avisos (suenan para todos): dos tirados seguidos o a la vez (< 4 s) → multi; si no, el 2.º de la partida → doble y el 3.º → triple
+    if (by && why !== 'afk') { const tk = performance.now() / 1000, bc = by.car;   // avisos (suenan para todos): dos tirados seguidos o a la vez (< 4 s) → multi; si no, el 2.º de la partida → doble, el 3.º → triple y el 4.º → imparable
       const quick = tk - (bc.dbLastK ?? -99) < 4, nk = bc.dbKs = (bc.dbKs || 0) + 1; bc.dbLastK = tk;   // (cuenta propia: igual en el anfitrión y en los demás)
-      const snd = quick ? ['multi', '¡MULTI!', ' · ¡multi!'] : nk === 2 ? ['doble', '¡DOBLE!', ' · ¡doble!'] : nk === 3 ? ['triple', '¡TRIPLE!', ' · ¡triple!'] : null;
+      const snd = quick ? ['multi', '¡MULTI!', ' · ¡multi!'] : nk === 2 ? ['doble', '¡DOBLE!', ' · ¡doble!'] : nk === 3 ? ['triple', '¡TRIPLE!', ' · ¡triple!'] : nk === 4 ? ['imparable', '¡IMPARABLE!', ' · ¡imparable!'] : null;
       if (snd) { try { const v = new Audio('music/' + snd[0] + '.mp3'); v.volume = Math.min(1, ((+opt.vvoice || 100) / 100) * ((+opt.vmaster || 100) / 100)); v.play().catch(() => { }); } catch (er) { }
         for (const x of humans) flash(x, by.h === x ? snd[1] : kw + snd[2], 2, 'big'); } }
     if (by && by.h === humans[0] && humans.length === 1) { achUnlock('db_tira'); if (by.car.dbK >= 5) achUnlock('db_5'); }
