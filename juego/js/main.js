@@ -2375,7 +2375,7 @@
   const GP_CARS = ['RRULTRA', 'RRAZUL', 'RRMANDA', 'RRRYUKYU'];   /* los coches del Grand Prix (el GT Racer se retiró; si queda guardado en algún sitio, sale el primero) */
   // en el modo drift, los coches del Kanjo (Supremo, Rotativo) llevan el motor de los coches de drift (mucho par, menos punta)
   function driftGear(c) { if (c.driftMode && c.def.gearDrift && c.def.gearF !== c.def.gearDrift) { c.def = { ...c.def, gearF: c.def.gearDrift }; c._top = 0; } }
-  const DRIFT_CARS = ['PANDA', 'BAV30', 'ZETA35', 'SUPREMO', 'ROTATIVO'], GP_PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  const DRIFT_CARS = ['PANDA', 'BAV30', 'ZETA35', 'SUPREMO', 'ROTATIVO', 'VILSIA13'], GP_PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const isF1 = () => qmode === 'f1' || crazyPick === 'f1', isKart = () => qmode === 'kart' || crazyPick === 'kartgp', chK = () => isF1() ? 'f1Ch' : isKart() ? 'kartCh' : 'gpCh', chKind = () => isKart() ? 'kart' : 'gp';   // la Fórmula 1 y el karting tienen su propio campeonato   // el modo Fórmula 1 tiene su propio campeonato
   let gpMode = false, gpRace = false, gpBack = false, gpSel = null, gpCur = null, gpKind = 'gp', gpSelD = null;   // gpKind: la misma ventana sirve para el Grand Prix y para el modo drift
   const gpTracks = (k = 'gp') => { const L = ((k === 'drift' ? BRR.DRIFT_TRACKS : k === 'kart' ? BRR.KART_TRACKS : k === 'kanjo' ? BRR.KANJO_TRACKS : k === 'mx' ? BRR.MX_TRACKS : BRR.GP_TRACKS) || []).filter(g => (BRR.BUILTIN_TRACKS || []).some(t => t.id === g.id)).map(g => ({ ...g, t: BRR.BUILTIN_TRACKS.find(t => t.id === g.id) }));
