@@ -28,9 +28,13 @@
         for (let q = 0; q < L.length; q++) { const i = L[q], j = i + 1 === n ? 0 : i + 1, dx = X[j] - X[i], dz = Z[j] - Z[i], l2 = dx * dx + dz * dz || 1; let t = ((x - X[i]) * dx + (z - Z[i]) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
           const ex = x - X[i] - dx * t, ez = z - Z[i] - dz * t, d = Math.sqrt(ex * ex + ez * ez); if (d < N.d) { N.d = d; N.i = i; N.t = t; N.y = Y[i] + (Y[j] - Y[i]) * t; } } }
       return N.d < 1e8; };
-    lvl.terrain = (x, z, nrm) => { if (near(x, z) && N.d < hw + 1.4) { if (nrm) { nrm[0] = 0; nrm[1] = 1; nrm[2] = 0; } return N.y; } return t0(x, z, nrm); };
-    { const s0 = lvl.surface, ASF = { type: 'asfalto', col: [0.25, 0.25, 0.27] }; lvl.surface = (x, z) => near(x, z) && N.d < hw + 1.4 ? ASF : s0(x, z); }   /* el tablero es asfalto (no la tierra o el agua del mapa de debajo: levantaba polvo) */
-    lvl.kanjo = { n, X, Z, NX, NZ, SS, Y, hw, near, N, total: S.total, ground: t0, T };
+    // aparcamiento (PA): explanada al lado de la autopista, a la misma altura, para pararse y juntarse (T.pa = [inicio en fracción de vuelta, largo m, fondo m, lado ±1])
+    const PA = Array.isArray(T.pa) ? { s0: T.pa[0] * S.total, len: T.pa[1], dep: T.pa[2], sd: T.pa[3] || 1 } : null;
+    const inPA = (x, z) => { if (!PA || !near(x, z, 3)) return false; const i = N.i, j = i + 1 === n ? 0 : i + 1, sv = SS[i] + ((j ? SS[j] : S.total) - SS[i]) * N.t, ds = ((sv - PA.s0) % S.total + S.total) % S.total;
+      if (ds > PA.len) return false; const px = X[i] + (X[j] - X[i]) * N.t, pz = Z[i] + (Z[j] - Z[i]) * N.t, lat = ((x - px) * NX[i] + (z - pz) * NZ[i]) / (Math.hypot(NX[i], NZ[i]) || 1) * PA.sd; return lat > 0 && lat < hw + PA.dep; };
+    lvl.terrain = (x, z, nrm) => { if ((near(x, z) && N.d < hw + 1.4) || inPA(x, z)) { if (nrm) { nrm[0] = 0; nrm[1] = 1; nrm[2] = 0; } return N.y; } return t0(x, z, nrm); };
+    { const s0 = lvl.surface, ASF = { type: 'asfalto', col: [0.25, 0.25, 0.27] }; lvl.surface = (x, z) => (near(x, z) && N.d < hw + 1.4) || inPA(x, z) ? ASF : s0(x, z); }   /* el tablero es asfalto (no la tierra o el agua del mapa de debajo: levantaba polvo) */
+    lvl.kanjo = { n, X, Z, NX, NZ, SS, Y, hw, near, N, total: S.total, ground: t0, T, PA, inPA };
     lvl.tunnel = (x, z) => near(x, z, 2) && N.d < hw + 2 && KJ.inTunnel(lvl.kanjo, SS[N.i]);   // eco dentro de los túneles
   };
 
@@ -49,11 +53,28 @@
   const TUN = [[0.115, 0.165], [0.43, 0.475], [0.70, 0.765], [0.905, 0.935]];
   KJ.AMB_SKY = [2.7, 1.85, 0.6]; KJ.AMB_GND = [1.7, 1.15, 0.35];   // luz de sodio de los túneles sobre los coches
   KJ.inTunnel = (K, s) => { const f = (((s % K.total) + K.total) % K.total) / K.total; return ((K.T && Array.isArray(K.T.tun)) ? K.T.tun : TUN).some(t => f >= t[0] && f < t[1]); };   // cada trazado puede traer sus túneles (la C1); si no, los del loop de Osaka
+  // ---------- letras (kjglyph_data.js): carteles de tiendas y letras pintadas en el asfalto ----------
+  let G16 = null;
+  function glyphs16() { if (G16) return G16; const D = BRR.KJ_GLYPHS, S = D.size, raw = Uint8Array.from(atob(D.bits), c => c.charCodeAt(0)), idx = new Map([...D.chars].map((c, i) => [c, i]));
+    const bit = (i, x, y) => (raw[(i * S * S + y * S + x) >> 3] >> (7 - ((i * S * S + y * S + x) & 7))) & 1, c16 = new Map(), c32 = new Map();
+    const get32 = ch => { if (c32.has(ch)) return c32.get(ch); const i = idx.get(ch); if (i == null) return null; const o = new Uint8Array(S * S), rot = ch === 'ー';   // ー: en vertical va de arriba abajo
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) o[y * S + x] = rot ? bit(i, y, S - 1 - x) : bit(i, x, y); c32.set(ch, o); return o; };
+    const get = ch => { if (c16.has(ch)) return c16.get(ch); const i = idx.get(ch); if (i == null) return null; const o = new Uint8Array(256);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) o[y * 16 + x] = bit(i, 2 * x, 2 * y) | bit(i, 2 * x + 1, 2 * y) | bit(i, 2 * x, 2 * y + 1) | bit(i, 2 * x + 1, 2 * y + 1); c16.set(ch, o); return o; };
+    return G16 = { S, words: D.words, road: D.road, get, get32 }; }
+  // cartel vertical de tienda: fondo de color, borde y letras (textura de 48 px de ancho)
+  const SIGNC = [[[200, 25, 30], [255, 255, 255], [255, 210, 60]], [[250, 210, 40], [180, 20, 20], [40, 40, 40]], [[245, 245, 240], [20, 60, 160], [200, 30, 30]], [[30, 80, 190], [255, 255, 255], [250, 210, 40]],
+    [[30, 140, 70], [255, 255, 255], [240, 240, 240]], [[240, 120, 30], [255, 255, 255], [90, 30, 10]], [[130, 50, 170], [255, 240, 120], [255, 255, 255]], [[25, 25, 30], [255, 90, 150], [90, 220, 255]]];
+  function signTex(word, ci) { const G = glyphs16(), S = G.S, ch = [...word], W = 48, H = 12 + ch.length * 38, d = new Uint8Array(W * H * 4), [bg, fg, bd] = SIGNC[ci % SIGNC.length];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, e = x < 3 || y < 3 || x >= W - 3 || y >= H - 3, c = e ? bd : bg; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+    ch.forEach((c, k) => { const g = G.get32(c); if (!g) return; const ox = (W - S) >> 1, oy = 8 + k * 38; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g[y * S + x]) { const o = ((oy + y) * W + ox + x) * 4; d[o] = fg[0]; d[o + 1] = fg[1]; d[o + 2] = fg[2]; } });
+    return { w: W, h: H, data: d, smooth: true }; }
   const NEON = [[1, 0.15, 0.25], [0.2, 0.8, 1], [1, 0.75, 0.1], [0.3, 1, 0.45], [1, 0.35, 0.9], [1, 1, 1]];
 
   // ---------- la geometría ----------
   KJ.build = function (lvl, R) {
-    const K = lvl.kanjo; if (!K) return null; const { n, X, Z, NX, NZ, SS, Y, hw, near, N, total, ground } = K, rr = rnd(20261113);
+    const K = lvl.kanjo; if (!K) return null; const GLY = BRR.KJ_GLYPHS ? glyphs16() : null; const { n, X, Z, NX, NZ, SS, Y, hw, near, N, total, ground, PA, inPA } = K, rr = rnd(20261113);
+    const paIn = sv => PA && (((sv - PA.s0) % total + total) % total) <= PA.len;
     const kit = () => { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR');
       const tri = (a, b, c, col) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(v[0], v[1], v[2]); g.col.push(col[0], col[1], col[2]); g.lay.push(0); } };
       const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
@@ -66,7 +87,7 @@
       const i = lo, j = (i + 1) % n, s1 = j ? SS[j] : total, t = Math.min(1, Math.max(0, (s - SS[i]) / Math.max(1e-6, s1 - SS[i]))), nx = NX[i] + (NX[j] - NX[i]) * t, nz = NZ[i] + (NZ[j] - NZ[i]) * t, l = Math.hypot(nx, nz) || 1;
       return { c: [X[i] + (X[j] - X[i]) * t, Y[i] + (Y[j] - Y[i]) * t, Z[i] + (Z[j] - Z[i]) * t], n: [nx / l, 0, nz / l], t: [nz / l, 0, -nx / l], i }; };
     const off = (q, o, dy = 0) => [q.c[0] + q.n[0] * o, q.c[1] + dy, q.c[2] + q.n[2] * o];
-    const CONC = [0.5, 0.5, 0.49], CONC2 = [0.36, 0.36, 0.37], DARK = [0.13, 0.13, 0.14], LINE = [0.86, 0.86, 0.82], STEEL = [0.42, 0.44, 0.47], PANEL = [0.3, 0.36, 0.38];
+    const CONC = [0.5, 0.5, 0.49], CONC2 = [0.36, 0.36, 0.37], DARK = [0.13, 0.13, 0.14], LINE = [0.86, 0.86, 0.82], STEEL = [0.42, 0.44, 0.47], PANEL = [0.3, 0.36, 0.38], RAIL = [0.27, 0.29, 0.31], YEL = [0.95, 0.72, 0.12];
     const tun = sv => KJ.inTunnel(K, sv), AMB = [1, 0.72, 0.22], lampK = sv => { const u = ((sv % 38) + 38) % 38 / 38; return 0.62 + 0.38 * (0.5 + 0.5 * Math.cos(u * 6.2832)); };
     const CH = 160, nch = Math.max(1, Math.round(total / CH)), len = total / nch, chunks = [];
     const noise = sd => { const blk = Math.floor(sd / 320); return ((blk * 9301 + 49297) % 233280) / 233280; };   // tramos con pantalla acústica
@@ -77,6 +98,13 @@
         // calzada iluminada por las farolas (más clara debajo de cada una); en los túneles, ámbar
         { const P4 = [[off(p, -hw - 0.3, 0.07), ka], [off(p, hw + 0.3, 0.07), ka], [off(q, hw + 0.3, 0.07), kb], [off(q, -hw - 0.3, 0.07), kb]]; for (const k2 of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = P4[k2], b2 = T0 ? 1 : v[1]; g.pos.push(v[0][0], v[0][1], v[0][2]); g.col.push(RC[0] * b2, RC[1] * b2, RC[2] * b2); g.lay.push(4); } }
         for (const sd of [-1, 1]) { const o = sd * (hw + 0.35), o2 = sd * (hw + 0.7);
+          if (PA && sd === PA.sd && paIn(sm)) { const oe = sd * (hw + PA.dep), od = sd * (hw + 0.3);   // aparcamiento: suelo, borde, muro del fondo y rayas
+            { const g = Gl.g, P4 = [off(p, od, 0.06), off(q, od, 0.06), off(q, oe, 0.06), off(p, oe, 0.06)]; for (const k2 of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = P4[k2]; g.pos.push(v[0], v[1], v[2]); g.col.push(0.15, 0.145, 0.135); g.lay.push(4); } }
+            A.quad(off(p, oe, -1.6), off(q, oe, -1.6), off(q, -sd * (hw + 0.7), -1.6), off(p, -sd * (hw + 0.7), -1.6), DARK);   // panza
+            A.quad(off(p, oe + sd * 0.35, 1.0), off(q, oe + sd * 0.35, 1.0), off(q, oe + sd * 0.35, -1.6), off(p, oe + sd * 0.35, -1.6), CONC2);   // canto
+            A.quad(off(p, oe), off(q, oe), off(q, oe, 1.1), off(p, oe, 1.1), CONC); A.quad(off(p, oe, 1.1), off(q, oe, 1.1), off(q, oe + sd * 0.35, 1.1), off(p, oe + sd * 0.35, 1.1), CONC);
+            wallTri(off(p, oe), off(q, oe), off(q, oe, 4)); wallTri(off(p, oe), off(q, oe, 4), off(p, oe, 4));
+            continue; }
           wallTri(off(p, o), off(q, o), off(q, o, 4)); wallTri(off(p, o), off(q, o, 4), off(p, o, 4));   // choque: más alto que el murete (nadie salta fuera)
           A.quad(off(p, o2, 1.0), off(q, o2, 1.0), off(q, o2, -1.6), off(p, o2, -1.6), CONC2);   // canto del tablero
           if (T0) { Gl.quad(off(p, o), off(q, o), off(q, o, 5.4), off(p, o, 5.4), k % 2 ? [0.5, 0.36, 0.13] : [0.46, 0.33, 0.12]);   // pared del túnel, bañada de luz amarilla
@@ -86,6 +114,8 @@
           A.quad(off(p, o), off(q, o), off(q, o, 1.0), off(p, o, 1.0), CONC);   // murete (cara de dentro)
           A.quad(off(p, o, 1.0), off(q, o, 1.0), off(q, o2, 1.0), off(p, o2, 1.0), CONC);
           const nz = noise(sm + (sd > 0 ? 5000 : 0)); if (nz < 0.42) { A.quad(off(p, o2, 1.0), off(q, o2, 1.0), off(q, o2, 3.8), off(p, o2, 3.8), k % 2 ? PANEL : [0.26, 0.31, 0.33]); A.quad(off(p, o2 + sd * 0.12, 3.8), off(q, o2 + sd * 0.12, 3.8), off(q, o2 - sd * 0.5, 4.5), off(p, o2 - sd * 0.5, 4.5), PANEL); }   // pantalla acústica con visera
+          else { const of = o2 - sd * 0.12; for (const [y0, y1] of [[1.5, 1.58], [2.02, 2.1]]) A.quad(off(p, of, y0), off(q, of, y0), off(q, of, y1), off(p, of, y1), RAIL);   // barandilla metálica encima del murete
+            const pf = at(sa + 0.1), pg = at(sa + 0.22); A.quad(off(pf, of, 1.0), off(pg, of, 1.0), off(pg, of, 2.1), off(pf, of, 2.1), RAIL); }
         }
         if (T0) { Gl.quad(off(p, -hw - 0.35, 5.4), off(p, hw + 0.35, 5.4), off(q, hw + 0.35, 5.4), off(q, -hw - 0.35, 5.4), [0.2, 0.145, 0.05]);   // techo
           A.quad(off(p, -hw - 0.7, 6.0), off(p, hw + 0.7, 6.0), off(q, hw + 0.7, 6.0), off(q, -hw - 0.7, 6.0), DARK);
@@ -94,11 +124,22 @@
         A.quad(off(p, -hw - 0.7, -1.6), off(p, hw + 0.7, -1.6), off(q, hw + 0.7, -1.6), off(q, -hw - 0.7, -1.6), DARK);   // panza del tablero
       }
       // líneas de carril discontinuas (4 carriles)
-      for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) { const p = at(s), q = at(s + 5); for (const o of [-hw / 2, 0, hw / 2]) { const g = Gl.g; for (const v of [off(p, o - 0.08, 0.1), off(p, o + 0.08, 0.1), off(q, o + 0.08, 0.1), off(p, o - 0.08, 0.1), off(q, o + 0.08, 0.1), off(q, o - 0.08, 0.1)]) { g.pos.push(v[0], v[1], v[2]); g.col.push(...(tun(s) ? [0.85, 0.66, 0.3] : LINE)); g.lay.push(6); } } }
+      const paint = (pts, col) => { const g = Gl.g; for (const v of pts) { g.pos.push(v[0], v[1], v[2]); g.col.push(col[0], col[1], col[2]); g.lay.push(6); } };
+      for (let s = s0; s < s1; s += 6) { const p = at(s), q = at(Math.min(s + 6, s1)), cy = tun(s) ? [0.95, 0.7, 0.2] : YEL;
+        for (const [o, wd, col] of [[0, 0.1, cy], [-hw + 0.45, 0.09, LINE], [hw - 0.45, 0.09, LINE]]) paint([off(p, o - wd, 0.1), off(p, o + wd, 0.1), off(q, o + wd, 0.1), off(p, o - wd, 0.1), off(q, o + wd, 0.1), off(q, o - wd, 0.1)], col); }
+      // flechas en cada carril y letras pintadas (se leen de cerca a lejos, como en Japón)
+      const mark = (sa, lat, al, wd, ln, col) => { const p = at(sa), q = at(sa + ln); const R = o => [o * p.n[0], 0, o * p.n[2]], a = off(p, lat - wd / 2, 0.11), b = off(p, lat + wd / 2, 0.11), c2 = off(q, lat + wd / 2, 0.11), d2 = off(q, lat - wd / 2, 0.11); paint([a, b, c2, a, c2, d2], col); };
+      for (let s = Math.ceil((s0 - 300) / 700) * 700 + 300; s < s1; s += 700) { if (s < s0) continue; const p = at(s);
+        for (const lat of [-hw * 0.75, -hw * 0.25, hw * 0.25, hw * 0.75]) { mark(s, lat, 0, 0.3, 4.2, LINE); const a = at(s + 4.2), b = at(s + 6.4); paint([off(a, lat - 0.75, 0.11), off(a, lat + 0.75, 0.11), off(b, lat, 0.11)], LINE); } }
+      if (GLY) for (let s = Math.ceil((s0 - 650) / 900) * 900 + 650; s < s1; s += 900) { if (s < s0) continue; const word = GLY.road[Math.floor(s / 900) % GLY.road.length];
+        [...word].forEach((ch, k) => { const B = GLY.get(ch); if (!B) return; const sc = s + k * 7;
+          for (const lat of [-hw * 0.25, hw * 0.25]) for (let gy = 0; gy < 16; gy++) { const sa = sc + (15 - gy) / 16 * 5.6, ln = 5.6 / 16 + 0.02; let gx = 0;
+            while (gx < 16) { if (!B[gy * 16 + gx]) { gx++; continue; } let e = gx; while (e < 16 && B[gy * 16 + e]) e++; const l0 = lat + (gx / 16 - 0.5) * 3.0, l1 = lat + (e / 16 - 0.5) * 3.0; mark(sa, (l0 + l1) / 2, 0, l1 - l0, ln, LINE); gx = e; } } }); }
+      for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) { const p = at(s), q = at(s + 5); for (const o of [-hw / 2, hw / 2]) { const g = Gl.g; for (const v of [off(p, o - 0.08, 0.1), off(p, o + 0.08, 0.1), off(q, o + 0.08, 0.1), off(p, o - 0.08, 0.1), off(q, o + 0.08, 0.1), off(q, o - 0.08, 0.1)]) { g.pos.push(v[0], v[1], v[2]); g.col.push(...(tun(s) ? [0.85, 0.66, 0.3] : LINE)); g.lay.push(6); } } }
       // pilares
       for (let s = Math.ceil(s0 / 36) * 36; s < s1; s += 36) { const p = at(s), gy = ground(p.c[0], p.c[2]); A.box(p.c, p.n, p.t, hw + 0.4, 1.1, p.c[1] - 3.2, p.c[1] - 1.6, CONC2); A.box(p.c, p.n, p.t, 1.6, 1.0, gy - 0.3, p.c[1] - 3.2, CONC); }
-      // farolas (alternando lado): poste, brazo y luminaria encendida
-      for (let s = Math.ceil(s0 / 38) * 38; s < s1; s += 38) { if (tun(s)) continue; const p = at(s), sd = Math.round(s / 38) % 2 ? 1 : -1, b = off(p, sd * (hw + 0.55));
+      // farolas a los dos lados: poste, brazo y luminaria encendida
+      for (let s = Math.ceil(s0 / 38) * 38; s < s1; s += 38) for (const sd of [-1, 1]) { if (tun(s)) continue; const p = at(s), b = off(p, sd * (hw + 0.55));
         A.box(b, p.n, p.t, 0.09, 0.09, p.c[1] + 1, p.c[1] + 9.5, STEEL); A.box(off(p, sd * (hw - 0.6)), p.n, p.t, 1.2, 0.06, p.c[1] + 9.4, p.c[1] + 9.55, STEEL);
         Gl.box(off(p, sd * (hw - 1.5)), p.n, p.t, 0.55, 0.16, p.c[1] + 9.25, p.c[1] + 9.42, [1, 0.82, 0.52]); }
       // pórticos de señales
@@ -108,11 +149,19 @@
         const blue = rr() < 0.3; for (const o of [-hw * 0.5, hw * 0.5]) { const cc = off(p, o), f = [cc[0] - p.t[0] * 0.2, cc[1], cc[2] - p.t[2] * 0.2];
           Gl.box(f, p.n, p.t, 2.6, 0.05, p.c[1] + 5.4, p.c[1] + 7.9, blue ? [0.04, 0.16, 0.55] : [0.03, 0.3, 0.16]);
           for (let r = 0; r < 3; r++) Gl.box([f[0] - p.t[0] * 0.08, f[1], f[2] - p.t[2] * 0.08], p.n, p.t, 1.4 + (r % 2) * 0.7, 0.02, p.c[1] + 5.8 + r * 0.65, p.c[1] + 6.1 + r * 0.65, [0.9, 0.92, 0.9]); } }
+      if (PA && PA.s0 >= s0 && PA.s0 < s1) { const sd = PA.sd, sa = PA.s0, sb = PA.s0 + PA.len, oe = sd * (hw + PA.dep), om = sd * (hw + PA.dep * 0.5);
+        for (const [se, dir] of [[sa, 1], [sb, -1]]) { const p = at(se); A.quad(off(p, sd * (hw + 0.35)), off(p, oe), off(p, oe, 1.1), off(p, sd * (hw + 0.35), 1.1), CONC);   // muros de los extremos
+          wallTri(off(p, sd * (hw + 0.35)), off(p, oe), off(p, oe, 4)); wallTri(off(p, sd * (hw + 0.35)), off(p, oe, 4), off(p, sd * (hw + 0.35), 4)); }
+        for (let sv = sa + 12; sv < sb - 10; sv += 3.2) { const p = at(sv), q = at(sv + 0.12); for (const [a0, a1] of [[hw + 4, hw + 9.5], [hw + PA.dep - 6.5, hw + PA.dep - 1]]) Gl.quad(off(p, sd * a0, 0.09), off(q, sd * a0, 0.09), off(q, sd * a1, 0.09), off(p, sd * a1, 0.09), LINE); }   // plazas
+        for (let sv = sa + 20; sv < sb - 10; sv += 28) { const p = at(sv), gp = off(p, om); A.box(gp, p.n, p.t, 1.2, 1.0, ground(gp[0], gp[2]) - 0.3, p.c[1] - 1.6, CONC); A.box(gp, p.n, p.t, 0.12, 0.12, p.c[1], p.c[1] + 8, STEEL); Gl.box(off(p, om, 8), p.n, p.t, 1.6, 0.5, p.c[1] + 7.8, p.c[1] + 8.1, [1, 0.9, 0.75]); }   // farolas
+        { const p = at(sa + PA.len * 0.5), cs = off(p, sd * (hw + PA.dep - 6)); A.box(cs, p.n, p.t, 4, 18, p.c[1], p.c[1] + 4.5, [0.78, 0.78, 0.76], [0.3, 0.3, 0.32]);   // tiendita (24 h) con escaparate y máquinas de bebidas
+          Gl.box(off(p, sd * (hw + PA.dep - 10.05), 0), p.n, p.t, 0.04, 14, p.c[1] + 0.6, p.c[1] + 2.8, [0.95, 0.97, 1]); Gl.box(off(p, sd * (hw + PA.dep - 10.1), 0), p.n, p.t, 0.06, 18.2, p.c[1] + 3.6, p.c[1] + 4.4, [0.1, 0.55, 0.3]);
+          for (let k = 0; k < 4; k++) { const pv = at(sa + PA.len * 0.5 + 20 + k * 1.3); Gl.box(off(pv, sd * (hw + PA.dep - 8.5)), pv.n, pv.t, 0.45, 0.55, pv.c[1], pv.c[1] + 1.85, [[0.9, 0.15, 0.15], [0.15, 0.45, 0.95], [0.95, 0.95, 0.95], [0.95, 0.75, 0.1]][k]); } } }
       chunks.push({ A, Gl, tris, c: at(s0 + len / 2).c, s0, s1 });
     }
     // ---------- la ciudad ----------
-    const B = new BRR.MeshBuilder(null), TX = TEXS(); TX.forEach((t, k) => B.textures.set('KJW' + k, t));
-    const clear = (x, z, r) => !(near(x, z, 2) && N.d < r);
+    const B = new BRR.MeshBuilder(null), TX = TEXS(); TX.forEach((t, k) => B.textures.set('KJW' + k, t)); const signK = new Map(), SLOTS = 105, slotH = [], atlas = { w: 1024, h: 1024, data: new Uint8Array(1024 * 1024 * 4), smooth: true }; B.textures.set('KJS', atlas);
+    const clear = (x, z, r) => !(near(x, z, 2) && N.d < r) && !(inPA && inPA(x, z));
     const facade = (a, b, y0, y1, v, R2) => { const W = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = Math.max(1, Math.round(W / 2.3)), ny = Math.max(1, Math.round((y1 - y0) / 3.1)), g = B.group('tex:KJW' + v);
       for (let ix = 0; ix < nx; ix += 16) for (let iy = 0; iy < ny; iy += 16) { const wx = Math.min(16, nx - ix), wy = Math.min(16, ny - iy), u0 = (R2() * (17 - wx) | 0) / 16, v0 = (R2() * (17 - wy) | 0) / 16, u1 = u0 + wx / 16, v1 = v0 + wy / 16;
         const P = (fx, fy) => [a[0] + (b[0] - a[0]) * fx, y0 + (y1 - y0) * fy, a[2] + (b[2] - a[2]) * fx], f0 = ix / nx, f1 = (ix + wx) / nx, g0 = iy / ny, g1 = (iy + wy) / ny;
@@ -127,6 +176,13 @@
       if (h > 70) Gl.box([c[0], 0, c[2]], p.t, p.n, 0.5, 0.5, y1, y1 + 1.2, [1, 0.12, 0.06]);   // baliza roja
       if (R2() < 0.3 && h > p.c[1] - gy + 8) { const col = NEON[R2() * NEON.length | 0], fx = (R2() - 0.5) * 0.6, e = [c[0] + p.t[0] * fx * w - p.n[0] * sd * (d / 2 + 0.15), 0, c[2] + p.t[2] * fx * w - p.n[2] * sd * (d / 2 + 0.15)], yb = p.c[1] + 3 + R2() * Math.max(1, h - (p.c[1] - gy) - 12);
         if (R2() < 0.55) Gl.box(e, p.t, p.n, 0.9, 0.12, yb, yb + 5 + R2() * 6, col); else Gl.box(e, p.t, p.n, 3 + R2() * 3, 0.12, yb, yb + 1.8, col); }   // neón: vertical u horizontal
+      if (GLY && setback < 17 && R2() < 0.6) { const word = GLY.words[R2() * GLY.words.length | 0], ci = R2() * SIGNC.length | 0, key = word + ci;   // cartel vertical saliendo de la fachada, de cara a los coches que vienen
+        let tk = signK.get(key); if (tk == null) { if (signK.size >= SLOTS) tk = [...signK.values()][R2() * SLOTS | 0]; else { tk = signK.size; signK.set(key, tk); const t = signTex(word, ci), ox = (tk % 21) * 48, oy = (tk / 21 | 0) * 204;   // todos los carteles en una sola textura (atlas)
+            for (let y = 0; y < t.h; y++) atlas.data.set(t.data.subarray(y * 48 * 4, (y + 1) * 48 * 4), ((oy + y) * 1024 + ox) * 4); slotH[tk] = t.h; } }
+        const nf = sd * (hw + 0.7 + setback), X0 = Math.min(nf, nf - sd * 2.3), X1 = Math.max(nf, nf - sd * 2.3), hg = 2.3 * slotH[tk] / 48, yb = p.c[1] + 0.6 + R2() * 3.5, tf = (R2() - 0.5) * 0.7 * w;
+        if (yb + hg < gy + h - 1) { const Pp = (X, y) => [p.c[0] + p.t[0] * tf + p.n[0] * X, y, p.c[2] + p.t[2] * tf + p.n[2] * X], g = B.group('tex:KJS');
+          const L0 = Pp(X0, yb), R0 = Pp(X1, yb), R1 = Pp(X1, yb + hg), L1 = Pp(X0, yb + hg), u0 = (tk % 21) * 48 / 1024, u1 = u0 + 47.5 / 1024, v0 = (tk / 21 | 0) * 204 / 1024, v1 = v0 + (slotH[tk] - 0.5) / 1024;
+          for (const [v, uv] of [[L0, [u0, v1]], [R0, [u1, v1]], [R1, [u1, v0]], [L0, [u0, v1]], [R1, [u1, v0]], [L1, [u0, v0]], [L0, [u1, v1]], [R1, [u0, v0]], [R0, [u0, v1]], [L0, [u1, v1]], [L1, [u1, v0]], [R1, [u0, v0]]]) { g.pos.push(v[0], v[1], v[2]); g.uv.push(uv[0], uv[1]); g.lay.push(0); } } }
       return true; };
     for (const sd of [-1, 1]) { const R2 = rnd(sd > 0 ? 7001 : 9103);
       for (let s = 0; s < total;) { const w = 16 + R2() * 26, d = 14 + R2() * 22, u = R2(), h = u < 0.55 ? 20 + R2() * 28 : u < 0.88 ? 48 + R2() * 45 : 95 + R2() * 70; building(s + w / 2, sd, 5 + R2() * 16, w, d, h, R2); s += w + 3 + R2() * (R2() < 0.15 ? 40 : 9); }
