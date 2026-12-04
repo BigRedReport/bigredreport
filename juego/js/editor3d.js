@@ -142,7 +142,7 @@
     cv.addEventListener('mouseleave', () => { mouse.in = false; });
     cv.addEventListener('mousedown', e => { cv.focus(); const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; padMode = false; onDown(e.button, e); e.preventDefault(); });
     addEventListener('mouseup', e => { if (isOpen) onUp(e.button, e); });
-    cv.addEventListener('wheel', e => { e.preventDefault(); if (e.altKey && sel.length) { nudgeY(-Math.sign(e.deltaY) * (e.ctrlKey ? 1 : 0.5)); return; } if (e.shiftKey && sel.length) { rotSel(-Math.sign(e.deltaY) * 15); return; } const k = Math.exp(e.deltaY * 0.0012); if (k < 1 && T) { camMats(); const h = hitTerrain(rayAt(mouse.x, mouse.y)); if (h) { const f = 1 - k; cam.t[0] += (h.p[0] - cam.t[0]) * f; cam.t[2] += (h.p[2] - cam.t[2]) * f; } } zoom(k); }, { passive: false });   // rueda: zoom hacia donde apunta el ratón
+    cv.addEventListener('wheel', e => { e.preventDefault(); if (e.altKey && sel.length) { nudgeY(-Math.sign(e.deltaY) * (e.ctrlKey ? 1 : 0.5)); return; } if (e.shiftKey && sel.length) { rotSel(-Math.sign(e.deltaY) * 15); return; } const k = Math.exp(e.deltaY * 0.0012); if (k < 1 && T) { camMats(); const ry = rayAt(mouse.x, mouse.y), h = mode === 'derby' ? (q => q && { p: q })(rayPlaneY(ry, 8)) : hitTerrain(ry); if (h) { const f = 1 - k; cam.t[0] += (h.p[0] - cam.t[0]) * f; cam.t[2] += (h.p[2] - cam.t[2]) * f; } } zoom(k); }, { passive: false });   // rueda: zoom hacia donde apunta el ratón
     addEventListener('keydown', e => { if (!isOpen || !T) return; const tg = e.target, typing = tg && (tg.tagName === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' && tg.size > 1); if (typing && !(e.ctrlKey && /^[sz]$/i.test(e.key))) return; onKey(e); });
     addEventListener('keyup', e => { keys[e.code] = false; });
     addEventListener('resize', () => { if (isOpen) resize(); });
@@ -320,7 +320,7 @@
   function rayAt(px, py) { const d = Math.min(2, devicePixelRatio || 1), W = cv.width / d, H = cv.height / d, nx = px / W * 2 - 1, ny = 1 - py / H * 2, a = xf4(IVP, [nx, ny, -1, 1]), b = xf4(IVP, [nx, ny, 1, 1]);
     const p0 = a.slice(0, 3).map(v => v / a[3]), p1 = b.slice(0, 3).map(v => v / b[3]); return { o: p0, d: V().norm(V().sub(p1, p0)) }; }
   function proj(p) { const d = Math.min(2, devicePixelRatio || 1), W = cv.width / d, H = cv.height / d, c = xf4(VP, [p[0], p[1], p[2], 1]); if (c[3] <= 0.01) return null; return [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H]; }
-  function hitTerrain(ray) { const { o, d } = ray; let t = 0, prev = null; const step = 2;
+  function hitTerrain(ray) { if (!disp || mode === 'derby') return null; const { o, d } = ray; let t = 0, prev = null; const step = 2;
     for (let i = 0; i < 2600; i++, t += step) { const p = V().madd(o, d, t), cx = p[0] / CS, cz = -p[2] / CS; if (t > 50 && (cx < -40 || cz < -40 || cx > 296 || cz > 296) && (d[1] >= 0 || p[1] < -20)) break;
       const inside = cx >= 0 && cz >= 0 && cx <= 255 && cz <= 255, gy = inside ? groundY(cx, cz) : 0, above = p[1] - gy;
       if (above < 0) { let a = t - step, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2, q = V().madd(o, d, m), qx = q[0] / CS, qz = -q[2] / CS; if (q[1] - groundY(Math.max(0, Math.min(255, qx)), Math.max(0, Math.min(255, qz))) < 0) b = m; else a = m; }
