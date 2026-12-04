@@ -15,6 +15,11 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - Motocross: logros nuevos, contrarreloj en los mapas de Baja, los controles se marcan al tocar el cilindro, derrape de cola, caballito más suave y polvo del color del suelo.
 - Kanjo: el Cívico llega a 215 km/h como los demás.
 
+**Novedades de la 1.2.10**
+- Editor de mapas: ya se pueden crear arenas de Destruction Derby (el botón «Crear» se escondía al elegir ese modo).
+- Al abrir el editor sale la lista de mapas (antes se reabría siempre el último); botones «Volver al mapa» y «Salir del editor»; con mando, Back/Select vuelve a la lista o sale, y la lista se maneja con la cruceta.
+- Arreglado un cierre del juego al activar el derby en un mapa que no es arena (#45) y otro al pulsar A con el mando en un desplegable vacío (#46).
+
 **Novedades de la 1.2.8**
 - Motocross: checkpoints como cilindros de luz de 20 m con flecha al siguiente (fuera los pórticos); disponible online y con los modos extra (eliminación, bomba, zombis, polis y cacos); mapas de baja también en el modo libre general.
 - Moto de cross: se inclina en el aire hacia delante o atrás, caballito más alto y giro mucho más ágil.
