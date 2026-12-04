@@ -44,7 +44,7 @@ mn, mx = V.min(0) / sc, V.max(0) / sc
 out = {'body': {'v': base64.b64encode(np.array(V, '<i2').tobytes()).decode(), 'f': base64.b64encode(np.array(F, '<u2').tobytes()).decode(),
                 'c': base64.b64encode(np.array(C, 'u1').tobytes()).decode(), 'sc': sc},
        'cols': [c if isinstance(c, str) else list(c) for c in cols],
-       'wheels': {'front': [0.775, -1.27, 0.285, 0.2], 'rear': [0.775, 1.36, 0.285, 0.2]},
+       'wheels': {'front': [0.75, -1.27, 0.285, 0.1], 'rear': [0.75, 1.36, 0.285, 0.1]},
        'ext': [[round(x, 4) for x in mn], [round(x, 4) for x in mx]]}
 assert len(V) < 65536
 json.dump(out, open('/home/claude/civico9_mesh.json', 'w'))

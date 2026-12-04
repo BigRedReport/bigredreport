@@ -72,6 +72,8 @@
     d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true });
   }
   async function custom(files, name, lvl, team, extra, C) {
+    // coches del Kanjo Loop sin color propio: con el color del equipo (como los rivales, que llevan el suyo)
+    if (!extra.paint && /^(CIVICO|CIVICO9|SUPREMO|HORIZONTE|ROTATIVO)$/i.test(name) && team >= 1 && team <= 6) extra = { ...extra, paint: [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][team - 1] };
     const d = await orig(files, C.base, lvl, team, { ...extra, paint: null, logo: null, logoHi: null });
     const paint = (extra.paint || [238, 238, 234]).map(v => v / 255);
     const gl = extra.glass ? extra.glass.map(v => v / 255 * 0.8) : null;   // cristales del garaje
@@ -463,7 +465,7 @@
       return { ...d, name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] - 0.04, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
         brakeSpots: [[-0.58, yb, zb], [0.58, yb, zb]], headl: [[-0.48, 0.71 + G, zf], [0.48, 0.71 + G, zf]], nitro: [0.32, 0.38 + G, zb + 0.04], decoParts: [], headPos: null }; }
     const yb = (BB ? 0.55 : 0.85) + G, zb = mx[2] - 0.04, zf = mn[2] + 0.08;
-    return { ...d, gearF, name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] - 0.04, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
+    return { ...d, gearF, gearDrift: d.gearF.map(r => [r[0] * 1.45, r[1] * 1.9, ...r.slice(2)]), name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] - 0.04, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
       brakeSpots: [[BB ? -0.5 : -0.6, yb, zb], [BB ? 0.5 : 0.6, yb, zb]], headl: [[BB ? -0.48 : -0.6, (BB ? 0.56 : 0.62) + G, zf], [BB ? 0.48 : 0.6, (BB ? 0.56 : 0.62) + G, zf]], nitro: [0.35, 0.25 + G, zb + 0.04], decoParts: [], headPos: null };
   }
   // ---------- moto aérea (Marte, Venus y la Luna): malla del modelo (hoverbike_data.js) sobre el jet car (misma física: flota y se maneja como él), con el piloto a horcajadas ----------

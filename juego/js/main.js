@@ -1724,7 +1724,7 @@
   async function swapVehicle(veh) {
     const h = humans[0]; if (!h || !lvl || !veh || veh === h.car.def.name || !files.has(veh + '.VHC')) return;   // (aviso de la 0.53: vehículo vacío)
     const old = h.car, d = await BRR.loadVehicle(files, veh, lvl, old.team, { glass: garGlass(garMine(veh)), gar: garMine(veh), logo: await myLogoRGBA(), logoHi: opt.logo === 'custom' ? await logoHiOf(opt.customLogoHi || opt.customLogo) : myLogoData() ? await logoHiOf(myLogoData()) : null, paint: hexRGB(opt.paint) });
-    const c = new BRR.Car(d, lvl); Object.assign(c, { team: old.team, isPlayer: true, human: 0, paintHex: old.paintHex, teamName: old.teamName, headDraw: old.headDraw, gpMode: old.gpMode, driftMode: old.driftMode, nitros: old.nitros, nitroInf: old.nitroInf });
+    const c = new BRR.Car(d, lvl); Object.assign(c, { team: old.team, isPlayer: true, human: 0, paintHex: old.paintHex, teamName: old.teamName, headDraw: old.headDraw, gpMode: old.gpMode, driftMode: old.driftMode, nitros: old.nitros, nitroInf: old.nitroInf }); driftGear(c);
     const f = old.forward(); c.reset(old.p[0], old.p[2], Math.atan2(-f[0], -f[2]), old.p[1]);
     garApply(c, garMine(veh));
     h.car = c; if (h === humans[0]) car = c; h.draw = R.upload(d.mesh); h.dd = vehDraw(d); if (h === humans[0]) carDraw = { body: h.draw, ...vehDraw(d) }; { const rw = rimWheels(d, garMine(d.name)); if (rw) carDraw = { ...carDraw, wheels: carDraw.wheels.map((w, i) => rw[i] || w) }; } h.cam.init = h.cam.posInit = false; if (fx) fx.reset();
@@ -2368,7 +2368,9 @@
   }
   // ---------- Grand Prix: circuitos largos de verdad, todo más rápido; carrera suelta o campeonato con puntos ----------
   const GP_CARS = ['RRULTRA', 'RRAZUL', 'RRMANDA', 'RRRYUKYU'];   /* los coches del Grand Prix (el GT Racer se retiró; si queda guardado en algún sitio, sale el primero) */
-  const DRIFT_CARS = ['PANDA', 'BAV30', 'ZETA35'], GP_PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  // en el modo drift, los coches del Kanjo (Supremo, Rotativo) llevan el motor de los coches de drift (mucho par, menos punta)
+  function driftGear(c) { if (c.driftMode && c.def.gearDrift && c.def.gearF !== c.def.gearDrift) { c.def = { ...c.def, gearF: c.def.gearDrift }; c._top = 0; } }
+  const DRIFT_CARS = ['PANDA', 'BAV30', 'ZETA35', 'SUPREMO', 'ROTATIVO'], GP_PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const isF1 = () => qmode === 'f1' || crazyPick === 'f1', isKart = () => qmode === 'kart' || crazyPick === 'kartgp', chK = () => isF1() ? 'f1Ch' : isKart() ? 'kartCh' : 'gpCh', chKind = () => isKart() ? 'kart' : 'gp';   // la Fórmula 1 y el karting tienen su propio campeonato   // el modo Fórmula 1 tiene su propio campeonato
   let gpMode = false, gpRace = false, gpBack = false, gpSel = null, gpCur = null, gpKind = 'gp', gpSelD = null;   // gpKind: la misma ventana sirve para el Grand Prix y para el modo drift
   const gpTracks = (k = 'gp') => { const L = ((k === 'drift' ? BRR.DRIFT_TRACKS : k === 'kart' ? BRR.KART_TRACKS : k === 'kanjo' ? BRR.KANJO_TRACKS : k === 'mx' ? BRR.MX_TRACKS : BRR.GP_TRACKS) || []).filter(g => (BRR.BUILTIN_TRACKS || []).some(t => t.id === g.id)).map(g => ({ ...g, t: BRR.BUILTIN_TRACKS.find(t => t.id === g.id) }));
@@ -3045,7 +3047,7 @@
     const mode = ttMode || tourMode || rpLoad ? 'normal' : netRace ? (netRace.crazy || 'normal') : !freeMode ? crazyPick : 'normal';
     for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { c.out = !!c.spec; c.outN = 0; c.vmul = 1; c.bombLeft = BOMB_T; c.cop = false; c.robber = false; }
     if (!(netRace && netRace.role === 'spec')) $('specbar').hidden = true; if (lvl.derby) derbySpawn();   /* Destruction Derby: cada uno en su sitio de la arena */
-    crazyId++; crazy = null; kart = null; driftMode = mode === 'drift'; for (const h of humans) { h.car.driftMode = driftMode; h.drift = null; }
+    crazyId++; crazy = null; kart = null; driftMode = mode === 'drift'; for (const h of humans) { h.car.driftMode = driftMode; driftGear(h.car); h.drift = null; }
     for (const h of humans) h.car.driftB = driftMode && opt.driftPhys === 'B';   // física del drift: A (la de siempre) o B (arcade)
     gpMode = mode === 'gp' || mode === 'f1' || isGPLevel(curLevelId) || isKanjoLevel(curLevelId); const kartReal = mode === 'kartgp' || isKartLevel(curLevelId); for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { c.gpMode = gpMode; c._top = 0; if (gpMode) c.nitros = 0; c.kartMode = kartReal && c.def.name === 'KART'; if (kartReal) c.nitros = 0; if (c.kartMode) c.vmul = 0.82; }   // karting: punta de ~85 km/h, igual para todos   // karting: punta de ~85 km/h (el «crazy kart» va como siempre)   // karting: física propia del kart (en el modo «crazy kart» se conduce como siempre)   // GP: sin nitros (es el «gran turismo» de Big Red Racing)   // Grand Prix: todos más rápidos (también la IA) driftNet = driftMode && netRace ? { sc: new Map(), t: 0, sendT: 0, over: false } : null;
     if (driftMode || gpMode || mode === 'kartgp' || !CRAZY_NAME[mode] || humans.length + rivals.length < 2) return;
