@@ -7,6 +7,17 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.11**
+- Kanjo Loop · Osaka: rutas completa (10,3 km), media (4,9 km) y corta (3,3 km), en una sola tarjeta con el desplegable «Ruta»; cuestas en el loop grande.
+- Kanjo Loop · Tokyo C1: alturas reales (viaductos, trinchera de Ginza y túneles), tramos en trinchera con muros altos y ruta interior (el otro sentido).
+- Decorado del Kanjo: carteles verticales de tiendas con letras japonesas, barandillas, línea amarilla en el centro, flechas y letras pintadas en el asfalto, farolas a los dos lados y un aparcamiento para pararse y quedar.
+- Coches nuevos en el Kanjo: Cívico, Cívico 9 y Vilsia 13; el Cívico de antes se llama ahora Cívico 6. Tu coche del Kanjo lleva el color de tu equipo.
+- Modo drift: también el Supremo, el Rotativo y el Vilsia 13, con el manejo de los coches de drift.
+- Mínimo 50: carrocería nueva con faros, rejilla, pilotos y techo blanco.
+- Baja: muchos más árboles (Beaver County, Cochabamba, Mogollon Rim y Wrek), cactus (Turtle Rock, Moonshine y Mesa Baja) y piedras de varias formas y tamaños en todos los mapas; música propia del motocross; el selector ya no dice «por libre, de control en control».
+- Destruction Derby: avisos con sonido de primera sangre, multi (dos seguidos o a la vez), doble, triple, imparable, dominando, arrasando y madre mía.
+- Editor de derby: el zoom con la rueda del ratón hacia delante ya funciona.
+
 **Novedades de la 1.2.9**
 - Editor de mapas en 3D (PC, Mac y Linux; en Android sigue el 2D): cámara libre con ratón, teclado o mando, pinceles de terreno, suelo, recorrido, objetos con asas (mover, subir, girar), deshacer, portada, hora, clima y lugar.
 - Al crear un mapa se elige el modo: Normal, Motocross (Baja: salida, waypoints y meta, árboles y balas de paja), Kanjo (autopista elevada, túneles con luz amarilla y ciudad automática) o Destruction Derby (vigas, losas y rampas que se mueven, estiran e inclinan, con imán que las nivela).

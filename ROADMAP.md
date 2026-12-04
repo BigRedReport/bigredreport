@@ -249,4 +249,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Motocross online, con modos extra y checkpoints de luz; coches del GP con más detalle (1.2.8)
 - [x] Editor de mapas en 3D con modos Motocross, Kanjo y Derby, formas e inventario; pantalla de mapas nueva; logros de motocross (1.2.9)
 - [x] Arreglos del editor (crear arenas de derby, salir del mapa) y de dos cierres automáticos (1.2.10)
+- [x] Kanjo con rutas de Osaka, Tokyo C1 con alturas reales, decorado nuevo, aparcamiento y coches nuevos; más vegetación en Baja; avisos del derby (1.2.11)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
