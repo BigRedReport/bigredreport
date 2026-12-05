@@ -1063,7 +1063,8 @@
   }
   $('t_reset').onclick = () => { if (confirm('¿Empezar un torneo nuevo? Se pierde el progreso.')) { tset(tnew()); renderTourn(); } };
   $('t_go').onclick = () => {
-    const T = tget() || tnew(); if (T.over) return; tset(T);
+    if (!front || !front.series || !front.series.length) return;   // (aún no han cargado los datos del juego)
+    const T = tget() || tnew(); if (T.over || !front.series[T.series]) return; tset(T);
     const id = front.series[T.series].use[T.idx], t = front.tracks.find(x => x.id === id);
     if (audio) audio.init(); tourMode = true; opt.rivals = 5; opt.diff = +$('t_diff').value;
     startRace(id, (t && t.cars && t.cars[0]) || 'JEEP', +$('t_team').value, 0);
