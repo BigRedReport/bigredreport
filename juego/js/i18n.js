@@ -69,7 +69,7 @@
     new MutationObserver(ms => { if (!D) return; for (const m of ms) {
       if (m.type === 'characterData') doText(m.target);
       else if (m.type === 'attributes') doAttrs(m.target);
-      else for (const n of m.addedNodes) walk(n); } })
+      else for (const n of m.addedNodes) { try { walk(n); } catch (e) { } } } })   // (nodos ajenos, p. ej. de extensiones del navegador: Firefox no deja ni mirarlos)
       .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
