@@ -14,34 +14,48 @@ Ein von Fans erstellter Port von **Big Red Racing** (Big Red Software, 1995) fü
 - 🪟 **Windows:** [BigRedReport-Windows.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Windows.zip) · 🐧 **Linux:** [BigRedReport-Linux.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux.tar.gz) · 🍎 **Mac:** [BigRedReport-Mac.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Mac.zip) · 🍓 **Linux ARM64** (Raspberry Pi…): [BigRedReport-Linux-ARM64.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux-ARM64.tar.gz)
 - ⬇️ **Alle Downloads:** [neueste Version](https://github.com/BigRedReport/bigredreport/releases/latest)
 - 🗺️ **Roadmap:** [ROADMAP.md](ROADMAP.md)
-- 🐞 **Fehler melden:** *Issues* (use the “Report a bug” template) or the form on the website
-- 💬 **Kommentare:** [on the website](https://bigredreport.github.io/bigredreport/#comentarios)
-- ❤️ **Projekt unterstützen:** [Ko-fi](https://ko-fi.com/bigredreport) or the *Sponsor* button above
+- 🐞 **Fehler melden:** *Issues* (Vorlage „Report a bug“) oder das Formular auf der Website
+- 💬 **Kommentare:** [auf der Website](https://bigredreport.github.io/bigredreport/#comentarios)
+- ❤️ **Projekt unterstützen:** [Ko-fi](https://ko-fi.com/bigredreport) oder der *Sponsor*-Button oben
+
+## ▶️ Trailer
+
+[![Trailer auf YouTube ansehen](https://img.youtube.com/vi/ObykvqRhwmQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=ObykvqRhwmQ)
+
+## Neuigkeiten
+
+- **Offizieller Trailer** (5. Dez. 2026): die Strecken und Fahrzeuge von 1995 bei Tag, Nacht, Regen, Nebel und Schnee, die neuen Menüs und alle neuen Modi. [Auf YouTube ansehen](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.2.12:** Der Mínimo 50 ist so groß wie der Mini des Spiels, und der Fahrer der Avispa sitzt richtig.
+- **1.2.11:** Kanjo Loop erneuert (Osaka mit langer, mittlerer und kurzer Route; Tokyo C1 mit echten Höhen, Graben und Innenroute), neue Autos Cívico, Cívico 9 und Vilsia 13, Wälder, Kakteen und Felsen in Baja und ein Sprecher im Destruction Derby.
+- **1.2.9:** 3D-Karteneditor mit Geländepinseln, Objekten, Formen und Karten für Motocross, Kanjo und Destruction Derby.
+
+Alle Neuigkeiten: [NOTAS.md](NOTAS.md)
 
 ## Funktionen
 
-- **Originalspiel von 1995:** mit F2 startet das originale RACING.EXE in einem eingebauten DOS-Emulator (DOSBox), mit deiner eigenen Kopie, Bildfiltern (scharf, weich oder CRT) und Gamepad.
-- **Grafik:** hohe Auflösung, moderne Beleuchtung mit Sonne und Schatten (oder der originale Look von 1995), geglättetes Gelände, Rauch und Staub, Wellen auf dem Wasser, Ultrawide-Unterstützung und unbegrenzte Bildrate
-- **Gegner:** die aufgezeichneten Rennen des Originalspiels oder eine neue KI, im Pulk und mit saubereren Starts
-- **Mehrspieler:** geteilter Bildschirm für bis zu 8 Spieler und Online-Spiel für bis zu 12, mit Wiederverbindung, Host-Wechsel sowie Text- und Sprachchat
-- **Dein Team:** wähle Kopf und Körper des Fahrers, Teamnamen, Logos (auch eigene), RGB-Farben und mehr als 35 Hupen
-- **Barrierefreiheit und Optionen:** anpassbare Steuerung, Fahrhilfen, Farbenblind-Modi, 6 Sprachen und über 60 Erfolge
-- **Modi:** Schnelles Rennen, Meisterschaft, Zeitfahren mit fliegendem Start, Wochen-Challenge, freier Modus, **Grand Prix** und **Formel 1** auf realistisch angelehnten Strecken, **Drift** im Tandem, Kart mit Items, Eliminierung, heiße Bombe, Zombies und Räuber und Gendarm.
-- **Kreative:** Strecken-Editor (Gelände, Straße, Objekte, Tribünen, Boxen, automatische Curbs) und Community-Strecken zum Veröffentlichen, Bewerten und automatischen Laden online.
-- **Garage:** Felgen, Neon, Scheiben, Lichter und Turbofarbe; neue Autos (GT Racer, GT Sprint, Panda 86, Bávaro 30, Zeta 35, Gokart und ein Formelwagen).
-- **Plattformen:** Browser, Windows, Linux, Steam Deck und Android, mit automatischen Updates.
-- **Mehr:** TV-Kameras, Fotomodus, Zeitfahren mit Online-Bestenlisten, Stunt-Modus mit Rampen und Tricks, Profile und Mods
+- **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
+- **Grafik:** hohe Auflösung, moderne Beleuchtung mit Sonne und Schatten (oder der Look von 1995), HD-Texturen, Wasser mit Wellen und Spiegelungen, Rauch, Staub und sichtbare Schäden, Ultrawide-Bildschirme und jede Bildwiederholrate.
+- **Tageszeit und Wetter:** Morgengrauen, Mittag, Sonnenuntergang oder Nacht mit Scheinwerfern; Regen, Nebel oder Schnee auf jeder Strecke.
+- **12 Spielmodi:** Schnelles Rennen, Meisterschaft, Zeitfahren mit Geist und Online-Bestenlisten, freier Modus mit Rampen und Stunts, Wochen-Challenge sowie die neuen Modi **Grand Prix**, **Formel 1**, **Kart**, **Drift**, **Kanjo Loop** (Osaka und Tokyo C1 bei Nacht, mit Verkehr), **Motocross & Baja** und **Destruction Derby**.
+- **Verrückte Modi:** Eliminierung, heiße Bombe, Zombie-Infektion und Räuber und Gendarm.
+- **Rund 30 neue Fahrzeuge:** Kanjo- und Drift-Autos (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand-Prix-Autos (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formelwagen, Gokart, Motocross-Maschine, Jetski, der Roller Avispa, der Mínimo 50 und mehr.
+- **Garage:** Felgen, Neons, getönte Scheiben, Licht- und Turbofarbe, Fahrhöhe, Sturz, matte, Metallic- oder Perlmuttlackierung, Zweifarbig, Streifen und Startnummer.
+- **Mehrspieler:** geteilter Bildschirm für 2 bis 8, serverloses Online-Spiel für bis zu 12 (auch in Grand Prix, Formel 1, Kart, Drift, Kanjo Loop und Motocross), LAN, Freundesliste, Text- und Sprachchat.
+- **3D-Karteneditor:** Gelände, Strecke, Objekte und Formen für normale Strecken, Grand Prix, Drift, Kart, Motocross, Kanjo und Destruction-Derby-Arenen; veröffentliche deine Karten und spiele die der Community.
+- **Dein Team:** Kopf und Körper des Fahrers, Teamname, über 40 Logos oder dein eigenes, RGB-Farben und über 35 Hupen.
+- **Außerdem:** 88 Erfolge, Wiederholungen, TV-Kameras, Fotomodus, 6 Sprachen, Farbenblind-Modi, Fahrhilfen, jeder Controller und Mods.
+- **Plattformen:** Windows, Mac und Linux (App mit automatischen Updates), Browser, Android und Steam Deck.
 
-## Code,Der Ordner [`juego/`](juego/) enthält das Spiel: JavaScript + WebGL2, ohne Abhängigkeiten. Ein optionaler Dedicated Server befindet sich in `juego/server/` (Node.js).
+## So spielst du
 
-1. Du brauchst deine **eigene Originalkopie** von Big Red Racing (den Ordner `BIGRED`; mit einem CD-Abbild kann auch die Spielmusik abgespielt werden).
-2. Lade die Windows- oder Linux-App herunter (entpacken und `BigRedReport` öffnen) oder spiele im Web (Chrome oder Edge).
-3. Drücke **PRESS START** und wähle den Ordner deines Originalspiels aus. Mit F2 öffnest du das neue Menü.
+1. Du brauchst deine **eigene Originalkopie** von Big Red Racing (den Ordner `BIGRED`; mit dem CD-Abbild läuft auch die Musik des Spiels).
+2. Lade die App für Windows, Mac oder Linux herunter (entpacken und `BigRedReport` öffnen), installiere die Android-APK oder spiele im Browser (Chrome oder Edge).
+3. Drücke **PRESS START** und wähle den Ordner deines Originalspiels. F2 für das Originalspiel von 1995.
 
-## D
+## Code
 
-i
+Der Ordner [`juego/`](juego/) enthält das Spiel: JavaScript + WebGL2, ohne Abhängigkeiten. Ein optionaler Dedicated Server befindet sich in `juego/server/` (Node.js).
 
 ---
 
-undefined
+Dieser Port liest die Dateien deiner eigenen Kopie und **enthält oder verbreitet keine Spieldaten**. Ein kostenloses Fanprojekt ohne Verbindung zu Big Red Software, Domark oder den heutigen Rechteinhabern. Spenden finanzieren Website, Server und Werkzeuge; das Spiel bleibt immer kostenlos.

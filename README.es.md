@@ -18,29 +18,43 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 - 💬 **Comentarios:** [en la web](https://bigredreport.github.io/bigredreport/#comentarios)
 - ❤️ **Apoyar el proyecto:** [Ko-fi](https://ko-fi.com/bigredreport) o el botón *Sponsor* de arriba
 
+## ▶️ Tráiler
+
+[![Ver el tráiler en YouTube](https://img.youtube.com/vi/ObykvqRhwmQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=ObykvqRhwmQ)
+
+## Novedades
+
+- **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.2.12:** el Mínimo 50 mide como el Mini del juego y el piloto de la Avispa va bien sentado.
+- **1.2.11:** Kanjo Loop renovado (Osaka con rutas completa, media y corta; Tokyo C1 con alturas reales, trinchera y ruta interior), coches nuevos Cívico, Cívico 9 y Vilsia 13, bosques, cactus y piedras en Baja y locutor en Destruction Derby.
+- **1.2.9:** editor de mapas en 3D con pinceles de terreno, objetos, formas y mapas de Motocross, Kanjo y Destruction Derby.
+
+Todas las novedades: [NOTAS.md](NOTAS.md)
+
 ## Qué tiene
 
-- **Juego original de 1995:** con F2 se arranca el RACING.EXE original en un emulador DOS integrado (DOSBox), con tu propia copia, filtros de imagen (nítido, suave o CRT) y mando.
-- **Gráficos:** alta resolución, iluminación con sol y sombras (o la de 1995), suelo suavizado, humo y polvo, agua con olas, ultrapanorámicas y cualquier frecuencia.
-- **Rivales:** las carreras grabadas del juego original o una IA nueva, en pelotón y con salidas limpias.
-- **Multijugador:** pantalla partida hasta 8 y online sin servidor hasta 12, con reconexión, cambio de anfitrión, chat de texto y de voz.
-- **Tu escudería:** cabeza y cuerpo del piloto, nombre de equipo, logos (también propios), color RGB y más de 35 bocinas.
-- **Para todos:** controles a gusto, ayudas de conducción, colores para daltonismo, 6 idiomas y más de 60 logros.
-- **Modos:** carrera rápida, campeonato, contrarreloj con salida lanzada, reto semanal, modo libre, **Grand Prix** y **Fórmula 1** en circuitos de estilo real, modo **drift** con tándems, kart con objetos, eliminación, bomba caliente, zombis y polis y cacos.
-- **Creadores:** editor de circuitos (terreno, carretera, objetos, gradas, boxes, pianos automáticos) y circuitos de la comunidad que se publican, se votan y se descargan solos en el online.
-- **Garaje:** llantas, neones, cristales, faros y color del turbo; coches nuevos como GT Racer, GT Sprint, Panda 86, Bávaro 30, Zeta 35, go-kart y un fórmula.
-- **Plataformas:** navegador, Windows, Linux, Steam Deck y Android, con actualizaciones automáticas.
-- **Extras:** cámaras de televisión, modo foto, contrareloj con clasificación online, modo libre con rampas y acrobacias, perfiles y mods.
+- **El juego original de 1995, reconstruido:** los 25 circuitos y los 20 vehículos originales, con los rivales grabados del juego; o pulsa F2 para jugar el RACING.EXE original en un emulador de DOS integrado.
+- **Gráficos:** alta resolución, iluminación moderna con sol y sombras (o la original de 1995), texturas HD, agua con olas y reflejos, humo, polvo y daños visibles, pantallas ultrapanorámicas y cualquier frecuencia.
+- **Hora y clima:** amanecer, mediodía, atardecer o noche con faros; lluvia, niebla o nieve en todos los circuitos.
+- **12 modos de juego:** carrera rápida, campeonato, contrarreloj con fantasma y clasificación online, modo libre con rampas y acrobacias, reto semanal, y los nuevos **Grand Prix**, **Fórmula 1**, **Karting**, **Drift**, **Kanjo Loop** (Osaka y Tokyo C1 de noche y con tráfico), **Motocross y Baja** y **Destruction Derby**.
+- **Modos locos:** eliminación, bomba caliente, infección zombi y polis y cacos.
+- **Unos 30 vehículos nuevos:** coches de Kanjo y drift (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), del Grand Prix (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), fórmula, go-kart, moto de cross, moto de agua, la Avispa, el Mínimo 50 y más.
+- **Garaje:** llantas, neones, tinte de cristales, color de luces y de turbo, altura, caída de ruedas, pintura mate, metalizada o perlada, dos tonos, franjas y dorsal.
+- **Multijugador:** pantalla partida de 2 a 8, online sin servidor hasta 12 (también en Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop y Motocross), red local (LAN), amigos y chat de texto y de voz.
+- **Editor de mapas en 3D:** terreno, recorrido, objetos y formas, para circuitos normales, Grand Prix, Drift, Karting, Motocross, Kanjo y arenas de Destruction Derby; publica tus mapas y juega los de la comunidad.
+- **Tu equipo:** cabeza y cuerpo del piloto, nombre de equipo, más de 40 logos o el tuyo, colores RGB y más de 35 bocinas.
+- **Extras:** 88 logros, repeticiones, cámaras de televisión, modo foto, 6 idiomas, modos para daltonismo, ayudas de conducción, cualquier mando y mods.
+- **Plataformas:** Windows, Mac y Linux (programa que se actualiza solo), navegador, Android y Steam Deck.
 
 ## Cómo jugar
 
-1. Necesitas tu **copia original** de Big Red Racing (la carpeta BIGRED; si está la imagen del CD, también suena su música).
-2. Descarga el programa para Windows o Linux (descomprime y abre BigRedReport), o juega en la web (Chrome o Edge).
-3. Pulsa **PRESS START** y elige la carpeta del juego. F2 para menu nuevo
+1. Necesitas tu **copia original** de Big Red Racing (la carpeta `BIGRED`; si está la imagen del CD, también suena su música).
+2. Descarga el programa para Windows, Mac o Linux (descomprime y abre `BigRedReport`), instala el APK en Android o juega en el navegador (Chrome o Edge).
+3. Pulsa **PRESS START** y elige la carpeta del juego. F2 para el juego original de 1995.
 
 ## Código
 
-Carpeta [juego/](juego/): JavaScript + WebGL2, sin dependencias. Servidor dedicado opcional en juego/server/ (Node.js).
+La carpeta [`juego/`](juego/) contiene el juego: JavaScript + WebGL2, sin dependencias. Hay un servidor dedicado opcional en `juego/server/` (Node.js).
 
 ---
 

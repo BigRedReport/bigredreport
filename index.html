@@ -73,6 +73,8 @@ section+section{border-top:1px solid var(--line)}
 .head p{color:var(--mut);margin:6px 0 0;max-width:62ch}
 
 /* galería */
+.trailer{position:relative;aspect-ratio:16/9;margin:0}
+.trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .gallery figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#000}
 .gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
@@ -200,11 +202,11 @@ footer b{color:#fff}
     <div>
       <div class="eyebrow" style="color:#b9b2ab">Port de fans · Big Red Racing (1995)</div>
       <h1>Big Red <span>Report</span></h1>
-      <div class="badges"><span class="badge">25 circuitos</span><span class="badge">20 vehículos</span><span class="badge">Online hasta 12</span><span class="badge">Red local (LAN)</span><span class="badge">Pantalla partida hasta 8</span><span class="badge">Windows · Linux · navegador</span></div>
-      <p>El juego de carreras más loco de 1995, de jeeps a lanchas, helicópteros y buggies en Marte, ahora en ordenadores modernos: alta resolución, luces y sombras actuales, cualquier mando, online, red local y pantalla partida, modo libre con rampas y acrobacias, y los rivales originales del juego.</p>
+      <div class="badges"><span class="badge">25 circuitos originales</span><span class="badge">12 modos de juego</span><span class="badge">Más de 45 vehículos</span><span class="badge">Online hasta 12</span><span class="badge">Red local (LAN)</span><span class="badge">Pantalla partida hasta 8</span><span class="badge">Windows · Mac · Linux · Android · navegador</span></div>
+      <p>El juego de carreras más loco de 1995, de jeeps a lanchas, helicópteros y buggies en Marte, ahora en ordenadores modernos: alta resolución, luces y sombras actuales, cualquier mando, online, red local y pantalla partida, modo libre con rampas y acrobacias, y los rivales originales del juego. Y modos nuevos: Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop, Motocross y Destruction Derby, con editor de mapas en 3D.</p>
       <div class="ctas"><a class="cta" href="juego/BigRedRacing.html">Jugar ahora</a><a class="cta ghost" href="#descargar">Descargar</a><a class="cta ghost" href="#apoyar">❤ Apoyar</a></div>
     </div>
-    <figure class="shot"><img src="img/portada.jpg" alt="Portada de Big Red Report: el piloto gritando al volante de un jeep rojo"></figure>
+    <figure class="shot trailer" id="trailer"><iframe src="https://www.youtube-nocookie.com/embed/ObykvqRhwmQ?rel=0" title="Tráiler de Big Red Report" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></figure>
   </div>
   <div class="flag" aria-hidden="true"></div>
 </div>
@@ -251,13 +253,16 @@ footer b{color:#fff}
 <section id="mejoras"><div class="wrap">
   <div class="head"><div><div class="eyebrow">Lo que hemos hecho al juego</div><h2>Mejoras</h2><p>Lista actualizada de todo lo añadido y mejorado respecto al original.</p></div></div>
   <div class="feat">
-    <div class="fcard"><h3>Modos de juego <span class="n">8</span></h3><ul>
+    <div class="fcard"><h3>Modos de juego <span class="n">11</span></h3><ul>
       <li><b>Carrera rápida</b> en los 24 circuitos del original y <b>Campeonato</b> con las 7 series.</li>
       <li><b>Contrarreloj</b> con fantasma y clasificación online, también en Grand Prix, Fórmula 1, Karting y Kanjo Loop.</li>
       <li><b>Grand Prix</b> y <b>Fórmula 1</b> en circuitos reales, cada uno con sus coches y su forma de correr.</li>
       <li><b>Karting</b> en kartódromos reales, con campeonato propio.</li>
       <li><b>Drift</b>: puntos por derrape, combos y el botón de <b>embrague</b> para cruzar el coche.</li>
-      <li><b>Kanjo Loop</b>: la autopista circular de Osaka a tamaño real, de noche y con tráfico, en carrera, contrarreloj o libre con <b>puntos por pasar rozando</b>.</li>
+      <li><b>Kanjo Loop</b>: la autopista circular de <b>Osaka</b> (rutas completa, media y corta) y la <b>Tokyo C1</b> con túneles y trinchera, de noche y con tráfico; carrera, contrarreloj o libre con <b>puntos por pasar rozando</b>.</li>
+      <li><b>Motocross y Baja</b>: motos de cross por bosques, desiertos y cañones, de control en control por cilindros de luz, con saltos, caballitos y logros propios.</li>
+      <li><b>Destruction Derby</b>: arenas de plataformas sobre el agua; gana el último que queda en pie, con locutor de primera sangre, doble, triple y más.</li>
+      <li><b>Modos locos</b>: eliminación, bomba caliente, infección zombi y polis y cacos, también en motocross.</li>
       <li><b>Modo libre</b>: cualquier vehículo en cualquier circuito, con <b>rampas</b>, <b>half pipe</b>, turbo infinito y puntos por acrobacias.</li>
       <li><b>Reto semanal</b>: cada semana el mismo circuito, vehículo, hora y clima para todos, con su clasificación.</li>
     </ul></div>
@@ -271,8 +276,10 @@ footer b{color:#fff}
       <li>Campo de visión y distancia de dibujado ampliados; pantallas <b>ultrapanorámicas</b> y cualquier frecuencia.</li>
       <li>Imágenes del menú <b>mejoradas en HD</b> (o pixeladas como el original).</li>
     </ul></div>
-    <div class="fcard"><h3>Vehículos y garaje <span class="n">5</span></h3><ul>
-      <li><b>Coches nuevos</b> con modelo 3D propio: el Mínimo 50, el <b>Cívico</b>, el kart, el fórmula y el GT.</li>
+    <div class="fcard"><h3>Vehículos y garaje <span class="n">7</span></h3><ul>
+      <li><b>Unos 30 vehículos nuevos</b> con modelo 3D propio, además de los 20 originales remasterizados.</li>
+      <li>Kanjo y drift: <b>Cívico 6</b>, <b>Cívico</b>, <b>Cívico 9</b>, <b>Vilsia 13</b>, <b>Supremo</b>, <b>Horizonte</b> y <b>Rotativo</b>; Grand Prix: <b>Ultra Rojo</b>, <b>Rayo Azul</b>, <b>Mandarina</b> y <b>Ryukyu</b>; y el <b>fórmula</b> y el <b>go-kart</b>.</li>
+      <li>Y más: <b>moto de cross</b>, <b>moto de agua</b>, <b>Avispa</b>, <b>Mínimo 50</b>, <b>quad</b>, <b>moto de nieve</b>, <b>moto aérea</b>…</li>
       <li><b>Llantas</b> de muchos estilos, tamaños y colores; <b>neones</b>, tinte de cristales, color de luces y de turbo.</li>
       <li><b>Altura</b> y <b>caída de ruedas</b>, pintura <b>mate, metalizada o perlada</b>, <b>dos tonos</b>, <b>franjas</b> y <b>dorsal</b>.</li>
       <li>Piloto con <b>cabeza y cuerpo</b> a elegir; <b>nombre de equipo</b>, <b>más de 40 logos</b> o el tuyo, y <b>color RGB</b>.</li>
@@ -296,19 +303,20 @@ footer b{color:#fff}
       <li><b>Pantalla partida</b> de 2 a 8 jugadores.</li>
       <li><b>Online sin servidor</b> hasta 12: partida con código, pública o privada, y lista de <b>amigos</b>.</li>
       <li><b>Red local (LAN)</b> con el programa de escritorio, sin Internet.</li>
-      <li>Online también en <b>Grand Prix, Fórmula 1, Karting, Drift y Kanjo Loop</b> (con el tráfico a elegir).</li>
+      <li>Online también en <b>Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop y Motocross</b> (con el tráfico a elegir).</li>
       <li><b>Modos locos</b>: eliminación, bomba caliente, infección zombi, polis y cacos y modo kart.</li>
       <li>Chat de texto y de voz, <b>reconexión automática</b> y cambio de anfitrión si se va.</li>
     </ul></div>
-    <div class="fcard"><h3>Circuitos y editor <span class="n">4</span></h3><ul>
-      <li><b>Editor de circuitos</b>: traza la carretera, modela el relieve, pinta el suelo y coloca objetos y pianos.</li>
-      <li>Elige el tipo (normal, Grand Prix, Drift o Karting), la <b>hora</b> y el <b>clima</b>, y una <b>portada</b>.</li>
+    <div class="fcard"><h3>Circuitos y editor <span class="n">5</span></h3><ul>
+      <li><b>Editor de mapas en 3D</b> (en ordenador): cámara libre, pinceles de relieve y suelo, recorrido y objetos con asas para moverlos, subirlos y girarlos.</li>
+      <li>Mapas de todos los tipos: normal, Grand Prix, Drift, Karting, <b>Motocross</b>, <b>Kanjo</b> (autopista elevada, túneles y ciudad automática) y arenas de <b>Destruction Derby</b>; con <b>hora</b>, <b>clima</b> y <b>portada</b>.</li>
+      <li><b>Formas</b> (cubos, cilindros, rampas…) que se agrupan y se guardan en tu inventario.</li>
       <li><b>Publica</b> tus circuitos y juega los de la comunidad.</li>
       <li>Circuitos reales hechos con datos de mapas abiertos.</li>
     </ul></div>
     <div class="fcard"><h3>Sonido <span class="n">4</span></h3><ul>
       <li>Música original del CD y narraciones de cada circuito; el locutor comenta adelantamientos y última vuelta.</li>
-      <li>Música propia en Grand Prix, Drift y Kanjo Loop; o <b>tus canciones</b> como banda sonora.</li>
+      <li>Música propia en Grand Prix, Drift, Kanjo Loop y Motocross; o <b>tus canciones</b> como banda sonora.</li>
       <li>Volúmenes separados, <b>sonido en 3D</b> y eco en los túneles.</li>
       <li><b>Más de 35 bocinas</b>: normales, sirenas, cachondas, animales y las del juego original, o una tuya.</li>
     </ul></div>
@@ -331,6 +339,9 @@ footer b{color:#fff}
 <section id="noticias"><div class="wrap">
   <div class="head"><div><div class="eyebrow">Diario de desarrollo</div><h2>Noticias</h2></div></div>
   <div class="news">
+    <article class="post"><div><time datetime="2026-12-05">5 dic 2026</time><br><span class="ver">Tráiler</span></div><div>
+      <h3>¡Ya está aquí el tráiler!</h3>
+      <p>Hemos estrenado el <b>tráiler oficial</b> de Big Red Report: los circuitos y vehículos del juego de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos que hemos añadido: Grand Prix, Kanjo Loop, Drift, Karting, Motocross, Destruction Derby, el editor 3D y la pantalla partida. Míralo <a href="#inicio">arriba del todo</a> o en <a href="https://www.youtube.com/watch?v=ObykvqRhwmQ">YouTube</a>.</p></div></article>
     <article class="post"><div><time datetime="2026-12-05">5 dic 2026</time><br><span class="ver">1.2.12</span></div><div>
       <h3>Mínimo 50 a su medida y Avispa bien montada</h3>
       <p>El <b>Mínimo 50</b> mide ahora como el Mini del juego y las ruedas caen en sus pasos de rueda. En la <b>Avispa</b>, el piloto va sentado encima del asiento, con los pies en la plataforma (antes se hundía y las piernas atravesaban el suelo).</p></div></article>
@@ -346,9 +357,6 @@ footer b{color:#fff}
     <article class="post"><div><time datetime="2026-12-02">2 dic 2026</time><br><span class="ver">1.2.8</span></div><div>
       <h3>Motocross online y checkpoints de luz</h3>
       <p>El <b>Motocross</b> ya se juega <b>online</b> y con los modos extra (eliminación, bomba caliente, infección zombi y polis y cacos). Sus checkpoints son ahora <b>cilindros de luz</b> de 20 m hasta el cielo con una flecha hacia el siguiente, y la moto se inclina en el aire, hace caballitos más altos y gira mucho más. Los mapas de baja también salen en el modo libre. Además: coches del Grand Prix con mucho más detalle, contorno del cel shading más marcado y líneas de velocidad negras en el Kanjo Loop.</p></div></article>
-    <article class="post"><div><time datetime="2026-11-30">30 nov 2026</time><br><span class="ver">1.2.7</span></div><div>
-      <h3>Coches nuevos en el Grand Prix</h3>
-      <p>El <b>Grand Prix</b> estrena cuatro coches: <b>Ultra Rojo</b>, <b>Rayo Azul</b>, <b>Mandarina</b> y <b>Ryukyu</b>, cada uno con su decoración y con el manejo y las normas del antiguo GT Racer, que se retira.</p></div></article>
     <p class="mono" style="margin-top:6px"><a href="https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md">Ver todas las novedades</a></p>
   </div></section>
 
