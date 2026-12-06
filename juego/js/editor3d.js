@@ -20,7 +20,7 @@
   const toW = (cx, cz, y) => [cx * CS, y, -cz * CS];
   const hAt = (A, x, z) => { const ix = Math.max(0, Math.min(254, Math.floor(x))), iz = Math.max(0, Math.min(254, Math.floor(z))), u = Math.max(0, Math.min(1, x - ix)), v = Math.max(0, Math.min(1, z - iz)), q = (a, b) => A[b * 256 + a];
     return (q(ix, iz) * (1 - u) + q(ix + 1, iz) * u) * (1 - v) + (q(ix, iz + 1) * (1 - u) + q(ix + 1, iz + 1) * u) * v; };
-  const groundY = (cx, cz) => hAt(disp, cx, cz) * HY;
+  const groundY = (cx, cz) => disp ? hAt(disp, cx, cz) * HY : 0;   // (#56-61: el ratón se movía antes de que cargara el relieve)
 
   // ---------- pantalla ----------
   function build() {

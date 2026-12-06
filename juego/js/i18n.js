@@ -65,11 +65,11 @@
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f].bind(window); window[f] = (m, ...a) => o(tr(String(m)), ...a); }
   load(lang);
   const start = () => {
-    document.documentElement.lang = lang; walk(document.body);
-    new MutationObserver(ms => { if (!D) return; for (const m of ms) {
+    document.documentElement.lang = lang; try { walk(document.body); } catch (e) { }
+    new MutationObserver(ms => { if (!D) return; for (const m of ms) { try {
       if (m.type === 'characterData') doText(m.target);
       else if (m.type === 'attributes') doAttrs(m.target);
-      else for (const n of m.addedNodes) { try { walk(n); } catch (e) { } } } })   // (nodos ajenos, p. ej. de extensiones del navegador: Firefox no deja ni mirarlos)
+      else for (const n of m.addedNodes) { try { walk(n); } catch (e) { } } } catch (e) { } } })   // (nodos ajenos, p. ej. de extensiones del navegador: Firefox no deja ni mirarlos; #52, #55)
       .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
