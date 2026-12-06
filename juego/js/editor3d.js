@@ -555,7 +555,7 @@
       for (let i = 0; i < n; i++) { const ta = G.L * i / n, tb = G.L * (i + 1) / n; quad(dAt(p, ta, -hw), dAt(p, ta, hw), dAt(p, tb, hw), dAt(p, tb, -hw), wood ? WOOD[Math.floor(rr() * 3)] : GREY[i % 2]);
         for (const sg of [-1, 1]) quad(dAt(p, ta, sg * hw), dAt(p, tb, sg * hw), dAt(p, tb, sg * hw, -TH), dAt(p, ta, sg * hw, -TH), sc); quad(dAt(p, ta, -hw, -TH), dAt(p, tb, -hw, -TH), dAt(p, tb, hw, -TH), dAt(p, ta, hw, -TH), sc.map(v => v * 0.6)); }
       for (const t of [0, G.L]) quad(dAt(p, t, -hw), dAt(p, t, hw), dAt(p, t, hw, -TH), dAt(p, t, -hw, -TH), sc);
-      const np = Math.max(1, Math.round(G.L / 28)); for (let i = 0; i < np; i++) { const c = dAt(p, G.L * (i + 0.5) / np, 0, -TH); primBar(g, [c[0], -1, c[2]], c, 0.3, [0.12, 0.085, 0.05]); } }
+    }   // sin pilotes: flotan
     if (g.pos.length) dUp = R.upload(mb); dSelMesh(); }
   function dSelMesh() { if (dSelUp) R.free(dSelUp); dSelUp = null; const p = DP()[dSel]; if (!p) return; const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), G = dG(p), hw = p.w / 2 + 0.15, col = [1, 0.85, 0.2];
     const c = [dAt(p, 0, -hw, 0.1), dAt(p, 0, hw, 0.1), dAt(p, G.L, hw, 0.1), dAt(p, G.L, -hw, 0.1)]; for (let k = 0; k < 4; k++) primBar(g, c[k], c[(k + 1) % 4], 0.08, col); dSelUp = R.upload(mb); }

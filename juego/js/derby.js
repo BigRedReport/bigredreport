@@ -113,7 +113,7 @@
     const D = lvl.derby; if (!D) return null; const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], rr = rnd(4242);
     const tri = (a, b, c, col) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(v[0], v[1], v[2]); g.col.push(col[0], col[1], col[2]); g.lay.push(0); } };
     const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
-    const WOOD = [[0.40, 0.27, 0.15], [0.35, 0.235, 0.13], [0.44, 0.30, 0.17], [0.32, 0.215, 0.12]], SIDE = [0.17, 0.115, 0.065], GREY = [[0.40, 0.41, 0.43], [0.36, 0.37, 0.39]], GSIDE = [0.2, 0.2, 0.22], EDGE = [0.78, 0.66, 0.3], POST = [0.12, 0.085, 0.05];
+    const WOOD = [[0.40, 0.27, 0.15], [0.35, 0.235, 0.13], [0.44, 0.30, 0.17], [0.32, 0.215, 0.12]], SIDE = [0.17, 0.115, 0.065], GREY = [[0.40, 0.41, 0.43], [0.36, 0.37, 0.39]], GSIDE = [0.2, 0.2, 0.22], EDGE = [0.78, 0.66, 0.3];
     for (const p of D.PC) { const nx = p.uz, nz = -p.ux, hw = p.w / 2, TH = 0.55;
       const at = (t, l, dy = 0) => [p.a[0] + p.ux * t + nx * l, p.a[1] + p.sl * Math.max(0, Math.min(p.L, t)) + dy, p.a[2] + p.uz * t + nz * l];
       const t0 = -p.e, t1 = p.L + p.e, wood = p.k === 'v', step = wood ? 2.6 : Math.max(3, (t1 - t0) / Math.max(1, Math.round((t1 - t0) / 5))), n = Math.max(1, Math.round((t1 - t0) / step));
@@ -127,10 +127,7 @@
       // choque: la caja entera (arriba, abajo y los cuatro lados)
       const A = at(t0, -hw), B = at(t0, hw), C = at(t1, hw), E = at(t1, -hw), A2 = at(t0, -hw, -TH), B2 = at(t0, hw, -TH), C2 = at(t1, hw, -TH), E2 = at(t1, -hw, -TH);
       for (const [a, b, c, d] of [[A, B, C, E], [A2, B2, C2, E2], [A, B, B2, A2], [B, C, C2, B2], [C, E, E2, C2], [E, A, A2, E2]]) { tris.push([a, b, c]); tris.push([a, c, d]); }
-      // pilotes hasta el agua
-      const np = Math.max(1, Math.round(p.L / 28)); for (let i = 0; i < np; i++) { const t = p.L * (i + 0.5) / np, c = at(t, 0, -TH), r = 0.28;
-        const q = (dx, dz, y) => [c[0] + dx * r, y, c[2] + dz * r], yb = D.waterY - 1; const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        for (let k = 0; k < 4; k++) { const u = K[k], v = K[(k + 1) % 4]; quad(q(u[0], u[1], c[1]), q(v[0], v[1], c[1]), q(v[0], v[1], yb), q(u[0], u[1], yb), POST.map(x => x * (k % 2 ? 1 : 0.7))); } } }
+    }   // sin pilotes: las vigas y losas flotan
     return { up: R.upload(mb), tris };
   };
 
