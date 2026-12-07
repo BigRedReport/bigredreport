@@ -73,11 +73,16 @@ for (const { got } of R) for (const [topic, p] of got) {
 const gh = async (path, opt = {}) => { const r = await fetch('https://api.github.com/repos/' + REPO + path, { ...opt, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } }); return r.ok ? r.json() : (console.log('GitHub', r.status, await r.text()), null); };
 if (errs.size && TOKEN) {
   for (const [name, color] of [['automático', 'c5def5'], ['fallo', 'd73a4a']]) await fetch('https://api.github.com/repos/' + REPO + '/labels', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json' }, body: JSON.stringify({ name, color }) }).catch(() => { });
-  const open = (await gh('/issues?state=all&labels=automático&per_page=100')) || [];
+  // todos los avisos automáticos, abiertos o cerrados (al cerrarlos se les cambia la etiqueta por «arreglado», así que se buscan por las dos)
+  const open = [...((await gh('/issues?state=all&labels=automático&per_page=100')) || []), ...((await gh('/issues?state=all&labels=arreglado&per_page=100')) || [])];
+  const vnum = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0), older = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+  let CUR = ''; try { CUR = fs.readFileSync('VERSION', 'utf8').trim(); } catch (e) { }
   for (const [hash, e] of errs) {
     const I = e.info || {}, clean = s => String(s || '').replace(/[`<>]/g, '').slice(0, 2000);
     const detail = `- **Versión:** ${clean(I.ver)}\n- **Dónde:** ${clean(I.where)}${I.track ? ' · ' + clean(I.track) : ''}\n- **Navegador:** ${clean(I.ua)}${I.native ? ' (programa de escritorio)' : ''}\n- **Idioma:** ${clean(I.lang)}\n- **Jugadores afectados en esta hora:** ${e.users.size}\n\n\`\`\`\n${clean(I.msg)}\n${clean(I.stack)}\n\`\`\``;
     const ex = open.find(x => x.title.includes('[' + hash + ']'));
+    if (ex && ex.state === 'closed' && CUR && older(I.ver, CUR)) { console.log('aviso', hash, 'ya arreglado (#' + ex.number + '), viene de la ' + I.ver); continue; }   // de una versión vieja: ya está arreglado, no se vuelve a abrir
+    if (ex && ex.state === 'closed') await gh('/issues/' + ex.number, { method: 'PATCH', body: JSON.stringify({ state: 'open' }) });   // pasa también en la versión actual: se reabre
     if (ex) await gh('/issues/' + ex.number + '/comments', { method: 'POST', body: JSON.stringify({ body: 'Ha vuelto a pasar:\n\n' + detail }) });
     else await gh('/issues', { method: 'POST', body: JSON.stringify({ title: 'Fallo automático: ' + clean(I.msg).slice(0, 80) + ' [' + hash + ']', body: 'Aviso enviado automáticamente por el juego.\n\n' + detail, labels: ['automático', 'fallo'] }) });
     console.log('aviso', hash, ex ? 'comentado #' + ex.number : 'nuevo');
