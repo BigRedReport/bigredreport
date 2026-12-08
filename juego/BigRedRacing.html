@@ -237,6 +237,9 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   #hc_log .cm{margin:0 0 4px} #hc_log .cm b{cursor:pointer} #hc_log .cm.me b{color:#9fd8ff} #hc_log .cm time{color:var(--mut);font-size:10.5px;margin-right:4px} #hc_log .sys{color:var(--mut);font-style:italic}
   #hc_form{display:flex;gap:6px} #hc_in{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;color:#fff;padding:5px 8px;font:inherit} #hc_form button{padding:4px 10px;min-height:0}
   .hchat.min #hc_body{display:none}
+  .hreto{flex:0 0 auto;max-height:none} .hreto .rtw{color:var(--mut);margin:0 0 6px} .hreto .rtw b{color:#fff}
+  .hreto ol{margin:0 0 8px;padding:0;list-style:none} .hreto li{display:flex;gap:6px;margin:0 0 3px} .hreto li i{font-style:normal;width:18px} .hreto li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hreto li b{color:#fff;font-variant-numeric:tabular-nums} .hreto li.me span{color:#9fd8ff}
+  .hreto .rtbtns{display:flex;gap:6px} .hreto .rtbtns button{margin:0;padding:6px 10px;min-height:0;font-size:12.5px} .hreto .rtbtns button.go{flex:1;background:var(--accent,#e8382a);color:#fff;border-color:transparent;font-weight:700}
   @media (max-width:820px){.hnews,.hchat{display:none!important}}
 #dosgame{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ccc;font:13px system-ui,sans-serif}
 #dosgame .dg_bar{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#111;z-index:2}
@@ -317,7 +320,8 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
     <aside class="hprof" id="h_prof"></aside>
     <div class="hside"><div id="h_news" class="hnews" hidden></div>
       <div id="h_chat" class="hchat"><h4>💬 Chat general <small id="hc_st"></small><button id="hc_min" title="Ocultar / mostrar">–</button></h4>
-        <div id="hc_body"><div id="hc_log" data-notr></div><form id="hc_form" autocomplete="off"><input id="hc_in" maxlength="200" placeholder="Escribe un mensaje…"><button>Enviar</button></form></div></div></div>
+        <div id="hc_body"><div id="hc_log" data-notr></div><form id="hc_form" autocomplete="off"><input id="hc_in" maxlength="200" placeholder="Escribe un mensaje…"><button>Enviar</button></form></div></div>
+      <div id="h_reto" class="hnews hreto" hidden></div></div>
   </section>
   <section id="pane_profile" class="pane" hidden>
     <div class="tlist">

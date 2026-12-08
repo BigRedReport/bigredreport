@@ -623,7 +623,7 @@
     const IMG = { quick: pick(O, 0), tourn: pick(O, 6), tt: pick(O, 11), free: pick(O, 3), drift: pick(K('drift'), 0), gp: pick(K('gp'), 0), f1: pick(K('gp'), 4), kart: pick(K('kart'), 0), kanjo: pick(K('kanjo'), 0), mx: pick(K('mx'), 0), derby: pick(K('derby'), 0), reto: pick(O, 16) };
     for (const b of document.querySelectorAll('#h_single .hbtn[data-go], #h_multi .hbtn[data-go]')) { const own = (BRR.MODE_COVERS || {})[b.dataset.go], im = own || IMG[b.dataset.go]; if (!(b.dataset.go in IMG) && !own) continue; b.classList.add('mc'); b.classList.toggle('own', !!own);   /* portada propia del modo si la hay; si no, la de uno de sus circuitos */ b.style.backgroundImage = 'linear-gradient(to top, rgba(0,0,0,.88), rgba(0,0,0,.25) 55%, rgba(0,0,0,.1))' + (im ? ', url("' + im + '")' : ''); } }
   function go(v, silent) {
-    if (v === 'home') setTimeout(askName, 400);
+    if (v === 'home') { setTimeout(askName, 400); setTimeout(() => { try { retoHome(); } catch (e) { } }, 600); }
     if (v === 'single' || v === 'multi') try { modeCards(); } catch (e) { }
     if (v === 'options') { $('optpanel').hidden = false; setTimeout(() => navFocusFirst($('optpanel')), 0); return; }
     if (v === 'dos') { dosOpen(); return; }
@@ -3693,9 +3693,24 @@
   $('rt_close').onclick = () => { $('reto').hidden = true; };
   $('reto').onclick = e => { if (e.target.id === 'reto') $('reto').hidden = true; };
   $('rplist').onclick = e => { if (e.target.id === 'rplist') $('rplist').hidden = true; };
-  $('rt_go').onclick = () => { const w = retoWeek(); if (!w) return; $('reto').hidden = true; if (audio) audio.init();
+  $('rt_go').onclick = () => retoGo();
+  function retoGo() { const w = retoWeek(); if (!w) return; $('reto').hidden = true; if (audio) audio.init();
     reto = { ...w, prev: { hora: opt.hora, clima: opt.clima, ghost: opt.ghost } }; opt.hora = w.hora; opt.clima = w.clima;
-    tourMode = false; ttMode = true; freeMode = false; kjLibre = false; crazyPick = 'normal'; startRace(w.level, w.veh, opt.team || 1, w.laps, 1); };
+    tourMode = false; ttMode = true; freeMode = false; kjLibre = false; crazyPick = 'normal'; startRace(w.level, w.veh, opt.team || 1, w.laps, 1); }
+  // recuadro del reto semanal en el menú principal (debajo de novedades y chat): circuito, vehículo, podio y botón para correrlo
+  async function retoHome() { const el = $('h_reto'); if (!el) return; let w = null; try { w = retoWeek(); } catch (e) { } if (!w) { el.hidden = true; return; }
+    const left = w.ends - Date.now(), d = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
+    const head = `<h4>⭐ Reto semanal</h4><div class="rtw"><b data-notr>${esc(tname(w.track))}</b> · <b>${esc(VEH_NAMES[w.veh] || w.veh)}</b> · ${w.laps} <span>${w.laps > 1 ? 'vueltas' : 'vuelta'}</span> · <span>${HORA_N[w.hora]}</span> · <span>${CLIMA_N[w.clima]}</span><br><span>Termina en</span> ${d} d ${hh} h</div>`;
+    const foot = '<div class="rtbtns"><button class="go" id="hr_go">🏁 Correr el reto</button><button id="hr_more" title="Ver el reto y la clasificación completa">Ver más</button></div>';
+    const paint = list => { el.innerHTML = head + list + foot; el.hidden = false; $('hr_go').onclick = () => retoGo(); $('hr_more').onclick = () => go('reto'); };
+    paint('<ol><li><span>Cargando…</span></li></ol>');
+    const me = BRR.cloud && BRR.cloud.id, mine = lbLocal(w.id).map(r => ({ ...r, pid: me })); let rows = mine, online = false;
+    try { if (BRR.cloud) { const L = await Promise.race([BRR.cloud.lbGet(w.id), new Promise(r => setTimeout(() => r(null), 8000))]); online = !!(L && L.online); rows = ((L && L.rows) || []).concat(mine); } } catch (e) { }
+    const by = new Map(); for (const r of rows) { const k = r.pid || r.name; const o = by.get(k); if (!o || r.lap < o.lap) by.set(k, r); }
+    const top = [...by.values()].sort((a, b) => a.lap - b.lap).slice(0, 3), M = ['🥇', '🥈', '🥉'];
+    paint(top.length ? '<ol>' + top.map((r, i) => `<li${r.pid && r.pid === me ? ' class="me"' : ''}><i>${M[i]}</i><span data-notr>${esc(r.name || 'Piloto')}</span><b>${fmt(r.lap)}</b></li>`).join('') + '</ol>'
+      : `<ol><li><span>${online ? 'Nadie lo ha corrido todavía. ¡Sé el primero!' : 'Sin conexión'}</span></li></ol>`); }
+  setTimeout(retoHome, 3000);
   function retoEnd() { if (!reto) return; Object.assign(opt, { hora: reto.prev.hora, clima: reto.prev.clima }); save(); reto = null; }
 
   // ---------- garaje: solo estética (los coches son los que son): ruedas, color del turbo, neones debajo del coche y tintado de ventanas ----------
