@@ -15,6 +15,15 @@ const CFG = path.join(app.getPath('userData'), 'lanzador.json');
 const DEF = { dir: '', fullscreen: true, width: 1600, height: 900, lang: '', server: false, port: 7777 };
 let cfg = { ...DEF, ...(DECK ? { width: 1280, height: 800 } : {}) }; try { Object.assign(cfg, JSON.parse(fs.readFileSync(CFG, 'utf8'))); } catch (e) { }
 const saveCfg = () => { try { fs.mkdirSync(path.dirname(CFG), { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(cfg, null, 1)); } catch (e) { } };
+// Linux: modo seguro de gráficos para los equipos donde la ventana se queda en blanco (compositor de Wayland/COSMIC, controladores...).
+// Se activa con --seguro, con BRR_SAFE=1, o solo: si la primera ventana no llega a pintarse o se cae el proceso de la GPU, el programa se reinicia en modo seguro y lo recuerda
+const SAFE = process.platform === 'linux' && (process.argv.includes('--seguro') || process.env.BRR_SAFE === '1' || !!cfg.safeGfx);
+if (SAFE) { app.commandLine.appendSwitch('disable-gpu-compositing'); app.commandLine.appendSwitch('disable-gpu-sandbox'); app.commandLine.appendSwitch('ozone-platform', 'x11'); }
+let painted = false;
+const goSafe = why => { if (SAFE || process.platform !== 'linux') return; console.log('modo seguro de gráficos:', why); cfg.safeGfx = true; saveCfg();
+  try { fs.rmSync(path.join(app.getPath('userData'), 'GPUCache'), { recursive: true, force: true }); } catch (e) { }
+  app.relaunch({ args: process.argv.slice(1).concat(['--seguro']) }); app.exit(0); };
+app.on('child-process-gone', (e, d) => { if (d.type === 'GPU' && !painted) goSafe('se cayó la GPU (' + d.reason + ')'); });
 
 let launcher = null, game = null, server = null;
 // el juego puede venir actualizado (descargado de GitHub a la carpeta de datos del programa); si no, el que trae el programa
@@ -28,6 +37,11 @@ function openLauncher() {
   launcher = new BrowserWindow({ width: DECK ? 1280 : 980, height: DECK ? 800 : 620, fullscreen: GAMEMODE, minWidth: 760, minHeight: 520, title: 'Big Red Report', backgroundColor: '#14121a', autoHideMenuBar: true,
     icon: path.join(__dirname, 'game', 'icon-512.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   launcher.loadFile(path.join(__dirname, 'launcher.html'));
+  // ¿se ha pintado de verdad? (en los equipos con el fallo la captura sale vacía o de un solo color)
+  if (process.platform === 'linux' && !SAFE) launcher.webContents.once('did-finish-load', () => setTimeout(async () => { if (!launcher) return;
+    try { const img = await launcher.webContents.capturePage(), sz = img.getSize(); if (img.isEmpty() || !sz.width) return goSafe('captura vacía');
+      const b = img.toBitmap(); let mn = 255, mx = 0; for (let k = 0; k < b.length; k += 4 * 97) { const v = b[k] + b[k + 1] + b[k + 2]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (mx - mn < 12) return goSafe('ventana de un solo color'); painted = true; } catch (e) { painted = true; } }, 4000));
   launcher.on('closed', () => { launcher = null; if (!game) app.quit(); });
 }
 function openGame() {

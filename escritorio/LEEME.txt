@@ -10,5 +10,10 @@ Big Red Report (Windows / Linux)
 En Opciones del lanzador: pantalla completa, tamaño de la ventana, idioma y servidor online
 dedicado (opcional). Todo lo demás está dentro del juego, en Opciones.
 
+Linux: si la ventana se queda en blanco, abre el programa en modo seguro de gráficos:
+  ./BigRedReport.sh --seguro
+(el programa también lo intenta solo si detecta la ventana en blanco, y lo recuerda).
+Linux: if the window stays blank, start it in safe graphics mode: ./BigRedReport.sh --seguro
+
 El programa lee los archivos de tu copia y no incluye ni distribuye datos del juego.
 Web: https://bigredreport.github.io/bigredreport/
