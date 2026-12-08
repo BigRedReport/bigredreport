@@ -7,6 +7,9 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.14**
+- Linux: modo seguro de gráficos para los equipos donde la ventana se queda en blanco (Wayland/COSMIC). Se activa solo si la ventana no se pinta o se cae la GPU, y se puede forzar con `./BigRedReport.sh --seguro`.
+
 **Novedades de la 1.2.13**
 - Destruction Derby: las vigas y losas flotan, sin los palos negros de debajo (en el juego y en el editor 3D).
 - La moto de cross ya no sale en DIRT1, DIRT2 y DIRT3; es del modo Motocross (y del libre general).

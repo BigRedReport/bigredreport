@@ -252,4 +252,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Kanjo con rutas de Osaka, Tokyo C1 con alturas reales, decorado nuevo, aparcamiento y coches nuevos; más vegetación en Baja; avisos del derby (1.2.11)
 - [x] Mínimo 50 a la medida del Mini y piloto de la Avispa bien sentado (1.2.12)
 - [x] Derby flotante, moto de cross solo en Motocross y arreglos de fallos automáticos (1.2.13)
+- [x] Linux: modo seguro de gráficos contra la ventana en blanco (1.2.14)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
