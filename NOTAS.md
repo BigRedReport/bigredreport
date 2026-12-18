@@ -7,6 +7,10 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.15**
+- Menú principal: recuadro del reto semanal (circuito, vehículo, condiciones, podio de los tres primeros y botón para correrlo), debajo de las novedades y del chat.
+- Los avisos automáticos de fallos mandan el archivo, la línea y el tipo de error cuando el error llega sin texto.
+
 **Novedades de la 1.2.14**
 - Linux: modo seguro de gráficos para los equipos donde la ventana se queda en blanco (Wayland/COSMIC). Se activa solo si la ventana no se pinta o se cae la GPU, y se puede forzar con `./BigRedReport.sh --seguro`.
 
