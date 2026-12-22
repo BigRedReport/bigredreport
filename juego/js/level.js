@@ -278,8 +278,8 @@
     // objetos que flotan sobre el terreno (en el original casi no se notaba): se bajan al suelo, y lo que está encima (copas, tejados) baja con ellos.
     // No se tocan puentes, tubos, nubes ni lo que se apoya en otro objeto. Los carteles y vallas siguen la pendiente.
     // los NODE de Marte (cabezas de los tubos con público) son la torre sin su base: se pintan con la base (TOWER3), a su altura, con el pie hasta el suelo
-    const getModelO = n => (env === 'MOON' && n === 'NODE' && find('TOWER3.3DW') && getModel('TOWER3')) || getModel(n);
-    const KEEP_UP = /UFO|SAUCER|LUNAPOD|^NODE$|^MSIGN|SATEL|CLOUD|SKY|BRIDG(?!END)|BRIJ|TUBE|ROOF|PLAT|PAGODA2|TORII|BIRD|BALLOON|BLIMP|AIRSHIP|ZEPP|PLANE|KITE|WIRE|CABLE|START|CHECKP|SUN$|STAR|RAINBOW|FX$/;
+    const modelNameO = n => env === 'MOON' && n === 'NODE' && find('TOWER3.3DW') ? 'TOWER3' : n, getModelO = n => getModel(modelNameO(n));
+    const KEEP_UP = /UFO|SAUCER|LUNAPOD|^NODE$|^[MV]?SIGN\d$|SIGNPOS|SATEL|CLOUD|SKY|BRIDG(?!END)|BRIJ|TUBE|ROOF|PLAT|PAGODA2|TORII|BIRD|BALLOON|BLIMP|AIRSHIP|ZEPP|PLANE|KITE|WIRE|CABLE|START|CHECKP|SUN$|STAR|RAINBOW|FX$/;
     const THIN = /FENCE|BILBORD|BILLB|BOARD|SIGN|BANNER|WALL|BARR|RAIL|HOARD/;
     const drop = new Map(), drape = new Set(), objB = [], pillarsAt = [], lift = new Map(), stackMoved = new Set();
     // en otros planetas (MOON1-3: Marte, Venus, Luna) las construcciones y señales flotan a propósito: no se bajan al suelo
@@ -337,7 +337,10 @@
       const cls = dat[i + 20];
       if (cls === 50) continue;
       if (BRR.newClouds && /^CLOUD/.test(name)) continue;   // nubes nuevas (en el cielo): fuera las planas del original
-      const m = getModelO(name); if (!m) continue;
+      let m = getModelO(name); if (!m) continue;
+      // el byte 19 del registro elige la versión del modelo en TODOS los objetos fijos: flechas a un lado u otro, tramos de puente con o sin pared, tiendas, árboles, ventanas…
+      // (antes solo se usaba en vallas y señales: el resto salía siempre con la misma, con flechas al revés y edificios clónicos)
+      if (!(cls === 10 || cls === 20 || cls === 40 || cls === 53 || cls === 252) && name !== 'START' && !/LIGHTS$/.test(name) && animBitsOf(modelNameO(name))) { const mv = getModelV(modelNameO(name), dat[i + 19]); if (mv && mv.faces.length) m = mv; }
       const ox = dv.getInt32(i + 1, true), oz = dv.getInt32(i + 9, true); let oy = dv.getInt32(i + 5, true);
       // decorado lejano que flota sobre el terreno (icebergs del ártico...): se apoya en el suelo
       if (env === 'SNOW' && /^(STACK|ICEBRIJ)/.test(name) && !stackMoved.has(i) && farFromCourse(ox, oz)) { const lift = -oy * S - groundAt(ox, oz); if (lift > 3) oy += lift / S; }   // icebergs del ártico
@@ -377,9 +380,9 @@
           const gap = -(oy + ymax) * S - groundAt(ox, oz);   // >0: el pie queda por encima del suelo (metros)
           if (gap > 0.05 && gap < (gateP ? 25 : 12)) { const base = xfm; xfm = v => { const g = base(v); if (v[1] >= ymax - 1) { const wx = ox + R[0][0] * v[0] + R[0][2] * v[2], wz = oz + R[2][0] * v[0] + R[2][2] * v[2]; g[1] = groundAt(wx, wz) - 0.1; } return g; }; } } }
       // otros planetas: nudos de tubos, plataformas, cabezas de puente y balizas colgando en el aire (les faltaba la base): sus pies bajan hasta el suelo
-      if (env === 'MOON' && !decal && /NODE|PLAT|PLA3|BRIDGEN|BEACON|TOWER|POLE/.test(name)) {    const Vs = m.verts.filter(Boolean), ymax = Math.max(...Vs.map(v => v[1])), ymid = (ymax + Math.min(...Vs.map(v => v[1]))) / 2, wall = /BRIDGEN/.test(name); const base = xfm, gw = v => groundAt(ox + R[0][0] * v[0] + R[0][2] * v[2], oz + R[2][0] * v[0] + R[2][2] * v[2]), gMin = Math.min(...Vs.filter(v => v[1] >= ymax - 8).map(gw), ...(wall ? [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => groundAt(ox + a * 6 / S, oz + b * 6 / S))) : []));   /* cabezas de puente: hasta el fondo del hueco que tienen al lado (la pista) */   /* el pie llega al punto más bajo del suelo bajo él (en ladera quedaba un hueco por el lado de abajo) */   /* cabezas de puente (rombos): la mitad de abajo baja entera, como un muro hasta el suelo */
+      if (env === 'MOON' && !decal && /NODE|PLAT|PLA3|BRIDGEN|BEACON|TOWER|POLE|SIGNPOS/.test(name)) {    const Vs = m.verts.filter(Boolean), ymax = Math.max(...Vs.map(v => v[1])), isPost = /SIGNPOS/.test(name), ymid = (ymax + Math.min(...Vs.map(v => v[1]))) / 2, wall = /BRIDGEN/.test(name); const base = xfm, gw = v => groundAt(ox + R[0][0] * v[0] + R[0][2] * v[2], oz + R[2][0] * v[0] + R[2][2] * v[2]), gMin = Math.min(...Vs.filter(v => v[1] >= ymax - 8).map(gw), ...(wall ? [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => groundAt(ox + a * 6 / S, oz + b * 6 / S))) : []));   /* cabezas de puente: hasta el fondo del hueco que tienen al lado (la pista) */   /* el pie llega al punto más bajo del suelo bajo él (en ladera quedaba un hueco por el lado de abajo) */   /* cabezas de puente (rombos): la mitad de abajo baja entera, como un muro hasta el suelo */
         const isNode = name === 'NODE', dN = isNode ? (base([0, ymax, 0])[1] - gMin + 0.1) : 0;   // NODE de Marte: la base entera baja al suelo y el cuello se alarga
-        xfm = v => { const g = base(v); if (isNode) { if (v[1] >= ymax - 60 && dN > 0.3 && dN < 30) g[1] -= dN; return g; } if (v[1] >= ymax - 8 || (wall && v[1] > ymid + 2)) { if (g[1] - gMin > 0.3 && g[1] - gMin < 30) g[1] = gMin - 0.1; } return g; }; }
+        xfm = v => { const g = base(v); if (isNode) { if (v[1] >= ymax - 60 && dN > 0.3 && dN < 30) g[1] -= dN; return g; } if (v[1] >= ymax - (isPost ? 40 : 8) || (wall && v[1] > ymid + 2)) { if (g[1] - gMin > 0.3 && g[1] - gMin < 30) g[1] = gMin - 0.1; } return g; }; }
       // bloques de edificios que se solapan en las esquinas (CITY4): sus fachadas coincidían en el mismo plano y parpadeaban; cada uno se encoge un poquito distinto
       if (!decal && /^(BLOCK|BIGBUIL|OFFICE|BUILD)/.test(name)) { const d = (0.004 + 0.007 * (bldN++ % 4)) / S, base = xfm; xfm = v => base([v[0] - Math.sign(v[0]) * d, v[1], v[2] - Math.sign(v[2]) * d]); }
       let mm = m;
@@ -425,13 +428,11 @@
       let animK = -1; const bits = env === 'MOON' || /^FLAG/.test(name) ? animBitsOf(name) : 0;   // (las banderas ondean con el viento en todos los circuitos)
       // variante de cada objeto (byte 19 del registro): el anuncio de cada valla publicitaria, la flecha de cada señal, el número de cada control…
       // (antes todas salían con la primera: los mismos dos anuncios en todo el circuito)
-      const VAR = /LIGHTS$/.test(name) || (bits && !/SIGN/.test(name) && ANIMS.length && dat[i + 21] < ANIMS.length) ? null : (name === 'CHECKP' ? dat[i + 19] & 0x7f : dat[i + 19]);
-      if (VAR && mm === m && /^(BILBORD|ROADSIGN)/.test(name) && animBitsOf(name)) { const mv = getModelV(name, VAR); if (mv) mm = mv; }
+            const ANIMC = cls === 10 || cls === 20 || cls === 40 || cls === 252;   // clases animadas
       if (bits && /LIGHTS$/.test(name)) animK = -2;
-      else if (bits && /SIGN/.test(name)) { if (!(VAR && /^ROADSIGN/.test(name))) { const mv = getModelV(name, SIGN_V); if (mv) mm = mv; } }
-      else if (bits && ANIMS.length) { animK = dat[i + 21]; const A = ANIMS[animK]; if (!A || (A.mask | bits) !== A.mask) animK = ANIMS.findIndex(a => (a.mask | bits) === a.mask && a.seq.some(v => v & bits)); }
+      else if (bits && ANIMC && ANIMS.length) { animK = dat[i + 21]; const A = ANIMS[animK]; if (!A || !A.seq.some(v => v & bits)) animK = ANIMS.findIndex(a => (a.mask | bits) === a.mask && a.seq.some(v => v & bits)); }
       const vals = animK === -2 ? [0, 1, 2, 3, 4, 5, 6, 7] : animK >= 0 ? [...new Set(ANIMS[animK].seq)] : [];
-      for (const v of vals) { const key = animK + ':' + v, mv = getModelV(name, v); if (!mv) continue; if (!animMB.has(key)) { const nb = new BRR.MeshBuilder(pal); nb.hd = true; animMB.set(key, nb); } animMB.get(key).addModel(mv, xfm, findTM, null, 1); }
+      for (const v of vals) { const key = animK + ':' + v, mv = getModelV(name, animK >= 0 ? (dat[i + 19] & ~ANIMS[animK].mask) | v : v); if (!mv) continue; if (!animMB.has(key)) { const nb = new BRR.MeshBuilder(pal); nb.hd = true; animMB.set(key, nb); } animMB.get(key).addModel(mv, xfm, findTM, null, 1); }
       if (vals.length) animK = Math.max(animK, -2); else if (animK !== -2) animK = -1;
       (animK !== -1 ? (mbAnimSolid || (mbAnimSolid = new BRR.MeshBuilder(pal))) : mb).addModel(mm, xfm, findTM, solid ? (a, b, c) => { if (/BRIJ|BRIDG/.test(name)) { const V = BRR.V, u = V.sub(b, a), w = V.sub(c, a), n = V.norm(V.cross(u, w)), ny = Math.abs(n[1]), hs = Math.max(a[1], b[1], c[1]) - Math.min(a[1], b[1], c[1]); if (ny > 0.25 && ny < 0.85 && hs > 3) return; if (/^NEWBRIJ/.test(name) && Math.abs(n[0] * R[0][2] - n[1] * R[1][2] - n[2] * R[2][2]) > 0.7) return; }   /* sus tapas de las bocas (celosía pintada en una caja) tampoco son pared */ col.add(a, b, c, name); } : null,   /* puentes de celosía (RUF3): la cara inclinada de la boca (invisible) era una pared que no dejaba entrar */ decal ? 3 + (decalN % 8) * 2 : 1);
       nobj++;

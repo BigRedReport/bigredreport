@@ -56,12 +56,20 @@
   }
 
   // ---------- curva de la carretera (Catmull-Rom cerrada) muestreada cada ~2 m ----------
+  // sin picos: donde la curva gira más cerrado de lo que una carretera puede (radio < 6 m), se suaviza solo ahí; el resto del trazado no se toca
+  function relax(o) { const n = o.length, RMIN = 6 / CM;
+    const bad = i => { const a = o[(i - 1 + n) % n], p = o[i], b = o[(i + 1) % n], ux = p.x - a.x, uz = p.z - a.z, vx = b.x - p.x, vz = b.z - p.z, lu = Math.hypot(ux, uz), lv = Math.hypot(vx, vz); if (lu < 1e-6 || lv < 1e-6) return true;
+      return Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)) > (lu + lv) / 2 / RMIN + 0.02; };
+    for (let it = 0; it < 600; it++) { const mk = new Uint8Array(n); let any = 0; for (let i = 0; i < n; i++) if (bad(i)) { any = 1; for (let k = -2; k <= 2; k++) mk[(i + k + n) % n] = 1; } if (!any) break;
+      const q = o.map(p => [p.x, p.z]); for (let i = 0; i < n; i++) if (mk[i]) { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n]; o[i].x += ((a[0] + b[0]) / 2 - q[i][0]) * 0.5; o[i].z += ((a[1] + b[1]) / 2 - q[i][1]) * 0.5; } } }
   function spline(P, step = 0.25, open = false) {   // open: tramo abierto (mientras se dibuja), sin unir el último punto con el primero
     const n = P.length, out = []; if (n < (open ? 2 : 3)) return out; let s = 0;
     for (let i = 0; i < (open ? n - 1 : n); i++) { const p0 = open ? P[Math.max(0, i - 1)] : P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = open ? P[Math.min(n - 1, i + 2)] : P[(i + 2) % n], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), k = Math.max(2, Math.ceil(L / step));
       for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
         const x = f(p0[0], p1[0], p2[0], p3[0]), z = f(p0[1], p1[1], p2[1], p3[1]); if (out.length) s += Math.hypot(x - out[out.length - 1].x, z - out[out.length - 1].z) * CM; out.push({ x, z, s }); } }
     if (open) out.push({ x: P[n - 1][0], z: P[n - 1][1], s: s + Math.hypot(P[n - 1][0] - out[out.length - 1].x, P[n - 1][1] - out[out.length - 1].z) * CM });
+    if (!open && out.length > 12) relax(out);
+    s = 0; for (let i = 0; i < out.length; i++) { if (i) s += Math.hypot(out[i].x - out[i - 1].x, out[i].z - out[i - 1].z) * CM; out[i].s = s; }
     const tot = out.length ? (open ? out[out.length - 1].s : s + Math.hypot(out[0].x - out[out.length - 1].x, out[0].z - out[out.length - 1].z) * CM) : 0;
     for (let i = 0; i < out.length; i++) { const a = open ? out[Math.max(0, i - 1)] : out[(i - 1 + out.length) % out.length], b = open ? out[Math.min(out.length - 1, i + 1)] : out[(i + 1) % out.length], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; out[i].tx = (b.x - a.x) / l; out[i].tz = (b.z - a.z) / l; }
     out.total = tot; return out;
@@ -87,15 +95,22 @@
       // suelo de carretera bajo la cinta (para el polvo, el agarre y los sonidos)
       const RT = T.roadTile ?? B.roadTile; for (let z = 0; z < 255; z++) for (let x = 0; x < 255; x++) { const k = z * 256 + x; if (Math.max(best[k], best[k + 1], best[k + 256], best[k + 257]) < half) t[k] = RT; }   // solo las casillas que quedan del todo bajo la cinta
     }
-    return { h, hf, t, S, gates: T.baja ? bajaGates(S, T.road) : gatesOf(S), half, best: S.length ? best : null };
+    return { h, hf, t, S, gates: T.baja ? bajaGates(S, T.road) : gatesOf(S, half), half, best: S.length ? best : null };
   }
   // baja: un control en cada waypoint (el primero es la salida; el último, la meta; el punto de detrás de la salida no cuenta)
   function bajaGates(S, road) { const out = [], n = road.length - 1; let j = 0;
     for (let i = 1; i < n; i++) { const [x, z] = road[i]; let bi = j, bd = 1e18; for (let k = j; k < S.length; k++) { const d = (S[k].x - x) ** 2 + (S[k].z - z) ** 2; if (d < bd) { bd = d; bi = k; } } j = bi;
       out.push({ num: i === n - 1 ? 0 : i, last: i === n - 1, p: S[bi] }); }
     return out; }
-  function gatesOf(S) { const G = S.length ? Math.max(3, Math.min(12, Math.round(S.total / 260))) : 0, gates = [];
-    for (let g = 0; g < G; g++) { const s = g * S.total / G; let i = 0; while (i < S.length - 1 && S[i + 1].s <= s) i++; gates.push({ num: g, last: g === G - 1, p: S[i] }); }
+  // controles repartidos por el circuito, cada uno en el sitio más recto que haya cerca (en mitad de una curva el pórtico quedaba torcido) y donde los postes no caigan sobre otro tramo
+  function gatesOf(S, half = 0) { const G = S.length ? Math.max(3, Math.min(12, Math.round(S.total / 260))) : 0, gates = [], n = S.length, sp = S.total / Math.max(1, G);
+    const ang = (a, b) => Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)), at = k => S[(k % n + n) % n];
+    const W = 6, bend = i => { let m = 0; for (let k = -W; k < W; k++) m += ang(at(i + k), at(i + k + 1)); return m; };
+    const hit = i => { const p = at(i), o = half + 1 / CM; for (const sg of [-1, 1]) { const x = p.x + p.tz * o * sg, z = p.z - p.tx * o * sg; for (let k = 0; k < n; k++) if (Math.abs(S[k].x - x) < half + 1 && Math.hypot(S[k].x - x, S[k].z - z) < half + 0.9 / CM) return true; } return false; };
+    for (let g = 0; g < G; g++) { const s0 = g * sp; let i = 0; while (i < n - 1 && S[i + 1].s <= s0) i++;
+      if (g) { let best = 1e9, bi = i; for (let k = i; k >= 0 && s0 - S[k].s < sp * 0.35; k--) tryAt(k); for (let k = i + 1; k < n && S[k].s - s0 < sp * 0.35; k++) tryAt(k); i = bi;
+        function tryAt(k) { const c = bend(k) + Math.abs(S[k].s - s0) / sp * 0.12; if (c < best && c + (hit(k) ? 3 : 0) < best) { best = c + (hit(k) ? 3 : 0); bi = k; } } }
+      let tx = 0, tz = 0; for (let k = -3; k <= 3; k++) { tx += at(i + k).tx; tz += at(i + k).tz; } const l = Math.hypot(tx, tz) || 1; gates.push({ num: g, last: g === G - 1, p: { ...S[i], tx: tx / l, tz: tz / l } }); }
     return gates; }
   // todos los objetos de todos los circuitos (para poner en cualquier tema)
   let allM = null;
@@ -186,27 +201,39 @@
     const out = await rd(id); if (out) out.outer = await rd(id + '_o'); return out;
     const bm = null, c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0);
     return { w: c.width, h: c.height, data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), smooth: true }; } catch (e) { console.warn('suelo motocross', e); return null; } };
+  function asphalt(av) { const N = 256, D = new Uint8Array(N * N * 4); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, F = new Float32Array(N * N);
+    for (const [c, a] of [[4, 0.05], [16, 0.045], [64, 0.05]]) { const G = Array.from({ length: c * c }, () => rnd() - 0.5), q = (x, y) => G[(y % c) * c + (x % c)], f = t => t * t * (3 - 2 * t); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * c, v = y / N * c, i = Math.floor(u), j = Math.floor(v), s = f(u - i), t = f(v - j); F[y * N + x] += a * 2 * ((q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t); } }
+    for (let k = 0; k < N * N; k++) { const g = 1 + F[k] + (rnd() - 0.5) * 0.2 + (rnd() > 0.985 ? 0.16 : 0); for (let c = 0; c < 3; c++) D[k * 4 + c] = Math.max(0, Math.min(255, av[c] * g)); D[k * 4 + 3] = 255; } return D; }
   function ribbon(lvl, P, B, T) {
     if (T.mx) { if (T._img) mxGround(lvl, T, T._img); return; }
-    const tile = B.thumbs[T.roadTile ?? B.roadTile], tg = tile.getContext('2d').getImageData(0, 0, 32, 32).data, W = 64, H = 64, tex = new Uint8Array(W * H * 4);
-    const city = /^(CITY|RIG)/.test(T.base);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, q = ((y % 32) * 32 + (x % 32)) * 4; let r = tg[q], g = tg[q + 1], b = tg[q + 2]; const ed = Math.min(x, W - 1 - x);
-      if (ed < 3) { r *= 0.72; g *= 0.72; b *= 0.72; } if (city && (ed === 4 || ed === 5)) r = g = b = 225; tex[o] = r; tex[o + 1] = g; tex[o + 2] = b; tex[o + 3] = 255; }
+    const tile = B.thumbs[T.roadTile ?? B.roadTile], tg = tile.getContext('2d').getImageData(0, 0, 32, 32).data, city = /^(CITY|RIG)/.test(T.base), asf = (T.surf || ED.defSurf(T.base)) === 'asfalto';
+    let av = [0, 0, 0]; for (let k = 0; k < tg.length; k += 4) for (let c = 0; c < 3; c++) av[c] += tg[k + c] / 1024;
+    if (asf) { const l = av[0] * 0.3 + av[1] * 0.59 + av[2] * 0.11; av = av.map(v => (v * 0.2 + l * 0.8) * 0.94); }   // (la baldosa de carretera del original tira a morado)
+    let W = 32, tex = new Uint8Array(tg.buffer.slice(0));
+    if (asf) { W = 256; tex = asphalt(av); }   // asfalto: grano fino, parches y manchas (sin costuras)
     const chk = new Uint8Array(16 * 16 * 4); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const o = (y * 16 + x) * 4, c = ((x >> 2) + (y >> 2)) % 2 ? 235 : 25; chk[o] = chk[o + 1] = chk[o + 2] = c; chk[o + 3] = 255; }
-    const mb = lvl.mesh; mb.textures.set('ROADRIB', { w: W, h: H, data: tex, smooth: true }); mb.textures.set('STARTLN', { w: 16, h: 16, data: chk, smooth: true });
-    const g = mb.group('tex:ROADRIB'), S = P.S, half = P.half * CM, n = S.length, M = 4, gl = p => [p.x * CELL * BRR.S, 0, -p.z * CELL * BRR.S];
-    const pt = (i, u) => { const p = S[i % n], c = gl(p), nx = p.tz, nz = p.tx, off = (u - 0.5) * 2 * half; const x = c[0] + nx * off, z = c[2] + nz * off; return [x, lvl.terrain(x, z) + 0.05, z]; };
-    for (let i = 0; i < n; i++) { const v0 = (i % 4) / 4, v1 = v0 + 0.25;
-      for (let m = 0; m < M; m++) { const u0 = m / M, u1 = (m + 1) / M, A = pt(i, u0), Bq = pt(i, u1), C = pt(i + 1, u1), D = pt(i + 1, u0), UV = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-        for (const k of [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]) { g.pos.push(...[A, Bq, C, D][k]); g.uv.push(...UV[k]); g.lay.push(3); } } }
+    const mb = lvl.mesh; mb.textures.set('ROADRIB', { w: W, h: W, data: tex, smooth: true, wrap: true }); mb.textures.set('STARTLN', { w: 16, h: 16, data: chk, smooth: true });
+    const g = mb.group('tex:ROADRIB'), gcol = mb.group('COLOR'), S = P.S, half = P.half * CM, n = S.length, M = 4, gl = p => [p.x * CELL * BRR.S, 0, -p.z * CELL * BRR.S], CC = S.map(gl), US = 1 / (asf ? 12 : 8);
+    const pt = (i, u) => { const p = S[i % n], c = CC[i % n], off = (u - 0.5) * 2 * half; const x = c[0] + p.tz * off, z = c[2] + p.tx * off; return [x, lvl.terrain(x, z) + 0.05, z]; };
+    // línea paralela al centro a «off» metros, sin pliegues: en las curvas cerradas los puntos que se cruzaban (hacían círculos en el vértice) se juntan en uno
+    const curve = off => { const Q = S.map((p, i) => [CC[i][0] + p.tz * off, CC[i][2] + p.tx * off]), a = Math.abs(off), bad = new Uint8Array(n), win = Math.ceil(a * Math.PI / 2 / 1.2) + 4;
+      if (a > 0.5) for (let i = 0; i < n; i++) { const q = Q[i], lim = (a - 0.04) ** 2; for (let k = -win; k <= win; k++) { const c = CC[((i + k) % n + n) % n]; if ((c[0] - q[0]) ** 2 + (c[2] - q[1]) ** 2 < lim) { bad[i] = 1; break; } } }
+      let i0 = bad.indexOf(0); if (i0 >= 0) for (let j = 0; j < n;) { const i = (i0 + j) % n; if (!bad[i]) { j++; continue; } let e = j; while (e < n && bad[(i0 + e) % n]) e++; const A = Q[(i - 1 + n) % n], B2 = Q[(i0 + e) % n], m = [(A[0] + B2[0]) / 2, (A[1] + B2[1]) / 2]; for (; j < e; j++) Q[(i0 + j) % n] = m; }
+      return Q; };
+    const put = (gr, a, b, dy, lay, col) => { const y = q => lvl.terrain(q[0], q[1]) + dy, Ya = a.map(y), Yb = b.map(y);   // tira entre dos líneas (col: color fijo o por tramo; sin él, textura vista desde arriba)
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, c = typeof col === 'function' ? col(i) : col; if (c === null) continue; const V4 = [[a[i][0], Ya[i], a[i][1]], [b[i][0], Yb[i], b[i][1]], [b[j][0], Yb[j], b[j][1]], [a[j][0], Ya[j], a[j][1]]];
+        for (const T3 of [[0, 2, 1], [0, 3, 2]]) { const [p, q, r] = T3.map(k => V4[k]), ar = (q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0]); if (Math.abs(ar) < 1e-5) continue; for (const v of ar < 0 ? [p, q, r] : [p, r, q]) { gr.pos.push(v[0], v[1], v[2]); if (c) gr.col.push(...c); else gr.uv.push(v[0] * US, v[2] * US); gr.lay.push(lay); } } } };
+    const off = []; for (let m = 0; m <= 2 * M; m++) off.push(curve((m / M - 1) * half)); for (let m = 0; m < 2 * M; m++) put(g, off[m], off[m + 1], 0.05, 3);
+    const dk = av.map(v => v / 255 * 0.62); for (const sg of [-1, 1]) { put(gcol, curve(sg * (half - 0.3)), off[sg < 0 ? 0 : 2 * M], 0.055, 4, dk); if (city) put(gcol, curve(sg * (half - 0.75)), curve(sg * (half - 0.55)), 0.06, 4.5, [0.86, 0.86, 0.84]); }
     // pianos automáticos: en las curvas, una franja roja y blanca por el interior (se adapta a cada curva)
-    if (T.kerbs) { const gc = mb.group('COLOR'), K = new Int8Array(n), L2 = 6, kw = 1.3;
+    if (T.kerbs) { const K = new Int8Array(n), L2 = 6, kw = 1.1;
       for (let i = 0; i < n; i++) { const a = S[(i - L2 + n) % n], b = S[(i + L2) % n], ang = Math.acos(Math.max(-1, Math.min(1, a.tx * b.tx + a.tz * b.tz)));
         if (ang > 0.26) { const p = S[i], dx = b.tx - a.tx, dz = -(b.tz - a.tz), sd = dx * p.tz + dz * p.tx; K[i] = sd > 0 ? 1 : -1; } }
       for (let pass = 0; pass < 2; pass++) { const K2 = K.slice(); for (let i = 0; i < n; i++) if (!K[i]) { const l = K2[(i - 1 + n) % n], r = K2[(i + 1) % n]; if (l && l === r) K[i] = l; } }   // sin huecos sueltos
-      const kp = (i, off) => { const p = S[i % n], c = gl(p), x = c[0] + p.tz * off, z = c[2] + p.tx * off; return [x, lvl.terrain(x, z) + 0.09, z]; };
-      for (let i = 0; i < n; i++) { const sd = K[i]; if (!sd || K[(i + 1) % n] !== sd) continue; const o0 = sd * (half - kw), o1 = sd * (half + 0.25), col = (i >> 0) % 2 ? [0.82, 0.1, 0.08] : [0.95, 0.95, 0.93];
-        const A = kp(i, o0), Bq = kp(i, o1), C = kp(i + 1, o1), D = kp(i + 1, o0); for (const k of [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]) { gc.pos.push(...[A, Bq, C, D][k]); gc.col.push(...col); gc.lay.push(6); } } }
+      for (const sd of [-1, 1]) { const inn = curve(sd * (half - kw)), out = curve(sd * (half + 0.25)), A = out.map(q => q.slice()), on = i => K[(i % n + n) % n] === sd; let len = 0, cs = 0; const st = new Uint8Array(n);
+        for (let i = 0; i < n; i++) { if (on(i)) { const d = Math.min(...[1, 2, 3].map(k => on(i - k) && on(i + k) ? 9 : k)), w = d > 3 ? 1 : (d - 0.4) / 3; A[i] = [out[i][0] + (inn[i][0] - out[i][0]) * w, out[i][1] + (inn[i][1] - out[i][1]) * w]; }   // los extremos del piano acaban en punta
+          const j = (i + 1) % n; st[i] = cs; len += Math.hypot(out[j][0] - out[i][0], out[j][1] - out[i][1]); if (len > 1.3) { cs ^= 1; len = 0; } }
+        put(gcol, A, out, 0.09, 6, i => on(i) && on(i + 1) ? st[i] ? [0.82, 0.1, 0.08] : [0.95, 0.95, 0.93] : null); } }
     const gs = mb.group('tex:STARTLN'); for (let i = 0; i < 2; i++) for (let m = 0; m < M; m++) { const u0 = m / M, u1 = (m + 1) / M, A = pt(i, u0), Bq = pt(i, u1), C = pt(i + 1, u1), D = pt(i + 1, u0); A[1] += 0.01; Bq[1] += 0.01; C[1] += 0.01; D[1] += 0.01;
       const UV = [[u0 * 4, i * .5], [u1 * 4, i * .5], [u1 * 4, i * .5 + .5], [u0 * 4, i * .5 + .5]].map(q => [q[0] % 1 || (q[0] ? 1 : 0), q[1]]);
       for (const k of [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]) { gs.pos.push(...[A, Bq, C, D][k]); gs.uv.push(...UV[k]); gs.lay.push(5); } }
@@ -234,7 +261,7 @@
         for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) { const i = ((py + v) * im.w + px + u) * 4; R += im.data[i]; G += im.data[i + 1]; Bc += im.data[i + 2]; }
         let col = [R, G, Bc].map(c => Math.min(1, c / 9 / 255 * 1.1)); if (col[2] > col[0] * 0.95 || col[2] > col[1]) col = SAND;   // azulado (orilla, agua pintada): arena
         const t0 = S1(x, z).type, type = (t0 === 'agua' || t0 === 'asfalto' || t0 === 'nieve') && t0 !== T.surf ? (T.surf || 'tierra') : t0;   /* (la baldosa de debajo puede ser nieve o agua: en la foto es arena o tierra) */ r = { type, col }; cache.set(kk, r); return r; }; }
-    lvl.custom = T; lvl.title = T.name || 'Mi circuito'; lvl.aiKey = name + ':' + (T.rev || 0) + ':' + (T.updated || 0); return lvl;
+    lvl.custom = T; lvl.title = T.name || 'Mi circuito'; lvl.aiKey = name + ':' + (T.rev || 0) + ':' + (T.updated || 0) + ':s2'; return lvl;
   };
 
   // ---------- la pantalla del editor ----------
