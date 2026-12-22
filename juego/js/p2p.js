@@ -15,11 +15,25 @@
     if (typeof d.paint === 'string' && /^#[0-9a-f]{6}$/i.test(d.paint)) o.paint = d.paint; else if (d.paint === null) o.paint = null;
     if (typeof d.logo === 'number' && d.logo >= 0 && d.logo < 64) o.logo = d.logo | 0;
     else if (typeof d.logo === 'string' && d.logo.length <= 200000 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo)) o.logo = d.logo;
+    else if (typeof d.logo === 'string' && /^x:[A-Za-z0-9_\-]{1,24}$/.test(d.logo)) o.logo = d.logo;   // logos extra del juego
     else if ('logo' in d) o.logo = null;
     if (d.gar && typeof d.gar === 'object') { const g = d.gar, q = {}, hx = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, w = (v, n) => typeof v === 'string' && new RegExp('^[a-z0-9]{1,' + n + '}$').test(v) ? v : null;   // garaje (estética)
-      q.rim = w(g.rim, 10); if ([15, 16, 17, 18, 19].includes(+g.rimSize)) q.rimSize = +g.rimSize; q.rimCol = w(g.rimCol, 8); q.neon = g.neon === 'si' ? 'si' : 'no'; q.neonCol = hx(g.neonCol); q.glass = w(g.glass, 8); q.glassCol = hx(g.glassCol); q.turboCol = hx(g.turboCol); q.lightCol = w(g.lightCol, 10); o.gar = q; }
+      q.rim = w(g.rim, 10); if ([15, 16, 17, 18, 19].includes(+g.rimSize)) q.rimSize = +g.rimSize; q.rimCol = w(g.rimCol, 8); q.neon = g.neon === 'si' ? 'si' : 'no'; q.neonCol = hx(g.neonCol); q.glass = w(g.glass, 8); q.glassCol = hx(g.glassCol); q.turboCol = hx(g.turboCol); q.lightCol = w(g.lightCol, 10);
+      if (g.neonCol === 'carro') q.neonCol = 'carro'; const num = (v, a, b) => typeof v === 'number' || typeof v === 'string' && v !== '' ? Math.max(a, Math.min(b, +v || 0)) : undefined;   // altura, caída, acabado, dos tonos, franjas y dorsal (antes se perdían por el camino y los demás te veían de serie)
+      if (g.neonInt != null) q.neonInt = num(g.neonInt, 0, 140); if (g.low != null) q.low = num(g.low, 0, 9); if (g.camber != null) q.camber = num(g.camber, 0, 10); q.finish = w(g.finish, 8); q.tone2 = w(g.tone2, 6); q.tone2Col = hx(g.tone2Col); q.stripes = w(g.stripes, 6); q.stripeCol = hx(g.stripeCol);
+      if (/^\d{1,2}$/.test(String(g.num ?? ''))) q.num = String(g.num); o.gar = q; }
+    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
     return o; };
   const BRR = window.BRR;
+  // lo que llega del anfitrión (sala, jugadores, votación, puntos) se revisa igual que lo que llega al anfitrión: un anfitrión trucado
+  // podía meter código en la pantalla de los demás a través del vehículo, de un voto o de los puntos
+  const okId = v => typeof v === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(v), okMap = v => typeof v === 'string' && /^[A-Za-z0-9_~\-]{1,60}$/.test(v), txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+  BRR.cleanMembers = L => (Array.isArray(L) ? L : []).slice(0, 16).filter(m => m && okId(m.id)).map(m => ({ id: m.id, name: txt(m.name, 24) || 'Piloto', host: !!m.host, lost: !!m.lost, data: cleanData(m.data) }));
+  BRR.cleanRoom = r => { if (!r || typeof r !== 'object') return r; const i = r.info && typeof r.info === 'object' ? { ...r.info } : {}; r = { ...r, info: i };
+    if (i.level != null && !okMap(i.level)) i.level = 'CITY1'; if (Array.isArray(i.maps)) i.maps = i.maps.filter(okMap).slice(0, 60); else delete i.maps;
+    if (i.pts && typeof i.pts === 'object') i.pts = Object.fromEntries(Object.entries(i.pts).filter(([k, v]) => okId(k) && Number.isFinite(+v)).slice(0, 40).map(([k, v]) => [k, +v]));
+    if (i.vote && typeof i.vote === 'object') { const v = i.vote; i.vote = { ...v, until: +v.until || 0, opts: (Array.isArray(v.opts) ? v.opts : []).filter(okMap).slice(0, 8), votes: v.votes && typeof v.votes === 'object' ? Object.fromEntries(Object.entries(v.votes).filter(([k, m]) => okId(k) && okMap(m)).slice(0, 40)) : {} }; } else if (i.vote) i.vote = null;
+    return r; };
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://public:public@public.cloud.shiftr.io'];
   const T = 'bigredracing/v1/';
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
@@ -165,7 +179,7 @@
     }
     recv(m) {   // mensajes del "servidor" (el anfitrión)
       if (m.t === 'ping') return;
-      if (m.t === 'room') { this.room = m.room; this.members = m.members; this.lastRoom = { room: m.room, members: m.members }; this.closedOk = false; }
+      if (m.t === 'room') { m.room = BRR.cleanRoom(m.room); m.members = BRR.cleanMembers(m.members); this.room = m.room; this.members = m.members; this.lastRoom = { room: m.room, members: m.members }; this.closedOk = false; }
       if (m.t === 'closed') { if (m.kicked) { this.closedOk = true; this.room = null; this.members = []; this.lastRoom = null; this.emit('closed', m); return; }
         this.lostHost(true); return; }   // el anfitrión se va: otro ocupa su lugar
       this.emit(m.t, m);

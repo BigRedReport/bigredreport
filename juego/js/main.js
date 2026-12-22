@@ -387,8 +387,11 @@
   const driverCache = new Map();
   const HB_POSE = window.BRR_HBPOSE || { th: 1.3, inw: -0.02, spread: 0.32, spread2: 0.05, tDown: 0.25, tFwd: 0.9, sDown: 0.35, sFwd: -0.85 };
   const JS_POSE = window.BRR_JSPOSE || { th: 1.2, inw: -0.05, spread: 0.45, spread2: 0.1, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.15 };
-  async function driverHead(ci, team, paint) {
-    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || ''); if (driverCache.has(key)) return driverCache.get(key);
+  // postura del piloto según el vehículo (null: vehículo cerrado, no se le ve; ahorra subir a la gráfica una figura que no se dibuja)
+  const RIDE = { JETSKI: 'ski', HOVERBIKE: 'bike', AVISPA: 'scoot', DIRTBIKE: 'mxp', SNOWBIKE: 'sled', QUAD: 'sled' };
+  async function driverHead(ci, team, paint, def) {
+    if (def && !def.headPos) return null; const pose = (def && RIDE[def.name]) || 'sit';
+    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose; if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
     try {
       if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
@@ -415,7 +418,7 @@
       const pal = skinPal(charPalFor(team, paint), c.sk), tm = n => A.get(n + '.TM'), mk = t => { const mb = new BRR.MeshBuilder(pal); mb.addModel(t, v => place(bxf(v)), tm); mb.addModel(hatHead(c, head, v => place(hxf(v))), v => place(hxf(v)), tm); addAccs(mb, c, usedV(head).map(v => place(hxf(v)))); return R.upload(mb); };
       const AV_POSE = window.BRR_AVPOSE || { th: 1.05, inw: 0.1, spread: 0.12, spread2: 0, tDown: 0, tFwd: 1, sDown: 0.74, sFwd: 0.42 },   // escúter: sentado encima del asiento, muslos sobre él y los pies en la plataforma
         SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
-      out = mk(torso); out.ski = mk(torsoSki); out.bike = mk(torsoBike); out.scoot = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); out.sled = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));
+      if (pose === 'sit') out = mk(torso); else if (pose === 'ski') out = mk(torsoSki); else if (pose === 'bike') out = mk(torsoBike); else if (pose === 'scoot') out = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); else if (pose === 'sled') out = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));   // solo la postura que toca (antes se hacían las seis para cada piloto)
       // piernas dobladas de verdad (girando cada tramo, no estirándolo): el muslo hacia delante y un poco abierto, la espinilla hacia abajo y atrás; así conservan su grosor
       const mkBend = (P, armF) => { const LV = body.verts.filter(v => v && v[1] > hip + L * 0.1), xl = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, h = L * 0.5, rot = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
         return { ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip) return v; const sd = Math.sign(v[0]) || 1, lx = v[0] - sd * xl, d = v[1] - hip;
@@ -455,7 +458,7 @@
         for (const f of body.faces) { if (f.tex || !f.idx || f.idx.some(i => !V0[i])) { nf.push(f); continue; } const pt = part(cen(f.idx)), base = nv.length;
           for (const i of f.idx) nv.push(pt ? xf(V0[i], pt) : V0[i].slice()); nf.push({ ...f, idx: f.idx.map((_, k) => base + k) }); }
         return { ...body, verts: nv, faces: nf }; };
-      const MX_POSE = window.BRR_MXPOSE || { kn: 0.5, a1: 1.4, b1: 0.1, a2: -1.6, s1: 1.0, e1: 0.5, sOut: 0.05 }; out.mxp = mk(mkParts(MX_POSE));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
+      const MX_POSE = window.BRR_MXPOSE || { kn: 0.5, a1: 1.4, b1: 0.1, a2: -1.6, s1: 1.0, e1: 0.5, sOut: 0.05 }; if (pose === 'mxp') out = mk(mkParts(MX_POSE));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
@@ -950,7 +953,7 @@
     const best = new Map(); for (const r of on.concat(mine)) { const k = (r.pid || r.name) + '|' + (r.veh || ''); const o = best.get(k); if (!o || r.lap < o.lap) best.set(k, r); }
     const gpF1 = isGPLevel(id) ? $('m_veh').value === 'F1' : null;   /* GP y F1 usan los mismos circuitos: solo los tiempos del modo elegido */
     const rows = [...best.values()].filter(r => gpF1 === null || (r.veh === 'F1') === gpF1).sort((a, b) => a.lap - b.lap);
-    const fr = new Set(frList().map(f => f.id)), me = BRR.cloud && BRR.cloud.id, tr = (r, i) => `<tr${r.pid === me ? ' class="me"' : fr.has(r.pid) ? ' class="fr"' : ''}><td>${i + 1}. ${fr.has(r.pid) ? '👫 ' : ''}${esc(r.name || '?')} <span class="small">${VEH_NAMES[r.veh] || r.veh || ''}</span></td><td>${fmt(r.lap)}</td></tr>`;
+    const fr = new Set(frList().map(f => f.id)), me = BRR.cloud && BRR.cloud.id, tr = (r, i) => `<tr${r.pid === me ? ' class="me"' : fr.has(r.pid) ? ' class="fr"' : ''}><td>${i + 1}. ${fr.has(r.pid) ? '👫 ' : ''}${esc(r.name || '?')} <span class="small">${esc(VEH_NAMES[r.veh] || r.veh || '')}</span></td><td>${fmt(r.lap)}</td></tr>`;
     const extra = rows.map((r, i) => [r, i]).filter(([r, i]) => i >= 10 && (fr.has(r.pid) || r.pid === me)).slice(0, 6);   // tus amigos (y tú) aunque no estéis entre los 10 primeros
     $('d_lbt').innerHTML = rows.length ? rows.slice(0, 10).map(tr).join('') + (extra.length ? '<tr><td class="small">…</td><td></td></tr>' + extra.map(([r, i]) => tr(r, i)).join('') : '') : '<tr><td class="small">Aún no hay tiempos. ¡Sé el primero!</td></tr>';
   }
@@ -1190,6 +1193,7 @@
         const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
         if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1, y: +o.y || 0 }); continue; }   // vallas: se unen en bloques (abajo)
         trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03 + (+o.y || 0), z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
+      for (const q of [...(trackBridges || []), ...(Array.isArray(trackFences) ? trackFences : [])]) if (q && q.up) R.free(q.up); if (trackDerby && trackDerby.up) R.free(trackDerby.up); trackFences = [];   // vallas, puentes y arena de la carrera anterior
       trackBridges = cT && cT.bridge && BRR.editor && BRR.editor.spline ? buildBridges(cT) : [];
       trackDerby = lvl.derby && BRR.derby ? BRR.derby.build(lvl, R) : null;
       if (trackKanjo && trackKanjo.free) trackKanjo.free(); if (trackTraffic && trackTraffic.free) trackTraffic.free(); trackKanjo = lvl.kanjo && BRR.kanjo ? BRR.kanjo.build(lvl, R) : null; trackTraffic = trackKanjo ? BRR.kanjo.traffic(lvl, R, netRace ? (netRace.kjTraffic || 'normal') : ttMode ? 'normal' : opt.kjTraffic || 'normal')   /* contrarreloj: siempre con tráfico medio (misma dificultad para todos los tiempos) */ : null;   // modo Kanjo: tablero elevado, muros, farolas y ciudad
@@ -1206,7 +1210,7 @@
         { const hw = GW / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
         const gx = GW / 2 + 1, ty = t => lvl.terrain(g.c[0] + g.ax[0] * t, g.c[2] + g.ax[2] * t) - y, yl = cT.mx ? ty(-gx) : 0, yr = cT.mx ? ty(gx) : 0; let yt = 0; if (cT.mx) for (let t = -gx; t <= gx; t += 2) yt = Math.max(yt, ty(t));   /* motocross: cada poste hasta su suelo y la viga por encima del terreno */
         trackProcs.push({ n: 'GANTRY', w: GW, chk, yl, yr, yt, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk, yl, yr, yt).up }); }
-      R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
+      freeCars(); R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh); terrainB = R.upload(lvl.terrainMesh);
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
       R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
@@ -1218,9 +1222,9 @@
       for (let i = 0; i < nPlayers; i++) {
         const sp = SP && SP[i] ? SP[i] : null; if (sp) { const vv = (okCars.includes(sp.veh) || [...$('m_veh').options].some(o => o.value === sp.veh)) ? sp.veh : veh, tm = sp.team || teams[i % 6], gar = { ...garCfg(vv), rim: sp.rim || 'orig', paint: sp.paint || null };
           const d = await BRR.loadVehicle(files, vv, lvl, tm, { gar, glass: garGlass(gar), logo: await logoRGBAOf(sp.logo), paint: hexRGB(sp.paint) }); if (!def0) def0 = d; const c = new BRR.Car(d, lvl); c.team = tm; c.isPlayer = true; c.human = i; if (sp.paint) c.paintHex = sp.paint;
-          c.headDraw = await driverHead(i === 0 ? mySpec() : (i % 6), tm, hexRGB(sp.paint)); const h = newHuman(i, c, new BRR.Race(lvl, laps || lvl.laps), tm); h.draw = R.upload(d.mesh); h.dd = withRims(vehDraw(d), d, gar); h.hornType = sp.horn; humans.push(h); continue; }
+          c.headDraw = await driverHead(...(c.headArgs = [i === 0 ? mySpec() : (i % 6), tm, hexRGB(sp.paint)]), d); const h = newHuman(i, c, new BRR.Race(lvl, laps || lvl.laps), tm); h.draw = R.upload(d.mesh); h.dd = withRims(vehDraw(d), d, gar); h.hornType = sp.horn; humans.push(h); continue; }
         const d = await BRR.loadVehicle(files, veh, lvl, teams[i % 6], i === 0 ? { glass: garGlass(garMine(veh)), gar: garMine(veh), logo: await myLogoRGBA(), logoHi: opt.logo === 'custom' ? await logoHiOf(opt.customLogoHi || opt.customLogo) : myLogoData() ? await logoHiOf(myLogoData()) : null, paint: hexRGB(opt.paint) } : {}); if (!def0) def0 = d;
-        const c = new BRR.Car(d, lvl); c.team = teams[i % 6]; c.isPlayer = true; c.human = i; if (i === 0 && opt.paint) c.paintHex = opt.paint; if (i === 0 && myTeamName()) c.teamName = myTeamName(); c.headDraw = await driverHead(i === 0 ? mySpec() : (i % 6), teams[i % 6], i === 0 ? hexRGB(opt.paint) : null);
+        const c = new BRR.Car(d, lvl); c.team = teams[i % 6]; c.isPlayer = true; c.human = i; if (i === 0 && opt.paint) c.paintHex = opt.paint; if (i === 0 && myTeamName()) c.teamName = myTeamName(); c.headDraw = await driverHead(...(c.headArgs = [i === 0 ? mySpec() : (i % 6), teams[i % 6], i === 0 ? hexRGB(opt.paint) : null]), d);
         const h = newHuman(i, c, new BRR.Race(lvl, laps || lvl.laps), teams[i % 6]); h.draw = R.upload(d.mesh); h.dd = vehDraw(d); humans.push(h);
       }
       car = humans[0].car; race = humans[0].race;
@@ -1240,7 +1244,7 @@
         for (const e of net.order) {
           if (e.id === net.myId) continue;
           $('load_msg').textContent = 'Cargando ' + (e.name || 'rival') + '…';
-          const t = e.team || 1, d = await BRR.loadVehicle(files, e.veh || veh, lvl, t, { logo: e.logo != null ? await logoRGBAOf(e.logo) : null, logoHi: typeof e.logo === 'string' ? await logoHiOf(e.logo) : null, paint: hexRGB(e.paint), glass: e.gar ? garGlass(e.gar) : null, gar: e.gar || null }), c = new BRR.Car(d, lvl); c.team = t; c.paintHex = e.paint || null; c.teamName = cleanTeamName(e.teamName) || null; c.headDraw = await driverHead(specFrom(e) || (e.char != null ? e.char : t - 1), t, hexRGB(e.paint));
+          const t = e.team || 1, d = await BRR.loadVehicle(files, e.veh || veh, lvl, t, { logo: e.logo != null ? await logoRGBAOf(e.logo) : null, logoHi: typeof e.logo === 'string' ? await logoHiOf(e.logo) : null, paint: hexRGB(e.paint), glass: e.gar ? garGlass(e.gar) : null, gar: e.gar || null }), c = new BRR.Car(d, lvl); c.team = t; c.paintHex = e.paint || null; c.teamName = cleanTeamName(e.teamName) || null; c.headDraw = await driverHead(specFrom(e) || (e.char != null ? e.char : t - 1), t, hexRGB(e.paint), d);
           if (e.gar) garApply(c, e.gar);
           const rr = new BRR.Race(lvl, laps || lvl.laps), ent = { id: e.id, name: e.name, car: c, race: rr, ai: null, draw: R.upload(d.mesh), dd: e.gar ? withRims(vehDraw(d), d, { ...e.gar, paint: e.paint }) : vehDraw(d), inp: null, isAI: !!e.ai, hornType: e.horn || null };
           if (e.ai && net.role === 'host') ent.ai = new BRR.AIDriver(c, rr, (skill) * (0.97 + 0.03 * Math.random()), lanes[ak % lanes.length], e.profile || profiles[ak % profiles.length]);
@@ -1264,7 +1268,7 @@
           $('load_msg').textContent = 'Cargando rivales… ' + (rivals.length + 1) + '/' + nR;
           let t = rec.team + 1; if (used.has(t)) t = [1, 2, 3, 4, 5, 6].find(x => !used.has(x)) || t; used.add(t);
           const lk = looks[rivals.length] || {}, pt = hexRGB(lk.paint);
-          const vn = cars[rec.veh] || veh, d = await BRR.loadVehicle(files, files.path(vn + '.VHC') ? vn : veh, lvl, t, { paint: pt, glass: lk.gar ? garGlass(lk.gar) : null, gar: lk.gar || null, logo: lk.logo != null ? await logoRGBAOf(lk.logo) : null }), c = new BRR.Car(d, lvl); if (lk.gar) garApply(c, lk.gar); c.team = t; c.paintHex = lk.paint || null; c.teamName = lk.teamName || null; c.headDraw = await driverHead(t - 1, t, pt);
+          const vn = cars[rec.veh] || veh, d = await BRR.loadVehicle(files, files.path(vn + '.VHC') ? vn : veh, lvl, t, { paint: pt, glass: lk.gar ? garGlass(lk.gar) : null, gar: lk.gar || null, logo: lk.logo != null ? await logoRGBAOf(lk.logo) : null }), c = new BRR.Car(d, lvl); if (lk.gar) garApply(c, lk.gar); c.team = t; c.paintHex = lk.paint || null; c.teamName = lk.teamName || null; c.headDraw = await driverHead(t - 1, t, pt, d);
           const rr = new BRR.Race(lvl, laps || lvl.laps);
           per.push(BRR.replayPace(rec) * BRR.S / (0.88 * c.topSpeed));
           rivals.push({ car: c, race: rr, ai: null, replay: new BRR.ReplayDriver(c, rr, rec, replayBand, 0.23), draw: R.upload(d.mesh), dd: lk.gar ? withRims(vehDraw(d), d, { ...lk.gar, paint: lk.paint }) : vehDraw(d), inp: null, hornType: lk.horn || null, lk });
@@ -1282,7 +1286,7 @@
       for (let k = rivals.length; k < (net || rpLoad ? 0 : nR); k++) {
         $('load_msg').textContent = 'Cargando rivales… ' + (k + 1) + '/' + nR;
         const vk = aiPool.length ? aiPool[(Math.random() * aiPool.length) | 0] : veh, lk = vk === veh ? looks[k] || {} : { paint: (looks[k] || {}).paint }, pt = hexRGB(lk.paint);
-        const t = teams[(nPlayers + k) % 6], d = await BRR.loadVehicle(files, vk, lvl, t, { paint: pt, glass: lk.gar ? garGlass(lk.gar) : null, gar: lk.gar || null, logo: lk.logo != null ? await logoRGBAOf(lk.logo) : null }), c = new BRR.Car(d, lvl); if (lk.gar) garApply(c, lk.gar); c.team = t; c.paintHex = lk.paint || null; c.teamName = lk.teamName || null; c.headDraw = await driverHead(t - 1, t, pt);
+        const t = teams[(nPlayers + k) % 6], d = await BRR.loadVehicle(files, vk, lvl, t, { paint: pt, glass: lk.gar ? garGlass(lk.gar) : null, gar: lk.gar || null, logo: lk.logo != null ? await logoRGBAOf(lk.logo) : null }), c = new BRR.Car(d, lvl); if (lk.gar) garApply(c, lk.gar); c.team = t; c.paintHex = lk.paint || null; c.teamName = lk.teamName || null; c.headDraw = await driverHead(t - 1, t, pt, d);
         const rr = new BRR.Race(lvl, laps || lvl.laps), ai = new BRR.AIDriver(c, rr, skill * (0.97 + 0.03 * Math.random()), lanes[k], profiles[k]);
         if (recLines.length) ai.line = recLines[k % recLines.length];
         rivals.push({ car: c, race: rr, ai, draw: R.upload(d.mesh), dd: lk.gar ? withRims(vehDraw(d), d, { ...lk.gar, paint: lk.paint }) : vehDraw(d), inp: null, hornType: lk.horn || null, lk });
@@ -1315,6 +1319,13 @@
   }
   let helpT = 0, replayBand = null;
   const vdCache = new Map();
+  // al empezar una carrera, fuera de la gráfica los coches, pilotos y efectos de la anterior. Los pilotos se guardaban para siempre
+  // (uno nuevo por cada color al azar de los rivales): tras muchas carreras seguidas los móviles se quedaban sin memoria de vídeo
+  function freeCars() {
+    for (const o of [...humans, ...rivals]) { R.free(o.draw); o.draw = []; } for (const m of driverCache.values()) R.free(m); driverCache.clear();
+    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); if (v.interior) { R.free(v.interior.body); if (v.interior.steer) R.free(v.interior.steer.draw); } } vdCache.clear();
+    for (const [k, q] of rimCache) if (q.lvl !== lvl) rimCache.delete(k); if (fx && fx.dispose) fx.dispose(); carDraw = null; humans = []; rivals = [];
+  }
   function vehDraw(d) { const k = d.name; if (vdCache.has(k) && vdCache.get(k).lvl === lvl) return vdCache.get(k).v;
     const v = { brake: d.brake ? R.upload(d.brake) : null, wheels: d.wheelMeshes.map(m => m ? R.upload(m) : null), deco: d.decoParts.map(x => ({ ...x, draw: R.upload(x.mesh) })), interior: d.interior ? { src: d.interior, body: R.upload(d.interior.mesh), steer: d.interior.steer ? { ...d.interior.steer, draw: R.upload(d.interior.steer.mesh) } : null } : null }; vdCache.set(k, { lvl, v }); return v; }
   // carrera de una marioneta de red: lo que se sabe de ella llega en sus mensajes
@@ -1730,7 +1741,7 @@
   async function swapVehicle(veh) {
     const h = humans[0]; if (!h || !lvl || !veh || veh === h.car.def.name || !files.has(veh + '.VHC')) return;   // (aviso de la 0.53: vehículo vacío)
     const old = h.car, d = await BRR.loadVehicle(files, veh, lvl, old.team, { glass: garGlass(garMine(veh)), gar: garMine(veh), logo: await myLogoRGBA(), logoHi: opt.logo === 'custom' ? await logoHiOf(opt.customLogoHi || opt.customLogo) : myLogoData() ? await logoHiOf(myLogoData()) : null, paint: hexRGB(opt.paint) });
-    const c = new BRR.Car(d, lvl); Object.assign(c, { team: old.team, isPlayer: true, human: 0, paintHex: old.paintHex, teamName: old.teamName, headDraw: old.headDraw, gpMode: old.gpMode, driftMode: old.driftMode, nitros: old.nitros, nitroInf: old.nitroInf }); driftGear(c);
+    const c = new BRR.Car(d, lvl); Object.assign(c, { team: old.team, isPlayer: true, human: 0, paintHex: old.paintHex, teamName: old.teamName, headArgs: old.headArgs, headDraw: old.headArgs ? await driverHead(...old.headArgs, d) : null, gpMode: old.gpMode, driftMode: old.driftMode, nitros: old.nitros, nitroInf: old.nitroInf }); driftGear(c);
     const f = old.forward(); c.reset(old.p[0], old.p[2], Math.atan2(-f[0], -f[2]), old.p[1]);
     garApply(c, garMine(veh));
     h.car = c; if (h === humans[0]) car = c; h.draw = R.upload(d.mesh); h.dd = vehDraw(d); if (h === humans[0]) carDraw = { body: h.draw, ...vehDraw(d) }; { const rw = rimWheels(d, garMine(d.name)); if (rw) carDraw = { ...carDraw, wheels: carDraw.wheels.map((w, i) => rw[i] || w) }; } h.cam.init = h.cam.posInit = false; if (fx) fx.reset();
@@ -2678,7 +2689,7 @@
     const L = frList(), mine = frMyRoom();
     if (!L.length) { $('fr_list').innerHTML = '<p class="small">Aún no tienes amigos añadidos. Pásales tu código o pídeles el suyo.</p>'; return; }
     const row = f => { const p = frPres[f.id], on = p && !p.off && Date.now() - p.t < 150000; if (p && p.n) f.name = String(p.n).slice(0, 24);
-      const st = !p ? 'Sin datos todavía' : !on ? 'Desconectado · ' + ago(p.t) : p.room ? 'En la sala «' + esc(p.rn || p.room) + '»' + (p.rp ? ' (' + p.rp + '/' + p.rm + ')' : '') : p.st === 'carrera' ? 'Corriendo' + (p.lv ? ' en ' + esc(p.lv) : '') : 'En el menú';
+      const st = !p ? 'Sin datos todavía' : !on ? 'Desconectado · ' + ago(p.t) : p.room ? 'En la sala «' + esc(p.rn || p.room) + '»' + (p.rp ? ' (' + (p.rp | 0) + '/' + (p.rm | 0) + ')' : '') : p.st === 'carrera' ? 'Corriendo' + (p.lv ? ' en ' + esc(p.lv) : '') : 'En el menú';
       return `<div class="frow" data-id="${esc(f.id)}"><span class="fdot ${on ? 'on' : ''}"></span><div class="fmain"><b>${esc(f.name || 'Piloto')}</b> <span class="small">${frCode(f.id)}</span><br><span class="small">${st}</span></div><div class="rplb">
         ${on && p.room && (!mine || mine.id !== p.room) ? '<button class="main" data-a="join">Unirse</button>' : ''}${on && mine && p.room !== mine.id ? '<button data-a="inv">Invitar</button>' : ''}<button data-a="del" title="Quitar">🗑</button></div></div>`; };
     const sorted = L.slice().sort((a, b) => { const on = f => { const p = frPres[f.id]; return p && !p.off && Date.now() - p.t < 150000 ? 1 : 0; }; return on(b) - on(a) || String(a.name).localeCompare(String(b.name)); });
@@ -2749,7 +2760,7 @@
       b.onclick = () => { const url = 'https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html?sala=' + encodeURIComponent(r.id);
         try { if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({ title: 'Big Red Report', text: '¡Échate una carrera conmigo!', url }); else navigator.clipboard.writeText('¡Échate una carrera conmigo en Big Red Report! ' + url); b.textContent = '¡Enlace copiado!'; } catch (e) { } }; }
     const pts = info.pts || {};
-    $('n_members').innerHTML = BRR_net.members.map(m => `<div class="mrow">${headImg(m.data.team || 1, 24)}<b>${esc(m.name)}</b>${m.host ? ' 👑' : ''}${m.lost ? ' <span class="small" style="color:#ffd23f">reconectando…</span>' : ''} <span class="small">${VEH_NAMES[m.data.veh] || m.data.veh || ''}</span>${pts[m.id] ? ` <span class="small">${pts[m.id]} pts</span>` : ''} <span style="margin-left:auto">${m.data.ready || m.host ? '✅' : '⏳'}</span>${m.id !== BRR_net.id ? `<button class="mbtn" data-mute="${m.id}" title="No ver sus mensajes ni oír su voz">${muted.has(m.id) ? '🔇' : '🔈'}</button>${host ? `<button class="mbtn" data-kick="${m.id}" title="Expulsar de la partida">✖</button>` : ''}` : ''}</div>`).join('');
+    $('n_members').innerHTML = BRR_net.members.map(m => `<div class="mrow">${headImg(m.data.team || 1, 24)}<b>${esc(m.name)}</b>${m.host ? ' 👑' : ''}${m.lost ? ' <span class="small" style="color:#ffd23f">reconectando…</span>' : ''} <span class="small">${esc(VEH_NAMES[m.data.veh] || m.data.veh || '')}</span>${pts[m.id] ? ` <span class="small">${pts[m.id]} pts</span>` : ''} <span style="margin-left:auto">${m.data.ready || m.host ? '✅' : '⏳'}</span>${m.id !== BRR_net.id ? `<button class="mbtn" data-mute="${m.id}" title="No ver sus mensajes ni oír su voz">${muted.has(m.id) ? '🔇' : '🔈'}</button>${host ? `<button class="mbtn" data-kick="${m.id}" title="Expulsar de la partida">✖</button>` : ''}` : ''}</div>`).join('');
     for (const b of $('n_members').querySelectorAll('[data-mute]')) b.onclick = () => { const id = b.dataset.mute; if (muted.has(id)) muted.delete(id); else { muted.add(id); rtcClose(id); } netRenderRoom(); };
     for (const b of $('n_members').querySelectorAll('[data-kick]')) b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; } BRR_net.kick(b.dataset.kick); };
     const lv = info.level || T[0].id, t = tById(lv);
@@ -2767,7 +2778,7 @@
     const vt = info.vote; $('n_vote').hidden = !vt;
     if (vt) { const cnt = {}; for (const k in vt.votes || {}) cnt[vt.votes[k]] = (cnt[vt.votes[k]] || 0) + 1; const mine = (vt.votes || {})[BRR_net.id];
       $('n_vote').innerHTML = `<label class="row">Vota el siguiente circuito · quedan ${Math.max(0, Math.ceil((vt.until - Date.now()) / 1000))} s</label>` + vt.opts.map(id => { const tt = tById(id) || { id };
-        return `<button class="vopt${mine === id ? ' main' : ''}" data-v="${id}"><img src="${tt.view || ''}"><span>${esc(tLabel(id))}</span><b style="margin-left:auto">${cnt[id] || 0} 🗳</b></button>`; }).join('');
+        return `<button class="vopt${mine === id ? ' main' : ''}" data-v="${esc(id)}"><img src="${tt.view || ''}"><span>${esc(tLabel(id))}</span><b style="margin-left:auto">${cnt[id] || 0} 🗳</b></button>`; }).join('');
       for (const b of $('n_vote').querySelectorAll('[data-v]')) b.onclick = () => { sfx('BEEP4'); if (host) netVote(BRR_net.id, b.dataset.v); else BRR_net.game({ k: 'vote', map: b.dataset.v }); }; }
     // clasificación de la partida
     const ranks = Object.entries(pts).sort((a, b) => b[1] - a[1]);
@@ -2815,7 +2826,7 @@
   }
   function netLaunch() {
     const r = BRR_net.room; if (!r || !BRR_net.isHost) return; const info = r.info || {};
-    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null }));
+    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null, head: m.data.head ?? null, body: m.data.body ?? null, skin: m.data.skin ?? null, hat: m.data.hat || null, teamName: m.data.teamName || null }));
     { const K = kindOfRoom(info); if (mpKindOf(tById(info.level)) !== K) { const f = netTracks(K)[0]; if (f) info.level = f.id; } }   // nunca un circuito de otro modo
     const t = tById(info.level), cars = (t && t.cars && t.cars.length) ? t.cars : ['JEEP'];
     const freeR = info.mode === 'free'; for (const p of players) if (!freeR && !cars.includes(p.veh) || !p.veh) p.veh = cars[0];
@@ -2952,7 +2963,7 @@
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
-      R.draw((c.def.name === 'JETSKI' && c.headDraw.ski) || (c.def.name === 'HOVERBIKE' && c.headDraw.bike) || (c.def.name === 'AVISPA' && c.headDraw.scoot) || (c.def.name === 'DIRTBIKE' && c.headDraw.mxp) || ((c.def.name === 'SNOWBIKE' || c.def.name === 'QUAD') && c.headDraw.sled) || c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
+      R.draw(c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
     if (dd.brake && c.brakeLight) { R.drawGlow(dd.brake, BRR.M4.fromRT(Rm, pb), 1.7);   // luces de freno, con halo de luz
       if (fx && c.def.brakeSpots) for (const q of c.def.brakeSpots) { const p = V.add(cp, BRR.mv(Rm, [q[0], q[1], q[2] + 0.05])); fx.glow(p, [1, 0.12, 0.08, 0.55], 0.45); fx.glow(p, [1, 0.55, 0.45, 0.6], 0.16); } }
     for (const d of dd.deco) {   // hélices, rotores, timones y orugas
@@ -3751,7 +3762,7 @@
     try { const t = await orig.h.carThumb(v, opt.team || 1, opt.level || 'CITY1', opt.paint, G); if (grKey === key) grThumb = t; } catch (e) { }
     if (!grRun) { grRun = true; const step = () => { if ($('garage').hidden) { grRun = false; return; }
         if (grThumb) { const cv = $('gr_car'), g = cv.getContext('2d'), im = grThumb.frame(grA += 0.02); g.clearRect(0, 0, cv.width, cv.height); const sz = Math.min(cv.width, cv.height * 1.3); g.drawImage(im, (cv.width - sz) / 2, (cv.height - sz) / 2, sz, sz);
-          const N = garMine(v); if (N.neon === 'si') { const gr = g.createRadialGradient(cv.width / 2, cv.height * 0.78, 4, cv.width / 2, cv.height * 0.78, cv.width * 0.32); gr.addColorStop(0, N.neonCol + 'aa'); gr.addColorStop(1, N.neonCol + '00'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; } }
+          const N = garMine(v); if (N.neon === 'si') { const gr = g.createRadialGradient(cv.width / 2, cv.height * 0.78, 4, cv.width / 2, cv.height * 0.78, cv.width * 0.32); const nc = /^#[0-9a-f]{6}$/i.test(N.neonCol || '') ? N.neonCol : /^#[0-9a-f]{6}$/i.test(N.paint || '') ? N.paint : (TEAM[opt.team || 1] || {}).c || '#00e5ff';   /* (#70: «del color del coche» no es un color para el dibujo) */ gr.addColorStop(0, nc + 'aa'); gr.addColorStop(1, nc + '00'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; } }
         setTimeout(() => requestAnimationFrame(step), 40); }; step(); }
   }
   function garRender() {
@@ -4224,6 +4235,10 @@
     el.innerHTML = '⬆ <span>Versión nueva</span> <b>' + esc(L.ver) + '</b> · ' + esc(BRR.VERSION) + ' → ' + esc(L.ver) + ' ' + (NAT && NAT.updateGame ? '<button id="upd_go">Actualizar ahora</button>' : '<a href="' + esc(L.url) + '" target="_blank" rel="noopener">Descargar</a>');
     const b = $('upd_go'); if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Descargando…'; try { await NAT.updateGame(); } catch (e) { b.textContent = 'No se ha podido: ' + (e.message || e); b.disabled = false; } };
   }, 4000);
+  // la tarjeta gráfica se ha reiniciado o se ha quedado sin memoria (pasa en móviles al volver de otra aplicación): antes la pantalla se quedaba negra sin explicación
+  { const cv = R && R.gl && R.gl.canvas; if (cv && cv.addEventListener) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const el = $('errbar'); if (audio) try { audio.stopAll(); } catch (x) { }
+      try { if (BRR.cloud) BRR.cloud.report({ msg: 'Contexto gráfico perdido', stack: '', ver: BRR.VERSION || '?', where: state, track: lvl ? lvl.name : '', ua: navigator.userAgent.slice(0, 160), native: !!NAT, t: Date.now() }).catch(() => { }); } catch (x) { }
+      if (el) { el.innerHTML = '<span>⚠️</span> <span>La tarjeta gráfica se ha reiniciado.</span> <button id="gl_re">Volver a cargar el juego</button>'; el.hidden = false; $('gl_re').onclick = () => location.reload(); } }); }
   // ---------- aviso de fallos: si algo falla se manda solo al tablero de fallos (y se puede añadir una explicación) ----------
   { const seen = new Set();
     const report = (msg, stack) => {

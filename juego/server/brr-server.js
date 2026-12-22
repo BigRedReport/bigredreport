@@ -14,9 +14,14 @@ const cleanData = d => { const o = {}; if (!d || typeof d !== 'object') return o
     if (typeof d.paint === 'string' && /^#[0-9a-f]{6}$/i.test(d.paint)) o.paint = d.paint; else if (d.paint === null) o.paint = null;
     if (typeof d.logo === 'number' && d.logo >= 0 && d.logo < 64) o.logo = d.logo | 0;
     else if (typeof d.logo === 'string' && d.logo.length <= 200000 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo)) o.logo = d.logo;
+    else if (typeof d.logo === 'string' && /^x:[A-Za-z0-9_\-]{1,24}$/.test(d.logo)) o.logo = d.logo;   // logos extra del juego
     else if ('logo' in d) o.logo = null;
     if (d.gar && typeof d.gar === 'object') { const g = d.gar, q = {}, hx = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, w = (v, n) => typeof v === 'string' && new RegExp('^[a-z0-9]{1,' + n + '}$').test(v) ? v : null;   // garaje (estética)
-      q.rim = w(g.rim, 10); if ([15, 16, 17, 18, 19].includes(+g.rimSize)) q.rimSize = +g.rimSize; q.rimCol = w(g.rimCol, 8); q.neon = g.neon === 'si' ? 'si' : 'no'; q.neonCol = hx(g.neonCol); q.glass = w(g.glass, 8); q.glassCol = hx(g.glassCol); q.turboCol = hx(g.turboCol); q.lightCol = w(g.lightCol, 10); o.gar = q; }
+      q.rim = w(g.rim, 10); if ([15, 16, 17, 18, 19].includes(+g.rimSize)) q.rimSize = +g.rimSize; q.rimCol = w(g.rimCol, 8); q.neon = g.neon === 'si' ? 'si' : 'no'; q.neonCol = hx(g.neonCol); q.glass = w(g.glass, 8); q.glassCol = hx(g.glassCol); q.turboCol = hx(g.turboCol); q.lightCol = w(g.lightCol, 10);
+      if (g.neonCol === 'carro') q.neonCol = 'carro'; const num = (v, a, b) => typeof v === 'number' || typeof v === 'string' && v !== '' ? Math.max(a, Math.min(b, +v || 0)) : undefined;   // altura, caída, acabado, dos tonos, franjas y dorsal (antes se perdían por el camino y los demás te veían de serie)
+      if (g.neonInt != null) q.neonInt = num(g.neonInt, 0, 140); if (g.low != null) q.low = num(g.low, 0, 9); if (g.camber != null) q.camber = num(g.camber, 0, 10); q.finish = w(g.finish, 8); q.tone2 = w(g.tone2, 6); q.tone2Col = hx(g.tone2Col); q.stripes = w(g.stripes, 6); q.stripeCol = hx(g.stripeCol);
+      if (/^\d{1,2}$/.test(String(g.num ?? ''))) q.num = String(g.num); o.gar = q; }
+    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
     return o; };
 // clasificaciones de contrarreloj por circuito (se guardan en clasificaciones.json junto al servidor)
 const LBF = path.join(__dirname, 'clasificaciones.json'); let LB = {}; try { LB = JSON.parse(fs.readFileSync(LBF, 'utf8')); } catch (e) { }

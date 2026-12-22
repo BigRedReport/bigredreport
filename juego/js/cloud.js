@@ -36,8 +36,10 @@
   const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
   const CHAT_N = 100, chatSlots = new Array(CHAT_N).fill(0);   // chat general: hora del mensaje que hay en cada casilla
   const okRow = r => r && typeof r === 'object' && typeof r.lap === 'number' && r.lap > 5 && r.lap < 3600 && typeof r.name === 'string';
+  // los tiempos llegan de buzones públicos (cualquiera puede escribir): solo se aceptan campos con la forma esperada. Sin esto, un «vehículo» trucado metía código en la tabla
+  const cleanRow = r => ({ name: r.name.replace(/[\u0000-\u001f]/g, ' ').slice(0, 20), veh: /^[A-Z0-9_]{1,12}$/i.test(r.veh || '') ? r.veh : '', lap: r.lap, ...(Number.isFinite(r.total) ? { total: r.total } : {}), team: r.team | 0, ...(/^[a-z0-9]{4,12}$/.test(r.pid || '') ? { pid: r.pid } : {}), t: +r.t || 0 });
   function merge(rows) {   // una fila por piloto y vehículo: la mejor vuelta
-    const best = new Map(); for (const r of rows) { if (!okRow(r)) continue; const k = (r.pid || r.name) + '|' + (r.veh || ''); const o = best.get(k); if (!o || r.lap < o.lap) best.set(k, r); }
+    const best = new Map(); for (let r of rows) { if (!okRow(r)) continue; r = cleanRow(r); const k = (r.pid || r.name) + '|' + (r.veh || ''); const o = best.get(k); if (!o || r.lap < o.lap) best.set(k, r); }
     return [...best.values()].sort((a, b) => a.lap - b.lap);
   }
   let snap = null, snapT = 0;
@@ -115,7 +117,7 @@
       // Sin esto, una ficha con la portada o la longitud trucadas metía código en la página de la comunidad
       const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').slice(0, n) : '';
       const clean = j => { if (!/^[a-z0-9\-_]{3,40}$/i.test(j.id)) return null; const o = { id: j.id, name: str(j.name, 60), author: str(j.author, 30), t: +j.t || 0, base: /^[A-Z0-9]{2,10}$/.test(j.base) ? j.base : 'CITY1', len: Math.max(0, Math.min(1e6, Math.round(+j.len) || 0)), desc: str(j.desc, 200) };
-        if (j.del) o.del = 1; if (j.kind === 'gp' || j.kind === 'drift' || j.kind === 'kart') o.kind = j.kind; if (typeof j.pid === 'string' && /^[a-z0-9]{4,12}$/.test(j.pid)) o.pid = j.pid;
+        if (j.del) o.del = 1; if (['gp', 'drift', 'kart', 'mx', 'kanjo', 'derby'].includes(j.kind)) o.kind = j.kind; if (typeof j.pid === 'string' && /^[a-z0-9]{4,12}$/.test(j.pid)) o.pid = j.pid;
         if (typeof j.c === 'string' && j.c.length < 300000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(j.c)) o.c = j.c;
         if (Array.isArray(j.path)) o.path = j.path.slice(0, 400).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => [q[0], q[1]]);
         for (const k of ['laps', 'rev', 'size']) if (Number.isFinite(j[k])) o[k] = j[k];
@@ -151,7 +153,7 @@
       BROKERS.forEach(hook); },
     // aviso de fallo automático (sin datos personales: mensaje, pila, versión, navegador y dónde ocurrió)
     async report(info) {
-      const s = JSON.stringify(info); let h = 0; const key = String(info.msg || '') + String(info.stack || '').split('\n')[1];
+      const s = JSON.stringify(info); let h = 0; const key = String(info.msg || '') + String(String(info.stack || '').split('\n')[1] || '').replace(/\(?(https?|file|app|capacitor):\/\/\S*\/(\w+\.js)\S*/g, '$2');   // sin la dirección ni la línea: el mismo fallo en la web, el programa y el móvil (o en otra versión) es un solo aviso
       for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
       return pubAll(T + 'err/' + (h >>> 0).toString(36) + '_' + ID, s.slice(0, 6000), true);
     },

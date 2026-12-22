@@ -19,6 +19,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V="v$(tr -d ' \r\n' < VERSION)"
+          # el zip se hace aquí (antes se guardaba en el repositorio: 50 MB más en cada versión)
+          mkdir -p descargas && rm -f descargas/BigRedRacing_port.zip && (cd juego && zip -q -r -X ../descargas/BigRedRacing_port.zip .)
           if gh release view "$V" >/dev/null 2>&1; then
             gh release upload "$V" descargas/BigRedRacing_port.zip --clobber
           else

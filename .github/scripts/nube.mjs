@@ -35,10 +35,11 @@ console.log('buzones:', R.map((r, i) => BROKERS[i][0] + ' ' + r.got.size).join('
 const okRow = r => r && typeof r === 'object' && typeof r.lap === 'number' && r.lap > 5 && r.lap < 3600 && typeof r.name === 'string';
 fs.mkdirSync('datos', { recursive: true });
 let LB = {}; try { LB = JSON.parse(fs.readFileSync('datos/lb.json', 'utf8')); } catch (e) { }
-const add = (lv, r) => { if (!okRow(r) || !/^[A-Z0-9]{3,12}$/.test(lv)) return; const row = { name: String(r.name).slice(0, 20), veh: String(r.veh || '').slice(0, 10), lap: r.lap, total: typeof r.total === 'number' ? r.total : undefined, team: r.team | 0, pid: r.pid ? String(r.pid).slice(0, 12) : undefined, t: typeof r.t === 'number' && r.t > 1e12 ? Math.round(r.t) : 0 };
+const add = (lv, r) => { if (!okRow(r) || !/^[A-Z0-9][A-Z0-9~_\-]{2,59}$/.test(lv)) return;   // (con ~: Grand Prix, Kanjo, karting, drift, Baja y circuitos propios; antes se quedaban sin copia)
+  const row = { name: String(r.name).slice(0, 20), veh: String(r.veh || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 12), lap: r.lap, total: typeof r.total === 'number' ? r.total : undefined, team: r.team | 0, pid: r.pid ? String(r.pid).slice(0, 12) : undefined, t: typeof r.t === 'number' && r.t > 1e12 ? Math.round(r.t) : 0 };
   (LB[lv] = LB[lv] || []).push(row); };
 for (const { got } of R) for (const [topic, p] of got) {
-  const m = topic.match(/^bigredracing\/v1\/lb\/([A-Z0-9]+)(?:\/.*)?$/); if (!m) continue; let v; try { v = JSON.parse(p); } catch (e) { continue; }
+  const m = topic.match(/^bigredracing\/v1\/lb\/([A-Z0-9~_\-]+)(?:\/.*)?$/); if (!m) continue; let v; try { v = JSON.parse(p); } catch (e) { continue; }
   if (Array.isArray(v)) v.forEach(r => add(m[1], r)); else add(m[1], v);
 }
 for (const lv of Object.keys(LB)) { const best = new Map(); for (const r of LB[lv]) { const k = (r.pid || r.name) + '|' + r.veh; const o = best.get(k); if (!o || r.lap < o.lap) best.set(k, r); }
