@@ -7,6 +7,16 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.16**
+- Memoria gráfica: al empezar una carrera se libera todo lo de la anterior (antes se acumulaba, sobre todo en móviles).
+- Online: los demás ven la altura, la caída, los dos tonos, las franjas, el dorsal, el acabado y los neones de tu coche, y el piloto que elijas.
+- Seguridad: se revisa todo lo que llega de otros jugadores (tablas de tiempos, salas, votos y puntos).
+- Garaje: arreglado el error con los neones «Como el coche».
+- Comunidad: los mapas de Motocross, Kanjo y Destruction Derby conservan su modo.
+- Clasificaciones: las de Grand Prix, Kanjo, karting, drift y circuitos propios entran en la copia de seguridad.
+- Si la tarjeta gráfica se reinicia, sale un aviso con un botón para volver a cargar.
+- Linux: el modo seguro de gráficos ya no salta por error al darle a Jugar enseguida.
+
 **Novedades de la 1.2.15**
 - Menú principal: recuadro del reto semanal (circuito, vehículo, condiciones, podio de los tres primeros y botón para correrlo), debajo de las novedades y del chat.
 - Los avisos automáticos de fallos mandan el archivo, la línea y el tipo de error cuando el error llega sin texto.

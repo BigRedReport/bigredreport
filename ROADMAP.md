@@ -254,4 +254,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Derby flotante, moto de cross solo en Motocross y arreglos de fallos automáticos (1.2.13)
 - [x] Linux: modo seguro de gráficos contra la ventana en blanco (1.2.14)
 - [x] Reto semanal en el menú principal con podio y botón para correrlo (1.2.15)
+- [x] Memoria gráfica, seguridad del online, garaje completo online y arreglos (1.2.16)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
