@@ -235,7 +235,7 @@
     let interior = null;
     try { const ii = lines.findIndex(l => /^vehicle\s+IN_/i.test(l)); if (ii >= 0) { const iname = lines[ii].trim().split(/\s+/)[1].toUpperCase(), ib = []; for (let i = ii + 1; i < lines.length && !/^vehicle\s/.test(lines[i]); i++) ib.push(lines[i]);
       const ish = ib.filter(l => /^\s*wheelsh\s/.test(l)).map(l => l.trim().split(/\s+/)[1].toUpperCase()), im = parseM(iname + team) || parseM(iname + '1');
-      if (im) { const imb = new BRR.MeshBuilder(pal); imb.addModel({ ...im, faces: im.faces.map(f => ({ ...f, two: true })) }, v => BRR.toGL(v[0], v[1], v[2]), findTM);
+      if (im) { const imb = new BRR.MeshBuilder(pal); imb.addModel(im, v => BRR.toGL(v[0], v[1], v[2]), findTM);
         let steer = null; for (const l of ib) { const m = l.match(/^\s*wheel\s+(.*)$/); if (!m) continue; const f = m[1].split(',').map(num); if (f[0] !== 0x82) continue;
           const sm = parseM(ish[f[1] & 0x1f] || ''); if (!sm) continue; const smb = new BRR.MeshBuilder(pal); smb.addModel({ ...sm, faces: sm.faces.map(q => ({ ...q, two: true })) }, v => BRR.toGL(v[0], v[1], v[2]), findTM);
           steer = { mesh: smb, pos: BRR.toGL(f[2], f[3], f[4]), tilt: f[5] * 2 * Math.PI / 65536 }; break; }
@@ -243,6 +243,9 @@
         const dash = (txt.match(/^\s*dash\s+(\w+)/m) || [])[1]; const T = dash && imb.textures.get(dash.toUpperCase());
         if (T) for (const l of ib) { const m = l.match(/^\s*ndial\s+copy\s+(.*)$/); if (!m) continue; const [sx, sy, dx, dy, w, h] = m[1].split(',').map(num); const src = new Uint8Array(T);
           for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = ((sy + y) * 256 + sx + x) * 4, b = ((dy + y) * 256 + dx + x) * 4; if (a + 3 < src.length && b + 3 < T.length) for (let c = 0; c < 4; c++) T[b + c] = src[a + c]; } }
+        // rayas largas del color de recorte (amarillo verdoso) en el borde de la hoja: asomaban como una línea bajo los relojes
+        if (T) { const H = T.length / 1024, yl = (x, y) => { const k = (y * 256 + x) * 4; return T[k + 3] > 100 && Math.abs(T[k] - T[k + 1]) < 60 && T[k + 2] < 70 && T[k] > 90; }, kill = L => { for (const [x, y] of L) { const k = (y * 256 + x) * 4; T[k] = T[k + 1] = T[k + 2] = 24; } };
+          for (const [A, B2, at] of [[H, 256, (a, b) => [b, a]], [256, H, (a, b) => [a, b]]]) for (let a = 0; a < A; a++) { let run = []; for (let b = 0; b <= B2; b++) { if (b < B2 && yl(...at(a, b))) run.push(at(a, b)); else { if (run.length >= 40) kill(run); run = []; } } } }
         // agujas de los relojes («ndial point n, cx,cy, ángulo0, recorrido, máximo, r0,r1, color1,color2») y luces de nitro («ndial pill»)
         const dials = []; for (const l of ib) { let m = l.match(/^\s*ndial\s+point\s+(.*)$/); if (m) { const f = m[1].split(',').map(num); dials.push({ kind: f[0] === 0 ? 'speed' : 'rpm', cx: f[1], cy: f[2], a0: f[3] * 2 * Math.PI / 65536, ar: f[4] * 2 * Math.PI / 65536, max: f[5], r0: f[6], r1: f[7], c: [f[8], f[9]] }); continue; }
           m = l.match(/^\s*ndial\s+pill\s+(.*)$/); if (m) { const f = m[1].split(',').map(num); dials.push({ kind: 'pill', x: f[1], y: f[2], w: f[3], h: f[4], n: f[7], pw: f[8], ph: f[9] }); } }

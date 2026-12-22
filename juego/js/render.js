@@ -58,6 +58,8 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
       vec3 Tt=p2*dtx.x+p1*dty.x, Bt=p2*dtx.y+p1*dty.y; float iv=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12));
       n=normalize(n-(g.x*Tt+g.y*Bt)*iv*relief*fd*(ter?3.2:2.2));
       if(ter){ float dn=vnoise(wp.xz*2.3)*.55+vnoise(wp.xz*7.7)*.3+vnoise(wp.xz*21.)*.15; c.rgb*=1.+(dn-.5)*.3*relief*fd; } } }
+  if(glow>9.){   /* interior del coche (cámara de cabina): luz propia, más clara que fuera para que se vean los relojes y los plásticos negros; de noche, solo los relojes */
+    float dl=clamp(lum3(sunC)*.45+lum3(skyC)*.6,.2,1.05); vec3 b=useTex>=1?c.rgb*max(dl,.85)*1.6:max(c.rgb,vec3(.085,.09,.1))*(.8+.95*abs(dot(n,normalize(vec3(.35,.8,.45)))))*(dl*1.35); o=vec4(b,1.); return; }
   if(glow>0.){ float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(c.rgb*glow,fogc,f*.7),1.); return; }   // luces: sin sombreado
   if(glow<-2.5){ o=vec4(c.rgb,-glow-3.); return; }   /* haces de luz (checkpoints del motocross): color plano translúcido */
   if(glow<0.){ float l=.62+.38*abs(dot(n,normalize(vec3(.4,.85,.3)))); bool gold=glow<-1.&&glow>=-2.5; o=vec4(mix(c.rgb*l,gold?vec3(1.,.82,.3):vec3(.62,.86,1.),.45),gold?-glow-1.:-glow); return; }   /* fantasma: translúcido azulado */
@@ -367,6 +369,8 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
     ambient(sky, gnd) { this.gl.uniform3fv(this.U.skyC, sky || this.skyC || [.8, .8, .8]); this.gl.uniform3fv(this.U.gndC, gnd || this.gndC || [.4, .4, .4]); }   // luz ambiente para lo que se dibuje a continuación (sin argumentos: la normal). Túneles con luz de sodio
     drawGloss(batches, W, k = 1) { this.gl.uniform1f(this.U.gloss, k); this.draw(batches, W); this.gl.uniform1f(this.U.gloss, 0); }
     drawCarBody(batches, W, k = 0) { const U = this.U, gl = this.gl; gl.uniform1f(U.relief, 0); gl.uniform1f(U.gloss, k); this.draw(batches, W); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.relief, this.relief || 0); }   // coches: sin relieve (los logos quedaban abultados)
+    // lo de dentro del coche: siempre por delante del mundo (franja propia de profundidad: z0 más cerca que z1) y con su propia proyección para que nada cercano se recorte
+    cabin(VP, z0, z1, fn) { const gl = this.gl; gl.uniformMatrix4fv(this.U.VP, false, VP); gl.depthRange(z0, z1); fn(); gl.depthRange(0, 1); }
     drawGlow(batches, W, g = 1) { this.gl.uniform1f(this.U.glow, g); this.draw(batches, W); this.gl.uniform1f(this.U.glow, 0); }
     draw(batches, W) {
       const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);

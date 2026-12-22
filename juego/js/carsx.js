@@ -10,11 +10,22 @@
   const orig = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return orig(files, name, lvl, team, extra);
-    const r = await custom(files, name, lvl, team, extra, C);
+    const cab = {}, r = await custom(files, name, lvl, team, { ...extra, _cab: cab }, C), NMU = String(name).toUpperCase();
+    // cámara de cabina: los coches cerrados nuevos llevan el salpicadero, los relojes y el volante de su coche base (Mini o Jeep), con el capó de su color; en los abiertos se ve su propia carrocería
+    if (r && OPEN_CARS.has(NMU)) r.openCab = true; else if (r && !r.interior && cab.i) try { r.interior = cabinFor(cab.i, r.mesh); } catch (e) { console.warn(e); }
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
     try { addLogo(r, extra); } catch (e) { console.warn(e); } return r; };
   const logoCache = new Map();
+  const OPEN_CARS = new Set(['KART', 'F1', 'QUAD', 'MOWER', 'SNOWBIKE', 'DIRTBIKE', 'AVISPA', 'HOVERBIKE', 'JETSKI']);
+  function cabinFor(I, mesh) {
+    const g = mesh.groups.get('COLOR'), by = new Map(); let best = null;
+    if (g) for (let t = 0; t < g.pos.length; t += 9) { const P = g.pos, u = [0, 1, 2].map(a => P[t + 3 + a] - P[t + a]), v = [0, 1, 2].map(a => P[t + 6 + a] - P[t + a]), up = Math.abs(u[2] * v[0] - u[0] * v[2]), c = [g.col[t], g.col[t + 1], g.col[t + 2]]; if (Math.max(...c) < 0.12) continue;   // el color que más se ve desde arriba (sin contar lo negro)
+      const k = c.map(x => Math.round(x * 12)).join(), q = by.get(k) || { a: 0, c }; q.a += up; by.set(k, q); if (!best || q.a > best.a) best = q; }
+    const mb = new BRR.MeshBuilder(I.pal); for (const [k, q] of I.mesh.groups) { const n = mb.group(k); for (const f in q) if (Array.isArray(q[f])) n[f] = q[f].slice(); }
+    for (const [k, v] of I.mesh.textures) mb.textures.set(k, v instanceof Uint8Array ? new Uint8Array(v) : v);
+    const c = mb.groups.get('COLOR'); if (c && best) { const m = Math.max(...best.c); for (let i = 0; i < c.col.length; i += 3) { const x = Math.max(c.col[i], c.col[i + 1], c.col[i + 2]), y = Math.min(c.col[i], c.col[i + 1], c.col[i + 2]); if (x > 0.2 && (x - y) / x > 0.6) for (let a = 0; a < 3; a++) c.col[i + a] = best.c[a] * Math.min(1, x / 0.9 + 0.1); } }
+    return { ...I, mesh: mb }; }
   /* logo del equipo en los coches nuevos (no tienen hueco de logo en sus texturas): una calcomanía a cada lado, sobre la carrocería (puerta, costado o carenado),
      buscada lanzando rayos contra la malla; del tamaño que quepa */
   function addLogo(d, extra) {
@@ -74,7 +85,7 @@
   async function custom(files, name, lvl, team, extra, C) {
     // coches del Kanjo Loop sin color propio: con el color del equipo (como los rivales, que llevan el suyo)
     if (!extra.paint && /^(CIVICO|CIVICO4|CIVICO9|SUPREMO|HORIZONTE|ROTATIVO|VILSIA13)$/i.test(name) && team >= 1 && team <= 6) extra = { ...extra, paint: [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][team - 1] };
-    const d = await orig(files, C.base, lvl, team, { ...extra, paint: null, logo: null, logoHi: null });
+    const d = await orig(files, C.base, lvl, team, { ...extra, paint: null, logo: null, logoHi: null }); if (extra._cab) extra._cab.i = d.interior;
     const paint = (extra.paint || [238, 238, 234]).map(v => v / 255);
     const gl = extra.glass ? extra.glass.map(v => v / 255 * 0.8) : null;   // cristales del garaje
     const NM = String(name).toUpperCase();

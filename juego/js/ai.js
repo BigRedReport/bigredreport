@@ -38,6 +38,20 @@
       out.forEach((q2, k) => { const nx = out[(k + 1) % N].p; q2.t = V.norm([nx[0] - q2.p[0], 0, nx[2] - q2.p[2]]); });
       return lvl.aiLine = lvl.aiLines[mode] = { mode, cache: { x0: 0, z0: 0, W: 1, H: 1, cmask: new Uint8Array(1) }, pts: out, step, N, total: N * step, ms: 0, corridorAt: () => false };
     }
+    // karting: la trazada sale de la propia pista (el centro, tensado hacia el interior de las curvas sin salirse del asfalto), siempre en su orden:
+    // buscando camino por el mapa se colaba entre tramos vecinos (en Oriokart los rivales no acababan ni una vuelta)
+    if (mode === 'ground' && lvl.roadSS && lvl.custom && lvl.custom.kind === 'kart') {
+      const SS = lvl.roadSS, CS = 512 * BRR.S, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
+      for (let i = 0; i < m; i++) { const a = SS[i], b = SS[(i + 1) % m]; tot += Math.hypot(b.x - a.x, b.z - a.z) * CS; cum.push(tot); }
+      const N = Math.max(8, Math.round(tot / step)), st = tot / N; let k = 0;
+      for (let i = 0; i < N; i++) { const d = i * st; while (k < m - 1 && cum[k + 1] <= d) k++; const a = SS[k], b = SS[(k + 1) % m], u = (d - cum[k]) / Math.max(1e-6, cum[k + 1] - cum[k]); C0.push([(a.x + (b.x - a.x) * u) * CS, 0, -(a.z + (b.z - a.z) * u) * CS]); }
+      const lim = Math.max(0.5, lvl.roadHalf - 1.5), Q = C0.map(p => p.slice()), nor = C0.map((p, i) => { const a = C0[(i - 1 + N) % N], b = C0[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [-(b[2] - a[2]) / l, (b[0] - a[0]) / l]; }), off = new Float32Array(N);
+      for (let it = 0; it < 900; it++) for (let i = 0; i < N; i++) { const a = Q[(i - 1 + N) % N], b = Q[(i + 1) % N], p = Q[i], tx = (a[0] + b[0]) / 2 - p[0], tz = (a[2] + b[2]) / 2 - p[2];   // cada punto se mueve solo de lado a lado de su sitio de la pista
+        off[i] = Math.max(-lim, Math.min(lim, off[i] + (tx * nor[i][0] + tz * nor[i][1]) * 0.6)); p[0] = C0[i][0] + nor[i][0] * off[i]; p[2] = C0[i][2] + nor[i][1] * off[i]; }
+      let seg = null; const out = Q.map((p, i) => { const pr = race.project(p, seg == null ? {} : { near: seg }); seg = pr.i; const r = Math.max(0.6, lvl.roadHalf - 1.2 - Math.abs(off[i])); return { p, w: 30, vh: lvl.courseV[pr.i] || 3000, roomL: r, roomR: r, s: pr.s }; });
+      out.forEach((q2, i) => { const nx = out[(i + 1) % N].p; q2.t = V.norm([nx[0] - q2.p[0], 0, nx[2] - q2.p[2]]); });
+      return lvl.aiLine = lvl.aiLines[mode] = { mode, cache: { x0: 0, z0: 0, W: 1, H: 1, cmask: new Uint8Array(1) }, pts: out, step: st, N, total: tot, ms: 0, corridorAt: () => false };
+    }
     const t0 = performance.now(), C = lvl.collider, T = C.T, P = lvl.course;
     // puntos de paso: recorrido + puertas de control, ordenados por distancia
     const way = P.map((p, i) => ({ p, s: race.cum[i] }));
@@ -193,7 +207,7 @@
     return best;
   };
   // caché en IndexedDB de la trazada (tarda unos segundos en calcularse la primera vez)
-  const AIV = 'v15';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
+  const AIV = 'v16';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
   // (antes) v13:   // v13: suelo, objetos apoyados y lanchas sin montañas: las trazadas se recalculan
   const aidb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr_ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('l'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
   const rle = a => { const o = []; let v = a[0], n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { o.push(n); v = a[i]; n = 1; } } o.push(n); return { first: a[0], runs: o }; };

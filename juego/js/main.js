@@ -72,6 +72,7 @@
     for (const [k, v] of Object.entries(cls)) document.body.classList.toggle(k, v);
   }
   let dyn = 1, dynT = 0;   // resolución dinámica: baja sola si no se llega a ~55 fps
+  let dynDirty = false;   // cambio de resolución pendiente: se hace al empezar el fotograma siguiente (cambiar el tamaño borra la imagen y salía un fotograma en negro)
   function resize() {
     const s = Math.min(devicePixelRatio, 1.5) * opt.scale / 100 * (opt.autoRes !== false ? dyn : 1);
     canvas.width = Math.max(64, Math.round(innerWidth * s)); canvas.height = Math.max(64, Math.round(innerHeight * s));
@@ -2899,9 +2900,9 @@
     else { cam.lookYaw += (tY - cam.lookYaw) * k; cam.lookPitch += (tP - cam.lookPitch) * k; }
     const mode = h.camMode || opt.cam;
     if (mode === 'capo' || mode === 'parachoques') {   // cabina (sitio de la cabeza) o parachoques (delante y abajo)
-      const hd = car.def.head, b = car.def.box, e = V.add(car.p, BRR.mv(Rm, mode === 'capo' ? [hd[0], hd[1] + 0.25, hd[2]] : [b.c[0], b.c[1] - b.h[1] * 0.35, b.c[2] - b.h[2] - 0.15])); cam.pos = e;
+      const hd = eyeOf(car.def), b = car.def.box, e = V.add(car.p, BRR.mv(Rm, mode === 'capo' ? [hd[0], hd[1] + 0.25, hd[2]] : [b.c[0], b.c[1] - b.h[1] * 0.35, b.c[2] - b.h[2] - 0.15])); cam.pos = e;
       const cy = Math.cos(cam.lookYaw), sy = Math.sin(cam.lookYaw), cp = Math.cos(cam.lookPitch), sp = Math.sin(cam.lookPitch);
-      cam.look = V.add(e, BRR.mv(Rm, [sy * cp, (mode === 'capo' ? -0.05 : 0.02) + sp, -cy * cp])); cam.up = BRR.mv(Rm, [0, 1, 0]); return;
+      cam.look = V.add(e, BRR.mv(Rm, [sy * cp, (mode === 'capo' ? (opt.cabin !== false && (car.def.interior || car.def.openCab) ? (car.def.interior ? -0.1 : car.def.name === 'F1' ? -0.14 : -0.3) : -0.05) : 0.02) + sp, -cy * cp])); cam.up = BRR.mv(Rm, [0, 1, 0]); return;
     }
     if (mode === 'cenital') {   // vista desde muy arriba, casi vertical, como los juegos de coches en miniatura (Micro Machines): mira un poco por delante del coche
       const v = car.v, ahead = V.add(car.p, [v[0] * 0.45, 0, v[2] * 0.45]), tgt = [ahead[0], car.p[1], ahead[2]];
@@ -2928,10 +2929,12 @@
     const a = 1 - Math.exp(-dt * (Math.abs(cam.lookYaw) > 0.05 ? 20 : 12)); cam.pos = V.add(cam.pos, V.mul(V.sub(want, cam.pos), a));
     cam.look = mode === 'alta' ? V.add(car.p, [fwd[0] * 6, 0.5 * cs, fwd[2] * 6]) : V.add(car.p, [0, 1.2 * cs, 0]); cam.up = [0, 1, 0];
   }
+  const EYE_Z = { QUAD: 0.45, DIRTBIKE: 0.4, KART: 0.3, F1: -0.1, SNOWBIKE: 0, JETSKI: 0, MOWER: 0 };
+  const eyeOf = d => d.openCab && d.headPos ? [d.headPos[0], d.headPos[1] + 0.02, d.headPos[2] + (EYE_Z[d.name] ?? 0.1)] : d.head;   // sitio de los ojos (en karts, fórmulas y motos, donde va el casco)
   function camShare() { BRR.aiCams = humans.map(h => { const f = V.sub(h.cam.look, h.cam.pos), L = V.len(f) || 1; return { p: h.cam.pos, f: V.mul(f, 1 / L) }; }); }
   const mm3 = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
   // interior original (cámara de cabina): el salpicadero y el volante, colocados en la cabeza del piloto
-  window.BRR_INTK = window.BRR_INTK || [1, 0, -0.3, 0];   // escala y desplazamiento del interior (ajustado a ojo)
+  window.BRR_INTK = window.BRR_INTK || [1, 0, 0, 0];   // escala y desplazamiento del interior (ajustado a ojo)
   // agujas del velocímetro y del cuentarrevoluciones: se pintan en la hoja del salpicadero (20 veces por segundo)
   function dialsFrame(c, I) {
     const S0 = I.src; if (!S0 || !S0.dashBase || !S0.dials || !S0.dials.some(d => d.kind !== 'pill')) return; const now = performance.now(); if (now - (I.dT || 0) < 50) return; I.dT = now;
@@ -2944,12 +2947,15 @@
       for (let r = d.r0; r <= d.r1; r += 0.5) { const x = d.cx + sx * r, y = d.cy + sy * r; px(x + sy * 0.8, y - sx * 0.8, [70, 10, 6]); px(x - sy * 0.8, y + sx * 0.8, [70, 10, 6]); px(x, y, [255, 70, 40]); } }
     const gl = R.gl; gl.bindTexture(gl.TEXTURE_2D, bt.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); gl.generateMipmap(gl.TEXTURE_2D);
   }
+  let cabVP = null;   // proyección de la cabina y la del mundo (se ponen en cada vista)
   function drawInterior(c, I) {
-    const Rm = c.R, hd = c.def.head, [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
-    dialsFrame(c, I); R.draw(I.body, BRR.M4.fromRT(Ks, e));
+    const Rm = c.R, hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
+    const cab = (z0, z1, d, W) => R.cabin(cabVP[0], z0, z1, () => R.drawGlow(d, W, 10));
+    dialsFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
     if (I.steer) { const t = I.steer.tilt, a = -c.steerAng * 2.5, ct = Math.cos(t), st = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
       const Rt = [[1, 0, 0], [0, ct, -st], [0, st, ct]], Rz = [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]], M = mm3(Rm, mm3(Rt, Rz)).map(r => r.map(x => x * k));
-      R.draw(I.steer.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, I.steer.pos.map(x => x * k))))); }
+      cab(0, 0.004, I.steer.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, I.steer.pos.map(x => x * k))))); }   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
+    R.gl.uniformMatrix4fv(R.U.VP, false, cabVP[1]);
   }
   function drawCar(c, body, hide, dd = carDraw) {
     let Rm = c.R; if (c.out) return;
@@ -2959,10 +2965,10 @@
       c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g = c.def.groundY || 0;
       Rm = mm3(Rm, [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]); leanP = V.add(c.p, V.sub(BRR.mv(c.R, [0, g, 0]), BRR.mv(Rm, [0, g, 0]))); }
     const cp = leanP || c.p;
-    if (hide) { if (hide === 'capo' && dd.interior && opt.cabin !== false) drawInterior(c, dd.interior); return; }
+    if (hide) { if (hide === 'capo' && dd.interior && opt.cabin !== false) drawInterior(c, dd.interior); if (hide !== 'capo' || !c.def.openCab || dd.interior) return; }
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
-    if (c.headDraw && c.def.headPos) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
+    if (c.headDraw && c.def.headPos && !hide) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
       R.draw(c.headDraw, BRR.M4.fromRT(HR, V.add(cp, BRR.mv(Rm, c.def.headPos)))); }   // el piloto
     if (dd.brake && c.brakeLight) { R.drawGlow(dd.brake, BRR.M4.fromRT(Rm, pb), 1.7);   // luces de freno, con halo de luz
       if (fx && c.def.brakeSpots) for (const q of c.def.brakeSpots) { const p = V.add(cp, BRR.mv(Rm, [q[0], q[1], q[2] + 0.05])); fx.glow(p, [1, 0.12, 0.08, 0.55], 0.45); fx.glow(p, [1, 0.55, 0.45, 0.6], 0.16); } }
@@ -4112,6 +4118,7 @@
     const lim = +opt.fpslim || 0; if (lim && t - lastDraw < 1000 / lim - 1.5) return; lastDraw = t;   // límite de FPS
     const dt = Math.min(0.1, (t - last) / 1000); last = t;
     if (state !== 'race' && state !== 'pause' && state !== 'results' && state !== 'replay') return;
+    if (dynDirty) { dynDirty = false; resize(); }
     assignControls();
     const realCars = [...humans.map(h => h.car), ...rivals.map(r => r.car)].filter(c => !c.out);
     if (trackTraffic) trackTraffic.update(humans[0] ? humans[0].race.t || 0 : 0, realCars, dt);   // Kanjo Loop: el tráfico cercano cuenta como coches (se esquiva y se choca con él)
@@ -4178,7 +4185,7 @@
         for (const r of rivals) if (!r.car.out) R.drawDepth(r.draw, BRR.M4.fromRT(r.car.R, r.car.p));
         R.shadowEnd();
       }
-      R.viewRect = [vx, vy, vw, vh];
+      cabVP = [BRR.M4.mul(BRR.M4.persp(fov, aspect, 0.05, 60), view), BRR.M4.mul(proj, view)]; R.viewRect = [vx, vy, vw, vh];
       R.begin(cam.pos, view, proj, far, lvl.sky);
       if (horizonB) { const gl = R.gl; gl.depthMask(false); R.drawGlow(horizonB, BRR.M4.translate ? BRR.M4.translate(cam.pos[0], cam.pos[1], cam.pos[2]) : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cam.pos[0], cam.pos[1], cam.pos[2], 1], 0.6); gl.depthMask(true); }   // la Tierra, siempre al fondo
       R.draw(terrainB); R.draw(statics);
@@ -4222,7 +4229,7 @@
     if (photoShot) { photoShot = false; achUnlock('foto'); canvas.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'BigRedRacing_' + lvl.name + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); }
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
       if (opt.autoRes !== false && state === 'race') { dynT = (dynT || 0) + 1;
-        if (dynT >= 3) { dynT = 0; const old = dyn; if (fps < 50 && dyn > 0.5) dyn = Math.max(0.5, dyn * 0.85); else if (fps > 58 && dyn < 1) dyn = Math.min(1, dyn * 1.07); if (dyn !== old) resize(); } } }
+        if (dynT >= 3) { dynT = 0; const old = dyn; if (fps < 50 && dyn > 0.5) dyn = Math.max(0.5, dyn * 0.85); else if (fps > 58 && dyn < 1) dyn = Math.min(1, dyn * 1.07); if (dyn !== old) dynDirty = true; } } }
     $('fps').textContent = opt.fps ? fps + ' fps · ' + W + '×' + H : '';
     window.BRR_STATE = { p: car.p, v: car.v, speed: car.speed(), grounded: car.grounded, up: car.R[1][1] };
   }
