@@ -255,4 +255,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Linux: modo seguro de gráficos contra la ventana en blanco (1.2.14)
 - [x] Reto semanal en el menú principal con podio y botón para correrlo (1.2.15)
 - [x] Memoria gráfica, seguridad del online, garaje completo online y arreglos (1.2.16)
+- [x] Interiores originales, circuitos propios repasados, menús con mando y rivales que guardan nitro para los saltos (1.2.17)
 - [ ] Ideas: modo fútbol (tipo Rocket League)

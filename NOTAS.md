@@ -7,6 +7,17 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.2.17**
+- Rivales: guardan siempre un nitro para cada salto de barranco que les quede (Francia, Italia y Méjico) y lo gastan al coger carrerilla.
+- Rivales: acaban la carrera en todos los mapas; ya no se quedan contra vallas ni en callejones, y si se caen a un barranco se les sube al otro lado.
+- Cámara de cabina: interiores del juego original en todos los coches.
+- Circuitos de karting, Grand Prix y F1: curvas sin picos, asfalto y pianos nuevos, y controles en sitios rectos y a la medida de la pista.
+- Marte y Venus: letreros en alto y puentes que ya no parpadean.
+- Mando: se maneja todo el menú (teclado en pantalla, colores, ayudas y B para cerrar).
+- Móvil: menús revisados en vertical y apaisado.
+- Idiomas: textos que faltaban y nombres de circuitos en los cinco idiomas.
+- Resolución automática estable y sin fotogramas negros; el resplandor ya no deja un velo sobre árboles y montañas.
+
 **Novedades de la 1.2.16**
 - Memoria gráfica: al empezar una carrera se libera todo lo de la anterior (antes se acumulaba, sobre todo en móviles).
 - Online: los demás ven la altura, la caída, los dos tonos, las franjas, el dorsal, el acabado y los neones de tu coche, y el piloto que elijas.
