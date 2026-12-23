@@ -185,7 +185,7 @@
         for (let c = 0; c < 3; c++) rgba[k + c] = Math.round(L[j + c] * a + bg[c] * (1 - a)); rgba[k + 3] = 255; } }
     /* el logo del equipo tal como queda en la hoja de texturas (40×40): para ponérselo a los coches nuevos, que no tienen hueco de logo */
     let teamLogo = null; for (const [tn, rgba] of mb.textures) { if (!rgba || !slotTex.has(tn) || rgba.length < 256 * 192 * 4) continue; const L = new Uint8Array(40 * 40 * 4); let sum = 0, sq = 0;
-      for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { for (let c = 0; c < 4; c++) L[(y * 40 + x) * 4 + c] = c === 3 ? 255 : rgba[((slotY + y) * 256 + slotX + x) * 4 + c]; const v = L[(y * 40 + x) * 4] + L[(y * 40 + x) * 4 + 1] + L[(y * 40 + x) * 4 + 2]; sum += v; sq += v * v; }
+      for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { for (let c = 0; c < 4; c++) L[(y * 40 + x) * 4 + c] = rgba[((slotY + y) * 256 + slotX + x) * 4 + c]; const v = L[(y * 40 + x) * 4] + L[(y * 40 + x) * 4 + 1] + L[(y * 40 + x) * 4 + 2]; sum += v; sq += v * v; }
       if (sq / 1600 - (sum / 1600) ** 2 > 400) { teamLogo = L; break; } }   /* (solo si de verdad hay un dibujo: algunos vehículos tienen el hueco liso) */
     const shapeCache = new Map(); const wheelMeshes = []; const wheelRad = [];
     for (const w of wheels) {

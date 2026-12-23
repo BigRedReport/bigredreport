@@ -29,7 +29,7 @@
     { const L = LAMPS[NMU]; if (r && L) { r.headl = pair(L.h, -0.12); if (L.b) r.brakeSpots = pair(L.b, 0); } else if (r && !(BRR.RR_MESH && BRR.RR_MESH[NMU])) delete r.headl; }
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
-    try { addLogo(r, extra); } catch (e) { console.warn(e); } return r; };
+    try { addLogo(r, extra, team); } catch (e) { console.warn(e); } return r; };
   const logoCache = new Map();
   // ---------- cabinas de los coches del Kanjo Loop: volante a la derecha, como en Japón; cada coche con sus relojes, su volante y sus colores (metros, con los ojos en el origen) ----------
   const KJ_CAB = {
@@ -125,12 +125,13 @@
     return { ...I, mesh: mb }; }
   /* logo del equipo en los coches nuevos (no tienen hueco de logo en sus texturas): una calcomanía a cada lado, sobre la carrocería (puerta, costado o carenado),
      buscada lanzando rayos contra la malla; del tamaño que quepa */
-  function addLogo(d, extra) {
+  const TEAM_RGB = [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]];   // los colores de las seis escuderías
+  function addLogo(d, extra, team) {
     if (!d || !d.mesh || !d.mesh.groups) return; const g0 = d.mesh.groups.get('COLOR'); if (!d.rrLogo && (!g0 || !g0.pos.length)) return;
-    let img = extra.logoHi || null;
-    if (!img) { const L = extra.logo || d.teamLogo; if (!L) return; const bg = extra.logo ? (extra.paint || [200, 200, 200]) : null, data = new Uint8Array(40 * 40 * 4);
-      for (let i = 0; i < 1600; i++) { const a = bg ? L[i * 4 + 3] / 255 : 1; for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(L[i * 4 + c] * a + (bg ? bg[c] : 0) * (1 - a)); data[i * 4 + 3] = 255; }
-      img = { w: 40, h: 40, data }; }
+    // los logos son dibujos con transparencia: detrás va siempre el color del equipo (o el propio, si se ha elegido uno)
+    const src = extra.logoHi || (extra.logo || d.teamLogo ? { w: 40, h: 40, data: extra.logo || d.teamLogo } : null); if (!src) return;
+    const bg = extra.paint || TEAM_RGB[(team + 5) % 6], data = new Uint8Array(src.w * src.h * 4), img = { w: src.w, h: src.h, data };
+    for (let i = 0; i < data.length; i += 4) { const a = src.data[i + 3] / 255; for (let c = 0; c < 3; c++) data[i + c] = Math.round(src.data[i + c] * a + bg[c] * (1 - a)); data[i + 3] = 255; }
     if (d.rrLogo) { const g = d.mesh.group('tex:LOGOHI'), UV = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(...d.rrLogo[j]); g.uv.push(...UV[j]); g.lay.push(4); } d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true }); return; }   // Grand Prix: en el capó
     const P = g0.pos, nT = P.length / 9; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], P[i + a]); mx[a] = Math.max(mx[a], P[i + a]); }
