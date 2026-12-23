@@ -589,6 +589,9 @@
     selectTrack(front.tracks.find(t => t.id === opt.level) ? opt.level : front.tracks[0].id, false);
     renderTourn(); menuMusic(); showTeamHead(); renderHomeProf(); if (state === 'menu') go(view || 'home', true);
   }
+  // al cambiar de idioma: nombres y descripciones originales de los circuitos en ese idioma, sin reiniciar
+  BRR.onLang = l => { if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
+    for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
   function menuBeep() { if (audio) { audio.init(); audio.play('SAMPLES/BEEP3.WAV', { vol: 0.5, bus: 'ui' }); menuMusic(); } }
   // el navegador no deja sonar nada hasta que el jugador toca algo: a la primera tecla/clic/botón del mando, arranca la música del menú
   const wakeAudio = () => { if (!audio) return; audio.init(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); if (state === 'menu' || state === 'bye') menuMusic(); };
@@ -924,7 +927,7 @@
     const M = await modsGet();
     $('mod_list').innerHTML = M.length ? M.map((m, i) => `<div class="modrow"><label style="flex:1"><input type="checkbox" data-i="${i}" ${m.on ? 'checked' : ''}> <b>${esc(m.name)}</b> <span class="small">${m.files.length} archivos</span></label><button data-up="${i}" title="Subir">▲</button><button data-del="${i}">Borrar</button></div>`).join('') : 'Ninguno.';
     for (const c of document.querySelectorAll('#mod_list input')) c.onchange = async () => { const M2 = await modsGet(); M2[+c.dataset.i].on = c.checked; await modsSet(M2); sfx('BEEP4'); };
-    for (const b of document.querySelectorAll('#mod_list [data-del]')) b.onclick = async () => { const M2 = await modsGet(); if (!confirm('¿Borrar el mod "' + M2[+b.dataset.del].name + '"?')) return; M2.splice(+b.dataset.del, 1); await modsSet(M2); renderMods(); };
+    for (const b of document.querySelectorAll('#mod_list [data-del]')) b.onclick = async () => { const M2 = await modsGet(); if (!await ask('¿Borrar el mod "' + M2[+b.dataset.del].name + '"?')) return; M2.splice(+b.dataset.del, 1); await modsSet(M2); renderMods(); };
     for (const b of document.querySelectorAll('#mod_list [data-up]')) b.onclick = async () => { const i = +b.dataset.up; if (!i) return; const M2 = await modsGet(); [M2[i - 1], M2[i]] = [M2[i], M2[i - 1]]; await modsSet(M2); renderMods(); };
   }
   $('mod_add').onclick = () => $('mod_input').click();
@@ -965,9 +968,13 @@
     if (opt.netUrl && /^wss?:/.test(opt.netUrl) && BRR_net.connected && BRR_net.mode === 'server') BRR_net.send({ t: 'lbput', level: id, row });
   }
   // ---------- navegación con mando y flechas por cualquier menú (A aceptar, B atrás, cruceta/stick moverse) ----------
+  const NAV_CLOSE = { picker: 'pk_cancel', gpm: 'gp_close', comm: 'cm_close', rplist: 'rpl_close', friends: 'fr_close', garage: 'gr_close', reto: 'rt_close', donate: 'dn_close' };   // ventanas encima del menú y el botón que las cierra
+  const navOver = () => Object.keys(NAV_CLOSE).find(id => $(id) && !$(id).hidden);
   function navRoot() {
+    for (const id of ['askdlg', 'padkb', 'namedlg']) if (document.getElementById(id)) return document.getElementById(id);
+    if (photo && !$('photo').hidden) return null;
     if (!$('optpanel').hidden) return $('optpanel');
-    for (const id of ['comm', 'rplist', 'friends', 'garage', 'reto', 'donate']) if ($(id) && !$(id).hidden) return $(id);   // ventanas encima del menú
+    { const id = navOver(); if (id) return $(id); }
     if (state === 'results' && !$('results').hidden) return $('results');
     if (!$('vehpick').hidden) return $('vehpick');
     if (state === 'pause' || !$('pause').hidden) return $('pause');
@@ -978,7 +985,7 @@
     return null;
   }
   const visible = el => !!(el.offsetParent || el.getClientRects().length) && !el.closest('[hidden]') && !el.disabled;
-  const navList = root => [...root.querySelectorAll('button, select, input:not([type=file]), .tcard, .pitem')].filter(visible);
+  const navList = root => [...root.querySelectorAll('button, select, input:not([type=file]), .tcard, .pitem, a[href], summary')].filter(visible);
   function navFocus(el) { if (!el) return; for (const x of document.querySelectorAll('.padfocus')) x.classList.remove('padfocus'); el.focus({ preventScroll: true }); if (navPadUsed) el.classList.add('padfocus'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   function navFocusFirst(root) { if (!root || !navPadUsed) return; const L = navList(root); navFocus(L.find(e => e.classList.contains('on')) || L[0]); }
   function navMove(dir) {
@@ -986,7 +993,7 @@
     let cur = document.activeElement; if (!L.includes(cur)) { navFocus(L[0]); return; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
     for (const e of L) { if (e === cur) continue; const b = e.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
-      const along = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx, side = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
+      const along = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx, side = dir === 'up' || dir === 'down' ? Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.15 : Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.6;   // (cuenta el hueco entre los dos, no la distancia entre centros: así no se salta los controles estrechos)
       if (along <= 4) continue; const sc = along + side * 2.2; if (sc < bs) { bs = sc; best = e; } }
     if (best) { navFocus(best); sfx('BEEP3'); }
   }
@@ -995,49 +1002,89 @@
     if (el.type === 'range') { el.value = +el.value + d * (+el.step || Math.max(1, (el.max - el.min) / 20)); el.dispatchEvent(new Event('input')); return true; }
     return false;
   }
+  // con mando no hay teclado: uno en pantalla para escribir (nombre, códigos, chat…) y una paleta para los colores
+  function padKb(el) {
+    const color = el.type === 'color', d = document.createElement('div'); d.id = 'padkb'; let v = el.value, up = !v || /code|fr_add/.test(el.id);
+    const max = el.maxLength > 0 ? el.maxLength : 200, row = () => ['1234567890', 'qwertyuiop', 'asdfghjklñ', 'zxcvbnm-_.', ":/@!?,'()+"].join('').split(''), lab = (el.closest('div,label') && el.closest('.grrow,.series,div').querySelector('h3,label,b') || {}).textContent || '';
+    const end = ok => { d.remove(); if (ok && el.isConnected) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } sfx(ok ? 'BEEP4' : 'BEEP2'); if (el.isConnected) navFocus(el); };
+    const COL = ['#ffffff', '#c8ccd2', '#8a9099', '#3a3f48', '#101114', '#e23b3b', '#a01818', '#ff6a3a', '#ff8a1f', '#ffb020', '#f2d230', '#fff27a', '#b8e03a', '#3bb54a', '#14702a', '#19c8a0', '#22d3ee', '#4aa8ff', '#2f6fe0', '#1a2f8a', '#6a4dff', '#9b4dff', '#d24dff', '#ff5fb0', '#ff2f7a', '#8a5a34', '#c9a26a', '#f3e3c0'];
+    d.innerHTML = '<div class="card"><h3 style="margin:0 0 8px"></h3>' + (color ? `<div class="pkc" data-notr>${COL.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div><button data-x="no" style="width:100%;margin-top:12px">Cancelar</button>`
+      : `<div class="pkv" data-notr></div><div class="pkg" data-notr></div><div class="grid3" style="margin-top:8px"><button data-x="up">⇧ Mayúsculas</button><button data-x="sp">Espacio</button><button data-x="del">⌫ Borrar</button></div><div class="grid2" style="margin-top:8px"><button class="main" data-x="ok">Aceptar</button><button data-x="no">Cancelar</button></div>`) + '</div>';
+    document.body.appendChild(d); d.querySelector('h3').textContent = el.placeholder || lab.trim() || (color ? 'Color' : 'Escribe');
+    const show = () => { if (color) return; d.querySelector('.pkv').textContent = el.type === 'password' ? '•'.repeat(v.length) : v; for (const b of d.querySelectorAll('.pkg button')) b.textContent = up ? b.dataset.k.toUpperCase() : b.dataset.k; };
+    if (!color) d.querySelector('.pkg').innerHTML = row().map(k => `<button data-k="${k}"></button>`).join('');
+    d.key = k => { if (k === 'ok') return end(true); if (k === 'no') return end(false); if (k === 'up') up = !up; else if (k === 'del') v = [...v].slice(0, -1).join(''); else if (v.length < max) { const cap = up && !/code|fr_add/.test(el.id); v += k === 'sp' ? ' ' : up ? k.toUpperCase() : k; if (cap) up = false; } show(); };
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { v = b.dataset.c; end(true); } else d.key(b.dataset.x || b.dataset.k); };
+    show(); navFocus(d.querySelector(color ? `[data-c="${v}"]` : '[data-k="q"]') || d.querySelector('button'));
+  }
+  // preguntas de sí o no dentro del juego (las del navegador no se pueden contestar con el mando)
+  function ask(q) { return new Promise(ok => { const d = document.createElement('div'); d.id = 'askdlg'; d.innerHTML = '<div class="card"><p style="margin:0 0 16px;font-size:17px"></p><div class="grid2"><button class="main" data-r="1">Sí</button><button data-r="0">No</button></div></div>'; d.querySelector('p').textContent = q;
+    const back = document.activeElement; d.end = r => { d.remove(); if (back && back.isConnected) navFocus(back); ok(r); }; d.onclick = e => { const b = e.target.closest('button'); if (b) d.end(b.dataset.r === '1'); }; document.body.appendChild(d); navFocus(d.querySelector('[data-r="0"]')); }); }
   function navBack() {
+    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } }
     if (!$('optpanel').hidden) { $('optpanel').hidden = true; sfx('BEEP2'); navFocusFirst(navRoot()); return; }
+    { const id = navOver(); if (id) { $(NAV_CLOSE[id]).click(); return; } }
     if (!$('vehpick').hidden) { $('vp_back').click(); return; }
+    if (state === 'menu' && !$('n_new').hidden && !$('pane_online').hidden && visible($('n_cancel'))) { $('n_cancel').click(); return; }
     if (state === 'pause' || !$('pause').hidden) { togglePause(); return; }
     if (state === 'results' && !$('results').hidden) { $('r_menu').click(); return; }
     if (state === 'menu' && view !== 'home') { sfx('BEEP2'); go('back'); }
   }
   function navPress() { const el = document.activeElement; if (!el || !navRoot() || !navRoot().contains(el)) return;
     if (el.tagName === 'SELECT') { if (!el.options.length) return; navAdjust(el, 1) || (el.value = el.options[0].value, el.dispatchEvent(new Event('change'))); return; }   /* (desplegable vacío: nada) */
-    if (el.tagName === 'INPUT' && el.type !== 'checkbox') { el.focus(); return; }
+    if (el.tagName === 'INPUT' && el.type === 'range') return;
+    if (el.tagName === 'INPUT' && el.type !== 'checkbox') { if (navPadUsed) { sfx('BEEP4'); padKb(el); } else el.focus(); return; }
     sfx('BEEP4'); el.click(); }
+  // el foco del mando no se pierde: si la pantalla se redibuja o se cierra una ventana, vuelve al mismo sitio (o al más parecido)
+  const navMem = new Map();
+  function navKeep(root) { const a = document.activeElement, k = root.id || 'x'; if (a && a !== root && root.contains(a) && visible(a)) { const L = navList(root), i = L.indexOf(a); if (i >= 0) navMem.set(k, { el: a, id: a.id, i }); return; }
+    const L = navList(root), m = navMem.get(k); if (!L.length) return; navFocus(m ? (m.el.isConnected && L.includes(m.el) ? m.el : m.id && L.find(e => e.id === m.id) || L[Math.min(m.i, L.length - 1)]) : L.find(e => e.classList.contains('on')) || L[0]); }
+  let navHintT = '';
+  function navHint(root) { let h = $('padhint'); const on = !!(root && navPadUsed); if (!h) { if (!on) return; h = document.createElement('div'); h.id = 'padhint'; document.body.appendChild(h); } h.hidden = !on; if (!on) return;
+    const t = root.id === 'padkb' && root.querySelector('.pkg') ? [['A', 'Elegir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Menú', 'Aceptar'], ['B', 'Cancelar']] : [['A', 'Elegir'], ['B', 'Volver'], ...(root.id === 'optpanel' ? [['LB RB', 'Pestaña']] : state === 'menu' && root.id === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' ? [['LB RB', 'Circuito'], ['Menú', 'Correr']] : state === 'menu' && root.id === 'menu' && view === 'home' ? [['X', 'Opciones']] : []), ['R', 'Desplazar']];
+    const k = JSON.stringify(t); if (k !== navHintT) { navHintT = k; h.innerHTML = t.map(([b, n]) => `<span><b data-notr>${b}</b><span>${n}</span></span>`).join(''); } }
+  // repetición con mando: A pausa · B salir · ←→ atrás/adelante · LB/RB otro coche · Y cámara · X velocidad
+  let navRpB = {};
+  function navReplay(b) { const was = navRpB; navRpB = b; if (state !== 'replay' || !rp) return; const e = i => b[i] && !was[i], c = id => { const x = $(id); if (x && !x.hidden && x.onclick) x.onclick(); };
+    if (e(0)) c('rp_play'); else if (e(1)) c('rp_exit'); else if (e(14)) c('rp_back'); else if (e(15)) c('rp_fwd'); else if (e(4)) c('rp_prev'); else if (e(5)) c('rp_next'); else if (e(3)) c('rp_cam'); else if (e(2)) c('rp_speed'); }
+  function navScroll(root, y) { let e = document.activeElement; const can = x => x.scrollHeight > x.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(x).overflowY); while (e && e !== document.body && !can(e)) e = e.parentElement; if (!e || e === document.body) e = [root, ...root.querySelectorAll('.card,.tlist,.tcol,.detail,.pane')].find(x => can(x)); if (e) e.scrollTop += y * 16; }
   let navPadUsed = false, navPrev = {}, navHold = { d: null, t: 0 };
   function navPoll() {
     requestAnimationFrame(navPoll);
     const root = navRoot(), P = pads();
     // sin menú en pantalla (en carrera) se siguen apuntando los botones pulsados: así el mismo Start que abre la pausa no la vuelve a cerrar
-    if (!root || (orig && orig.on) || !$('splobby').hidden) { const b0 = {};   /* (pantalla partida: cada mando maneja su recuadro, no el menú) */ for (const gp of P) gp.buttons.forEach((b, i) => { if (b.pressed) b0[i] = true; }); navPrev = b0; return; }
-    if (!P.length) return; for (const gp of P) padSeen(gp);
+    if (!root || (orig && orig.on) || !$('splobby').hidden) { const b0 = {};   /* (pantalla partida: cada mando maneja su recuadro, no el menú) */ for (const gp of P) gp.buttons.forEach((b, i) => { if (b.pressed) b0[i] = true; }); navPrev = b0; navHint(null); if (photo && b0[1] && !navPhB && !$('photo').hidden) togglePhoto(); navPhB = !!b0[1]; navReplay(b0); return; }
+    if (!P.length) { navHint(null); return; } for (const gp of P) padSeen(gp);
     const now = performance.now(), btn = {}; let dir = null;
     for (const gp of P) { gp.buttons.forEach((b, i) => { if (b.pressed) btn[i] = true; });
       const I0 = padSeen(gp), rel = i => { const v = gp.axes[i] || 0, r = I0.ax[i] || 0; return Math.abs(r) > 0.5 ? 0 : v; };   /* ejes que en reposo están en un extremo (pedales): no mueven el menú */
       const x = rel(0), y = rel(1); if (Math.abs(x) > 0.6 || Math.abs(y) > 0.6) dir = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); }
     if (btn[12]) dir = 'up'; if (btn[13]) dir = 'down'; if (btn[14]) dir = 'left'; if (btn[15]) dir = 'right';
-    const edge = i => btn[i] && !navPrev[i];
+    const edge = i => btn[i] && !navPrev[i]; navHint(root);
+    { const I = P.map(g => [g, padSeen(g)]).map(([g, q]) => Math.abs(q.ax[3] || 0) > 0.5 || g.mapping !== 'standard' ? 0 : g.axes[3] || 0).find(v => Math.abs(v) > 0.25); if (I && navPadUsed) navScroll(root, I); }
+    if (navPadUsed && !(BRR.editor3d && BRR.editor3d.isOpen())) navKeep(root);
     if (Object.keys(btn).length || dir) { if (!navPadUsed) { navPadUsed = true; if (!root.contains(document.activeElement)) { navFocusFirst(root); navPrev = btn; return; } } }
     if (dir) { if (navHold.d !== dir || now > navHold.t) { const el = document.activeElement;
         if ((dir === 'left' || dir === 'right') && el && root.contains(el) && (el.tagName === 'SELECT' || el.type === 'range') && navAdjust(el, dir === 'left' ? -1 : 1)) { }
         else navMove(dir);
         navHold.t = now + (navHold.d === dir ? 110 : 380); navHold.d = dir; } } else navHold.d = null;
-    if (edge(0)) navPress(); if (edge(1)) navBack();
+    if (root.id === 'padkb' && root.querySelector('.pkg')) { if (edge(2)) root.key('del'); if (edge(3)) root.key('sp'); if (edge(9)) { root.key('ok'); navPrev = btn; return; } }
+    if (root.id === 'optpanel' && (edge(4) || edge(5))) { const T = [...document.querySelectorAll('#optpanel .otabs button')].filter(visible), i = T.findIndex(b => b.classList.contains('on')), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; if (n) { n.click(); navFocus(n); } navPrev = btn; return; }
+    if (edge(9) && root.id === 'menu' && state === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' && visible($('go'))) { navPrev = btn; sfx('BEEP4'); $('go').click(); return; }
+    if (edge(0)) { navPrev = btn; navPress(); } else if (edge(1)) { navPrev = btn; navBack(); }
     if (edge(9) && state === 'pause' && performance.now() - pauseAt > 250) togglePause();
-    if (edge(2) && state === 'menu' && view === 'home') go('options');
-    if (state === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' && (edge(4) || edge(5)) && front) {   // LB/RB: circuito anterior/siguiente (la bola gira)
+    if (edge(2) && root.id === 'menu' && state === 'menu' && view === 'home') go('options');
+    if (state === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' && root.id === 'menu' && (edge(4) || edge(5)) && front) {   // LB/RB: circuito anterior/siguiente (la bola gira)
       const T = front.tracks.filter(t => qmode === 'free' || !FREE_ONLY.has(t.id)), i = T.findIndex(t => t.id === $('m_level').value), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; sfx('BEEP3'); selectTrack(n.id, false);
       const c = document.querySelector(`#tracks .tcard[data-id="${n.id}"]`); if (c) navFocus(c); }
     navPrev = btn;
   }
   requestAnimationFrame(navPoll);
-  addEventListener('mousemove', () => { if (navPadUsed) { navPadUsed = false; for (const x of document.querySelectorAll('.padfocus')) x.classList.remove('padfocus'); } });
+  addEventListener('mousemove', () => { if (navPadUsed) { navPadUsed = false; navHint(null); for (const x of document.querySelectorAll('.padfocus')) x.classList.remove('padfocus'); } });
   addEventListener('keydown', e => {
     if (!navRoot() || (orig && orig.on)) return; const el = document.activeElement, typing = el && el.tagName === 'INPUT' && !['checkbox', 'range'].includes(el.type);
     const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code];
-    if (m && !typing) { e.preventDefault(); if ((m === 'left' || m === 'right') && el && (el.tagName === 'SELECT' || el.type === 'range') && navAdjust(el, m === 'left' ? -1 : 1)) return; navMove(m); }
+    if (m && (!typing || m === 'up' || m === 'down')) { e.preventDefault(); if ((m === 'left' || m === 'right') && el && (el.tagName === 'SELECT' || el.type === 'range') && navAdjust(el, m === 'left' ? -1 : 1)) return; navMove(m); }
     if (e.code === 'Backspace' && !typing && state === 'menu') navBack();
     if (e.code === 'Enter' && el && el.classList && (el.classList.contains('tcard') || el.classList.contains('pitem'))) el.click();
   });
@@ -1065,7 +1112,7 @@
     $('t_go').disabled = T.over;
     if (globeT) { const nt = front.tracks.find(x => x.id === front.series[T.series].use[T.idx]); if (nt && !(nt.planet > 0)) { globeT.sel = globeT.marks.find(m => m.id === nt.id); globeT.focus(nt.lon, nt.lat); } }
   }
-  $('t_reset').onclick = () => { if (confirm('¿Empezar un torneo nuevo? Se pierde el progreso.')) { tset(tnew()); renderTourn(); } };
+  $('t_reset').onclick = async () => { if (await ask('¿Empezar un torneo nuevo? Se pierde el progreso.')) { tset(tnew()); renderTourn(); } };
   $('t_go').onclick = () => {
     if (!front || !front.series || !front.series.length) return;   // (aún no han cargado los datos del juego)
     const T = tget() || tnew(); if (T.over || !front.series[T.series]) return; tset(T);
@@ -1130,10 +1177,11 @@
       const P2 = pads(), c2 = P2.filter(g => padSeen(g).active).length || P2.length; if (c2 > splitCfg.pads && splitCfg.n < 8) { splitCfg.n = Math.min(8, Math.max(splitCfg.n, c2)); splitCfg.pads = c2; splRender(); } splitCfg.pads = c2;
       // cada mando maneja su recuadro: ↑↓ campo, ←→ valor, A listo
       const n = splitCfg.n, kbN = Math.min(2, Math.max(0, n - c2)), act = P2.filter(g => padSeen(g).active), L = (act.length ? act : P2).slice().sort((x, y) => x.index - y.index);
-      L.forEach((g, k) => { const i = kbN + k; if (i >= n) return; const pv = splitCfg.prev[g.index] || {}, b = j => !!(g.buttons[j] && g.buttons[j].pressed), ax = g.axes || [], st = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), s: b(9) };
-        const el = document.querySelector(`#spl_grid .spl[data-i="${i}"]`); if (el) { let k2 = splitCfg.sel[i] || 0;
+      L.forEach((g, k) => { const i = kbN + k; if (i >= n) return; const pv = splitCfg.prev[g.index] || {}, b = j => !!(g.buttons[j] && g.buttons[j].pressed), ax = g.axes || [], st = { x: b(1), u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), s: b(9) };
+        const el = document.querySelector(`#spl_grid .spl[data-i="${i}"]`); if (el && splitCfg.prev[g.index]) {   /* (el botón con el que se ha entrado aún está pulsado: no cuenta) */ let k2 = splitCfg.sel[i] || 0;
           if (st.u && !pv.u) { splitCfg.sel[i] = Math.max(0, k2 - 1); splRender(); } if (st.d && !pv.d) { splitCfg.sel[i] = Math.min(5, k2 + 1); splRender(); }
           if ((st.l && !pv.l) || (st.r && !pv.r)) { const s = el.querySelectorAll('select')[splitCfg.sel[i] || 0]; if (s) { s.selectedIndex = (s.selectedIndex + (st.r ? 1 : -1) + s.options.length) % s.options.length; s.onchange(); } }
+          if (st.x && !pv.x) { if (splitCfg.ready[i]) { splitCfg.ready[i] = false; splRender(); } else { navPrev[1] = true; $('spl_back').click(); return; } }
           if (st.a && !pv.a) { splitCfg.ready[i] = !splitCfg.ready[i]; splRender(); } if (st.s && !pv.s) $('spl_go').click(); }
         splitCfg.prev[g.index] = st; });
       // los coches girando
@@ -1571,11 +1619,12 @@
     const myPos = h0.pos || order.findIndex(o => o.h === h0) + 1;
     $('r_rec').textContent = crazyR() ? CRAZY_NAME[crazy.mode] + ' · ' + order.filter(o => o.car.out).length + ' eliminados' : multi ? '' : (h0.newTotal ? '¡Nuevo récord de carrera! ' : 'Récord de carrera: ' + fmt(rec.total) + '. ') + (h0.newLap ? '¡Nueva mejor vuelta!' : 'Mejor vuelta: ' + fmt(rec.lap) + '.');
     const winner = order[0];
-    $('r_title').textContent = multi ? (winner.h ? '¡Gana el Jugador ' + (winner.h.i + 1) + '!' : (winner.car.teamName ? '¡Gana ' + winner.car.teamName + '!' : 'Gana el equipo ' + TEAM[winner.car.team].n)) + ' · ' + (lvl.title || lvl.name)
-      : rivals.length ? (myPos === 1 ? '¡Has ganado!' : `Has quedado ${myPos}º`) + ' · ' + (lvl.title || lvl.name) : 'Carrera terminada · ' + lvl.name;
-    if (crazyR() && !multi) { const me = h0.car; $('r_title').textContent = (crazy.mode === 'bomba' ? (me.out ? '¡Bum! Has perdido' : '¡Último superviviente!') : crazy.mode === 'zombie' ? (me.zombie ? 'Te han infectado' : '¡Has sobrevivido!') : crazy.mode === 'polis' ? (crazy.team === 'cops' ? '¡Ganan los polis!' : '¡Ganan los cacos!') + ((crazy.team === 'cops') === me.cop ? ' · ¡HAS GANADO!' : ' · has perdido') : myPos === 1 ? '¡Último superviviente!' : 'Eliminado · ' + myPos + 'º') + ' · ' + (lvl.title || lvl.name); }
-    if (ttMode && !multi && bestLap) { lbSubmit(lvl.name, car.def.name, bestLap, h0.total); $('r_title').textContent = 'Contrareloj · ' + lvl.name + ' · mejor vuelta ' + fmt(bestLap);
-      if (reto && reto.level === curLevelId) { if (h0.total && !h0.dnf) { lbSubmit(reto.id, car.def.name, h0.total, h0.total); achUnlock('reto'); } $('r_title').textContent = '⭐ Reto semanal · ' + (lvl.title || lvl.name) + ' · tiempo total ' + fmt(h0.total); } }   // el reto: tiempo total de todas las vueltas
+    const lvlN = () => { const t = front && front.tracks && front.tracks.find(x => x.id === curLevelId); return lvl.title || (t ? tname(t) : lvl.name); };   // el nombre del circuito (Australia), no su archivo (CITY1)
+    $('r_title').textContent = multi ? (winner.h ? '¡Gana el Jugador ' + (winner.h.i + 1) + '!' : (winner.car.teamName ? '¡Gana ' + winner.car.teamName + '!' : 'Gana el equipo ' + TEAM[winner.car.team].n)) + ' · ' + lvlN()
+      : rivals.length ? (myPos === 1 ? '¡Has ganado!' : `Has quedado ${myPos}º`) + ' · ' + lvlN() : 'Carrera terminada · ' + lvl.name;
+    if (crazyR() && !multi) { const me = h0.car; $('r_title').textContent = (crazy.mode === 'bomba' ? (me.out ? '¡Bum! Has perdido' : '¡Último superviviente!') : crazy.mode === 'zombie' ? (me.zombie ? 'Te han infectado' : '¡Has sobrevivido!') : crazy.mode === 'polis' ? (crazy.team === 'cops' ? '¡Ganan los polis!' : '¡Ganan los cacos!') + ((crazy.team === 'cops') === me.cop ? ' · ¡HAS GANADO!' : ' · has perdido') : myPos === 1 ? '¡Último superviviente!' : 'Eliminado · ' + myPos + 'º') + ' · ' + lvlN(); }
+    if (ttMode && !multi && bestLap) { lbSubmit(lvl.name, car.def.name, bestLap, h0.total); $('r_title').textContent = 'Contrareloj · ' + lvlN() + ' · mejor vuelta ' + fmt(bestLap);
+      if (reto && reto.level === curLevelId) { if (h0.total && !h0.dnf) { lbSubmit(reto.id, car.def.name, h0.total, h0.total); achUnlock('reto'); } $('r_title').textContent = '⭐ Reto semanal · ' + lvlN() + ' · tiempo total ' + fmt(h0.total); } }   // el reto: tiempo total de todas las vueltas
     if (tourMode && rivals.length) { $('r_rec').textContent += ' ' + tournResult(myPos); $('r_again').hidden = true; $('r_menu').textContent = 'Volver al torneo'; }
     else if (gpRace && !netRace) { $('r_rec').textContent = gpResult(myPos); $('r_again').hidden = !!opt[chK()]; $('r_menu').textContent = isF1() ? 'Volver a Fórmula 1' : isKart() ? 'Volver al karting' : 'Volver al Grand Prix'; gpBack = 'gp'; }
     else { $('r_again').hidden = false; $('r_menu').textContent = 'Menú'; }
@@ -1704,7 +1753,7 @@
     // enfoque automático en tu coche
     const d = Math.max(0.5, V.len(V.sub(humans[0].car.p, P.p))), F = opt.far, n = 0.3; R.focusZ = (F / (F - n)) * (1 - n / d);
   }
-  let pauseAt = 0;
+  let pauseAt = 0, navPhB = false;
   // ---------- controles táctiles (móvil / tablet): aparecen al tocar la pantalla durante la carrera ----------
   const TOUCH = { on: false, k: {}, was: false };
   (function touchSetup() {
@@ -4270,5 +4319,5 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = $('o_install'); if (b) b.hidden = false; });
   $('o_install').onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) { } installEv = null; $('o_install').hidden = true; };
-  window.BRR_DEBUG = { achUnlock, R, get orig() { return orig; }, go: (v) => go(v), get traf() { return trackTraffic; }, set tt(v) { ttMode = !!v; }, get bridges() { return trackBridges; }, get driftNet() { return driftNet ? { t: driftNet.t, over: driftNet.over, sc: [...driftNet.sc.values()] } : null; }, get dstate() { return [state, humans[0] && humans[0].race.phase, netWait]; }, driftEndNow: () => { if (driftNet) { BRR_net.game({ k: 'dend' }); driftEnd(); } }, get photo() { return photo; }, get front() { return front; }, customRefresh: () => customRefresh(), get opt() { return opt; }, flash: (h, t, s2) => flash(h, t, s2), rpSave, rpList, rpWatch, rpExport, rpImport, toMenu: () => toMenu(), endRace: () => { for (const h of humans) h.done = true; showResults(); }, get gpCh() { return opt.gpCh; }, get R() { return R; }, rpOpen: () => rpOpen(), get rp() { return rp; }, get rpRec() { return rpRec; }, get ghost() { return ghosts.find(g => g.mine) || ghosts[0] || null; }, get ghosts() { return ghosts; }, ghostLap: t => ghostLap(humans[0], t), restart: () => restart(), set tt(v) { ttMode = v; }, get crazy() { return crazy; }, get kart() { return kart; }, set crazyPick(v) { crazyPick = v; }, get order() { return order; }, get keys() { return keys; }, get dbg() { return { state, netWait, photo: !!photo, ph: humans[0] && humans[0].race.phase }; }, get KB() { return KB; }, set free(v) { freeMode = v; }, get rampOf() { return humans[0] && humans[0].ramp; }, get rivals() { return rivals; }, get humans() { return humans; }, get race() { return race; }, get audio() { return audio; }, R, startRace, useFiles, get car() { return car; }, get lvl() { return lvl; }, get files() { return files; }, get orig() { return orig; }, net: BRR_net, get props() { return props; } };
+  window.BRR_DEBUG = { navMove, achUnlock, R, get orig() { return orig; }, go: (v) => go(v), get traf() { return trackTraffic; }, set tt(v) { ttMode = !!v; }, get bridges() { return trackBridges; }, get driftNet() { return driftNet ? { t: driftNet.t, over: driftNet.over, sc: [...driftNet.sc.values()] } : null; }, get dstate() { return [state, humans[0] && humans[0].race.phase, netWait]; }, driftEndNow: () => { if (driftNet) { BRR_net.game({ k: 'dend' }); driftEnd(); } }, get photo() { return photo; }, get front() { return front; }, customRefresh: () => customRefresh(), get opt() { return opt; }, flash: (h, t, s2) => flash(h, t, s2), rpSave, rpList, rpWatch, rpExport, rpImport, toMenu: () => toMenu(), endRace: () => { for (const h of humans) h.done = true; showResults(); }, get gpCh() { return opt.gpCh; }, get R() { return R; }, rpOpen: () => rpOpen(), get rp() { return rp; }, get rpRec() { return rpRec; }, get ghost() { return ghosts.find(g => g.mine) || ghosts[0] || null; }, get ghosts() { return ghosts; }, ghostLap: t => ghostLap(humans[0], t), restart: () => restart(), set tt(v) { ttMode = v; }, get crazy() { return crazy; }, get kart() { return kart; }, set crazyPick(v) { crazyPick = v; }, get order() { return order; }, get keys() { return keys; }, get dbg() { return { state, netWait, photo: !!photo, ph: humans[0] && humans[0].race.phase }; }, get KB() { return KB; }, set free(v) { freeMode = v; }, get rampOf() { return humans[0] && humans[0].ramp; }, get rivals() { return rivals; }, get humans() { return humans; }, get race() { return race; }, get audio() { return audio; }, R, startRace, useFiles, get car() { return car; }, get lvl() { return lvl; }, get files() { return files; }, get orig() { return orig; }, net: BRR_net, get props() { return props; } };
 })();

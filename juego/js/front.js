@@ -69,7 +69,14 @@
   BRR.loadFront = async function (files) {
     const F = { tracks: [], series: [], str: {}, bg: {} };
     const W = files.has('TOURN.WAP') ? await files.archive('TOURN.WAP') : new Map();
-    for (const lang of ['TOURN.SPA', 'TOURN.ENG']) if (W.get(lang)) { F.str = parseStrings(dos(W.get(lang))); F.lang = lang; break; }
+    // el original trae los nombres y descripciones de los circuitos en español, inglés, francés, alemán e italiano: se usan los del idioma elegido
+    const strs = {}; for (const l of ['SPA', 'ENG', 'FRE', 'GER', 'ITA']) if (W.get('TOURN.' + l)) try { strs[l] = parseStrings(dos(W.get('TOURN.' + l))); } catch (e) { }
+    F.setLang = lg => { const w = { es: 'SPA', en: 'ENG', fr: 'FRE', de: 'GER', it: 'ITA' }[lg] || 'ENG', k = strs[w] ? w : strs.ENG ? 'ENG' : Object.keys(strs)[0], S = strs[k] || {}, all = Object.values(strs); F.str = S; F.lang = 'TOURN.' + k;
+      const DIF = [[/^(F[áa]cil|Easy)/i, 1], [/^(Mediano|Medium)/i, 2], [/^(Duro|Hard)/i, 3]];
+      for (const t of F.tracks) { if (t.custom) continue; const g = id => S[id] || (strs.SPA || {})[id] || (strs.ENG || {})[id] || '';
+        t.place = g(t.glb); { const q = t.place.replace(/[áéíóúñüàèìòùâêîôûäöçß]/g, ''); if (q !== t.place && q === q.toUpperCase()) t.place = t.place.toUpperCase(); }   /* «JAPóN», «áRTICO»: el original no tenía mayúsculas acentuadas */
+        t.diff = 2; for (const L of [strs.SPA, strs.ENG]) { const d = L && DIF.find(x => x[0].test(L[t.vie] || '')); if (d) { t.diff = d[1]; break; } }
+        t.desc = g(t.vie).replace(/^[\p{L}]{3,14}(\s*-|:)\s*/u, '').replace(/^\p{Ll}/u, c => c.toUpperCase()); } };
     const T = W.get('TOURN.TXT') ? BRR.text(W.get('TOURN.TXT')).replace(/;[^\n]*/g, '') : '';
     const num = t => { const n = t[0] === '-'; t = t.replace('-', ''); const v = t[0] === '&' ? parseInt(t.slice(1), 16) : parseInt(t, 10); return n ? -v : v; };
     for (const m of T.matchAll(/^\s*track\s+(\w+)\s+(\w+)\s+(\w+)\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?&?\w+)\s*,\s*(-?&?\w+)\s*,\s*(-?\w+)/gm))
@@ -85,14 +92,12 @@
     // circuitos que no estén en TOURN.TXT (por si acaso)
     for (const n of files.list('.LEV').map(n => n.replace('.LEV', ''))) if (!n.startsWith('TEST') && !F.tracks.find(t => t.id === n)) F.tracks.push({ id: n, glb: '', vie: '', intro: 0, music: 0 });
     // imágenes de los circuitos y fondos de pantalla
+    F.setLang(BRR.lang ? BRR.lang() : 'es');
     for (const t of F.tracks) {
       try { const A = await files.archive(t.id + '.LEV'); t.view = BRR.rawToURL(A.get('VIEW.RAW'));
         const tx = A.get(t.id + '.TXT'); if (tx) { const s = BRR.text(tx).replace(/;[^\n]*/g, ''); t.cars = [...s.matchAll(/^\s*car\s+(\w+)/gm)].map(x => x[1].toUpperCase()).slice(0, 2).filter(n => n !== 'FEHELI' && files.has(n + '.VHC')); /* Mínimo 50 retirado de momento */   /* también el Mínimo 50 (Mini R50) donde sale el Mini */   // el original deja elegir los 2 primeros (el 3º es el helicóptero de cámara u oculto) if (/^MOON/.test(t.id) && files.has('UFO.VHC') && !t.cars.includes('UFO')) t.cars.push('UFO');   // y el ovni en los planetas
           t.laps = +((s.match(/^\s*laps\s+(\d+)/m) || [0, 3])[1]); }
       } catch (e) { }
-      t.place = F.str[t.glb] || ''; { const q = t.place.replace(/[áéíóúñüàèìòùâêîôûäöç]/g, ''); if (q !== t.place && q === q.toUpperCase()) t.place = t.place.toUpperCase(); }   /* «JAPóN», «áRTICO»: el original no tenía mayúsculas acentuadas */ t.desc = F.str[t.vie] || '';
-      t.diff = /^(F[áa]cil|Easy)/i.test(t.desc) ? 1 : /^(Mediano|Medium)/i.test(t.desc) ? 2 : /^(Duro|Hard)/i.test(t.desc) ? 3 : 2;
-      t.desc = t.desc.replace(/^(F[áa]cil|Mediano|Duro|Easy|Medium|Hard)\s*-\s*/i, '');
     }
     try { F.world = await BRR.buildWorldMap(files); } catch (e) { console.error(e); F.world = null; }
     F.planets = {}; for (const [k, w] of [[1, 'marte'], [2, 'venus'], [3, 'luna']]) try { F.planets[k] = await BRR.buildWorldMap(files, w); } catch (e) { }
