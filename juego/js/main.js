@@ -1258,15 +1258,15 @@
       trackDerby = lvl.derby && BRR.derby ? BRR.derby.build(lvl, R) : null;
       if (trackKanjo && trackKanjo.free) trackKanjo.free(); if (trackTraffic && trackTraffic.free) trackTraffic.free(); trackKanjo = lvl.kanjo && BRR.kanjo ? BRR.kanjo.build(lvl, R) : null; trackTraffic = trackKanjo ? BRR.kanjo.traffic(lvl, R, netRace ? (netRace.kjTraffic || 'normal') : ttMode ? 'normal' : opt.kjTraffic || 'normal')   /* contrarreloj: siempre con tráfico medio (misma dificultad para todos los tiempos) */ : null;   // modo Kanjo: tablero elevado, muros, farolas y ciudad
       if (cT && trackMerge.length && BRR.editor && BRR.editor.spline) {   // ninguna valla encima de la carretera (cruces) ni debajo de un puente
-        const S = BRR.editor.spline(cT.road), half = (cT.w || 14) / 2, G = new Map(), key = (x, z) => Math.floor(x / 24) + ',' + Math.floor(z / 24);
-        for (const p of S) { const x = p.x * 8, z = -p.z * 8, k = key(x, z); if (!G.has(k)) G.set(k, []); G.get(k).push([x, z]); }
+        const S = BRR.editor.spline(cT.road), HM = BRR.editor.halfs(cT, S), half = (cT.w || 14) / 2, G = new Map(), key = (x, z) => Math.floor(x / 24) + ',' + Math.floor(z / 24);
+        S.forEach((p, i) => { const x = p.x * 8, z = -p.z * 8, k = key(x, z); if (!G.has(k)) G.set(k, []); G.get(k).push([x, z, HM[i] - half]); });
         for (const b of trackBridges) for (const q of b.axis) { const k = key(q[0], q[1]); if (!G.has(k)) G.set(k, []); G.get(k).push([q[0], q[1], q[2]]); }
         const near = (x, z) => { let m = 1e9; const cx = Math.floor(x / 24), cz = Math.floor(z / 24); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const q of G.get((cx + a) + ',' + (cz + c)) || []) { const d = Math.hypot(x - q[0], z - q[1]) - (q[2] || 0); if (d < m) m = d; } return m; };
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
       trackFences = buildMerged(trackMerge); trackMerge = [];
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
       if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx || cT.mx) continue;   /* (motocross: sin pórticos; los checkpoints son haces de luz, ver cpBeams) */ const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
-        const GW = cT.mx ? (cT.w || 12) + 10 : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
+        const GW = cT.mx ? (cT.w || 12) + 10 : cT.ws && lvl.halfAt ? Math.round(lvl.halfAt(g.c[0], g.c[2]) * 2) : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
         { const hw = GW / 2, px = hw + 1, onRoad = sx => lvl.roadDist && lvl.roadDist(g.c[0] + g.ax[0] * px * sx, g.c[2] + g.ax[2] * px * sx) < hw + 0.9; if (onRoad(1) || onRoad(-1)) continue; }   // un poste que caería sobre otro tramo de pista (tramos juntos, curvas cerradas): ese pórtico no se pone
         const gx = GW / 2 + 1, ty = t => lvl.terrain(g.c[0] + g.ax[0] * t, g.c[2] + g.ax[2] * t) - y, yl = cT.mx ? ty(-gx) : 0, yr = cT.mx ? ty(gx) : 0; let yt = 0; if (cT.mx) for (let t = -gx; t <= gx; t += 2) yt = Math.max(yt, ty(t));   /* motocross: cada poste hasta su suelo y la viga por encima del terreno */
         trackProcs.push({ n: 'GANTRY', w: GW, chk, yl, yr, yt, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk, yl, yr, yt).up }); }
@@ -1597,9 +1597,9 @@
       if (e.type === 'missed' && driftMode) continue;
       if (e.type === 'missed') { if (opt.hudstyle === 'original') h.oMsg = { k: 40, t: 2.5 }; else flash(h, '¡Te has saltado un control! Vuelve atrás', 2.5, 'warn'); if (audio) audio.play('GEN/CHCKMIS.WAV'); }
       if (e.type === 'wrong') { if (audio) audio.play('GEN/WRGWAY.WAV'); if (h === humans[0]) say(['WRONG', 'WRGWAY', 'BACKW'], 0.7, false); }
-      if (e.type === 'lap' || e.type === 'finish') ghostLap(h, e.lapTime);
+      if (e.type === 'lap' || e.type === 'finish') { if (!h.testRun) ghostLap(h, e.lapTime); }
       if (e.type === 'lap') {
-        const rec = getRec(h), best = !rec.lap || e.lapTime < rec.lap; if (best) { rec.lap = e.lapTime; ST.set(recKey(h), JSON.stringify(rec)); }
+        const rec = getRec(h), best = !h.testRun && (!rec.lap || e.lapTime < rec.lap); if (best) { rec.lap = e.lapTime; ST.set(recKey(h), JSON.stringify(rec)); }
         flash(h, `Vuelta ${e.lap}: ${fmt(e.lapTime)}${best ? '  ·  ¡récord!' : ''}${e.final ? '  ·  ÚLTIMA VUELTA' : ''}`, 3); if (e.final && opt.hudstyle === 'original') h.oMsg = { k: 21, t: 3 };
         if (ttMode && !netRace && humans.length === 1 && h.race.lapTimes.length && e.lapTime <= Math.min(...h.race.lapTimes)) { lbSubmit(lvl.name, h.car.def.name, e.lapTime, null); if (false && reto) lbSubmit(reto.id, h.car.def.name, e.lapTime, null); }   // contrarreloj y reto: cada vuelta buena cuenta ya (aunque no termines)
         if (audio) audio.play(e.final ? 'GEN/FINLAP.WAV' : 'GEN/LAPCOM.WAV'); if (e.final && h === humans[0]) setTimeout(() => say(['LASTLAP', 'LAST', 'FINAL'], 0.9), 900); else if (best && h === humans[0]) say(['RECORD', 'FAST', 'BEST'], 0.5, false);
@@ -1611,7 +1611,7 @@
   function humanFinished(h, e) {
     const rec = getRec(h); h.newLap = !rec.lap || e.lapTime < rec.lap; h.newTotal = !rec.total || e.total < rec.total;
     if (h.newLap) rec.lap = e.lapTime; if (h.newTotal) rec.total = e.total;
-    ST.set(recKey(h), JSON.stringify(rec));
+    if (!h.testRun) ST.set(recKey(h), JSON.stringify(rec));
     h.done = true; h.total = e.total; updatePositions(0); h.pos = order.findIndex(o => o.h === h) + 1;
     if (h === humans[0] && crazy && crazy.mode === 'kart' && h.pos === 1 && order.length > 1) achUnlock('m_kart');
     if (h === humans[0] && !freeMode) { const withRivals = order.length > 1; statsAdd(S => { S.races = (S.races || 0) + 1; if (withRivals && h.pos === 1) S.wins = (S.wins || 0) + 1; if (withRivals && h.pos <= 3) S.podiums = (S.podiums || 0) + 1; if (h.newLap) S.recLaps = (S.recLaps || 0) + 1; }); statsFlush(); }
@@ -2041,33 +2041,32 @@
   // cruce a distinto nivel (Suzuka): donde la carretera se cruza consigo misma, el tramo que va después en la vuelta pasa por encima
   // en un puente (rampas suaves, tablero de 6,5 m de alto, muretes y pilares fuera de la carretera de abajo)
   function buildBridges(T) {
-    const S = BRR.editor.spline(T.road), n = S.length, half = (T.w || 14) / 2, out = []; if (n < 20) return out;
+    const S = BRR.editor.spline(T.road), n = S.length, HM = BRR.editor.halfs(T, S), out = []; if (n < 20) return out;
     const W = p => [p.x * 8, 0, -p.z * 8], used = [];
     const X = (a, b, c, d) => { const r = (o, p, q) => (p.x - o.x) * (q.z - o.z) - (p.z - o.z) * (q.x - o.x), d1 = r(c, d, a), d2 = r(c, d, b), d3 = r(a, b, c), d4 = r(a, b, d); return d1 * d2 < 0 && d3 * d4 < 0 ? d1 / (d1 - d2) : null; };
     for (let i = 0; i < n; i++) for (let j = i + 12; j < n; j++) { if (i < 6 && j > n - 6) continue; if (used.some(u => Math.abs(u - j) < 60)) continue;
       const t0 = X(S[j], S[(j + 1) % n], S[i], S[(i + 1) % n]); if (t0 == null) continue; used.push(j);
       // cruce: el tramo j (más tarde en la vuelta) va arriba; con «bridgeFirst», el que se pasa primero desde la salida (Oriokart)
       const F = !!T.bridgeFirst, hi = F ? i : j, li = F ? j : i, t = F ? X(S[i], S[(i + 1) % n], S[j], S[(j + 1) % n]) : t0;
-      const lo = [S[li], S[(li + 1) % n]], ang = Math.abs(Math.asin(Math.max(-1, Math.min(1, S[i].tx * S[j].tz - S[i].tz * S[j].tx)))) || 0.5;
-      const SH = !!T.bridgeShort, sc = S[hi].s + t * (S[(hi + 1) % n].s - S[hi].s), H = SH ? 3.0 : 2.5, Lf = SH ? Math.min(20, (half + 1.5) / Math.max(0.35, Math.sin(ang)) + 1) : Math.min(60, (half + 5) / Math.max(0.35, Math.sin(ang)) + 4), Lr = SH ? 16 : 70, TOT = S.total;   // «bridgeShort»: puente de kart, bajo y corto (lo justo para pasar por debajo)
+      const half = Math.max(HM[i], HM[j]), ang = Math.abs(Math.asin(Math.max(-1, Math.min(1, S[i].tx * S[j].tz - S[i].tz * S[j].tx)))) || 0.5;
+      const SH = !!T.bridgeShort, sc = S[hi].s + t * (S[(hi + 1) % n].s - S[hi].s), { H, Lf, Lr, DK } = BRR.editor.bridgeDims(T, half, ang), TOT = S.total;   // «bridgeShort»: puente de kart, bajo y corto; «bridgeH»: los puentes del editor, altos (se pasa por debajo con cualquier coche)
       const hAt = ds => { const a = Math.abs(ds); if (a <= Lf) return H; if (a >= Lf + Lr) return 0; const u = 1 - (a - Lf) / Lr; return H * u * u * (3 - 2 * u); };
       const dist = (a, b) => { let d = a - b; if (d > TOT / 2) d -= TOT; if (d < -TOT / 2) d += TOT; return d; };
       const lowD = (x, z) => { let m = 1e9; for (let k = -40; k <= 40; k++) { const p = S[(li + k + n) % n], q = W(p); m = Math.min(m, Math.hypot(x - q[0], z - q[2])); } return m; };
       const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], asph = [0.3, 0.3, 0.32], line = [0.92, 0.92, 0.9], conc = [0.7, 0.7, 0.68], dark = [0.45, 0.45, 0.47];
       const quad = (a, b, c, d, col, solid) => { for (const [x, y, z] of [[a, b, c], [a, c, d]]) { for (const v of [x, y, z]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } for (const v of [x, z, y]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } if (solid) tris.push([x, y, z]); } };
       const box = (x0, y0, z0, x1, y1, z1, col) => { const V = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]) quad(...f.map(k => V[k]), col, true); };
-      const pts = []; for (let k = 0; k < n; k++) { const p = S[k], d = dist(p.s, sc); if (Math.abs(d) <= Lf + Lr) pts.push({ p, d }); } pts.sort((a, b) => a.d - b.d);
-      const sec = pts.map(({ p, d }) => { const c = W(p), nx = p.tz, nz = p.tx, h = hAt(d), y = lvl.terrain(c[0], c[2]) + 0.06 + h; return { c, nx, nz, h, y, d, at: (o, dy = 0) => [c[0] + nx * o, y + dy, c[2] + nz * o] }; });
-      const hw = half + 0.8, DK = SH ? 0.5 : 1.3;   // canto del tablero
+      const pts = []; for (let k = 0; k < n; k++) { const p = S[k], d = dist(p.s, sc); if (Math.abs(d) <= Lf + Lr) pts.push({ p, d, w: HM[k] + 0.8 }); } pts.sort((a, b) => a.d - b.d);
+      const sec = pts.map(({ p, d, w }) => { const c = W(p), nx = p.tz, nz = p.tx, h = hAt(d), y = lvl.terrain(c[0], c[2]) + 0.06 + h; return { c, nx, nz, h, y, d, w, at: (o, dy = 0) => [c[0] + nx * o, y + dy, c[2] + nz * o] }; });
       for (let k = 0; k + 1 < sec.length; k++) { const A = sec[k], B = sec[k + 1];
-        quad(A.at(-hw), A.at(hw), B.at(hw), B.at(-hw), asph, true);   // tablero (se conduce encima)
-        for (const o of [-half + 0.4, half - 0.6]) quad(A.at(o, 0.02), A.at(o + 0.2, 0.02), B.at(o + 0.2, 0.02), B.at(o, 0.02), line, false);   // líneas blancas
-        if (Math.max(A.h, B.h) > 0.6) { for (const sd of [-1, 1]) { const o = sd * hw; quad(A.at(o), B.at(o), B.at(o, 1.1), A.at(o, 1.1), conc, true); quad(A.at(o, 1.1), B.at(o, 1.1), B.at(o + sd * 0.35, 1.1), A.at(o + sd * 0.35, 1.1), conc, false); quad(A.at(o + sd * 0.35, -DK), B.at(o + sd * 0.35, -DK), B.at(o + sd * 0.35, 1.1), A.at(o + sd * 0.35, 1.1), dark, false); }   // muretes y cantos
-          quad(A.at(-hw - 0.35, -DK), A.at(hw + 0.35, -DK), B.at(hw + 0.35, -DK), B.at(-hw - 0.35, -DK), dark, false); } }   // panza del tablero
+        quad(A.at(-A.w), A.at(A.w), B.at(B.w), B.at(-B.w), asph, true);   // tablero (se conduce encima)
+        for (const f of [q => -q.w + 1.2, q => q.w - 1.4]) quad(A.at(f(A), 0.02), A.at(f(A) + 0.2, 0.02), B.at(f(B) + 0.2, 0.02), B.at(f(B), 0.02), line, false);   // líneas blancas
+        if (Math.max(A.h, B.h) > 0.6) { for (const sd of [-1, 1]) { const o = sd * A.w, o2 = sd * B.w, e = sd * 0.35; quad(A.at(o), B.at(o2), B.at(o2, 1.1), A.at(o, 1.1), conc, true); quad(A.at(o, 1.1), B.at(o2, 1.1), B.at(o2 + e, 1.1), A.at(o + e, 1.1), conc, false); quad(A.at(o + e, -DK), B.at(o2 + e, -DK), B.at(o2 + e, 1.1), A.at(o + e, 1.1), dark, false); }   // muretes y cantos
+          quad(A.at(-A.w - 0.35, -DK), A.at(A.w + 0.35, -DK), B.at(B.w + 0.35, -DK), B.at(-B.w - 0.35, -DK), dark, false); } }   // panza del tablero
       let lastP = -1e9; for (const q of sec) { if (q.h < 2.2 || Math.abs(q.d - lastP) < 14) continue;   // pilares (nunca sobre la carretera de abajo)
-        let ok = true; const P = [-hw + 0.6, hw - 0.6].map(o => q.at(o)); for (const v of P) if (lowD(v[0], v[2]) < half + 2.5) ok = false; if (!ok) continue; lastP = q.d;
+        let ok = true; const P = [-q.w + 0.6, q.w - 0.6].map(o => q.at(o)); for (const v of P) if (lowD(v[0], v[2]) < half + 2.5) ok = false; if (!ok) continue; lastP = q.d;
         for (const v of P) { const gy = lvl.terrain(v[0], v[2]); box(v[0] - 0.6, gy - 0.2, v[2] - 0.6, v[0] + 0.6, q.y - DK, v[2] + 0.6, conc); } }
-      const m = sec[sec.length >> 1]; out.push({ up: R.upload(mb), tris, c: m ? m.c : [0, 0, 0], axis: sec.map(q => [q.c[0], q.c[2], hw + 2 - half]) }); }
+      const m = sec[sec.length >> 1]; out.push({ up: R.upload(mb), tris, c: m ? m.c : [0, 0, 0], axis: sec.map(q => [q.c[0], q.c[2], q.w + 2 - (T.w || 14) / 2]) }); }
     return out;
   }
   const kitCache = new Map(); function procKit(n) { let K = kitCache.get(n); if (!K) kitCache.set(n, K = BRR.PROC_OBJS[n].build()); return K; }
@@ -2199,6 +2198,12 @@
     h.asStuck = (v < 1.5 && inp.throttle > 0.5) || c.R[1][1] < 0.2 ? (h.asStuck || 0) + dt : 0;
     if (h.asStuck > (lv === 1 ? 4 : 2.5)) { h.asStuck = 0; recoverHuman(h); }
   }
+  // «Probar desde aquí» (editor): tu coche empieza en el punto de la pista más cercano a donde estaba la cámara; no cuenta para los récords
+  function testFrom([x, z]) { const h = humans[0], c = h.car, rc = h.race; if (lvl.derby) return; const q = lvl.kanjo || !lvl.roadNear ? null : lvl.roadNear(x, z), pr = rc.project([x, 0, z], {}), n = rc.P.length, a = rc.P[pr.i], u = pr.s - rc.cum[pr.i];
+    const px = q && q.d < 1e8 ? q.x : a[0] + pr.t[0] * u, pz = q && q.d < 1e8 ? q.z : a[2] + pr.t[2] * u, ED = BRR.editor, T = lvl.custom; let y = lvl.terrain(px, pz);
+    if (T && T.bridge && ED.lifts) { const S = ED.spline(T.road), LF = ED.lifts(T, S, ED.halfs(T, S)); let b = 0, m = 1e9; S.forEach((p, i) => { const d = Math.hypot(p.x * 8 - px, p.z * 8 + pz); if (d < m) { m = d; b = i; } }); y += LF[b]; }
+    c.reset(px, pz, Math.atan2(-pr.t[0], -pr.t[2]), y + 1); rc.seg = pr.i; rc.prev = c.p.slice(); let best = null; for (const g of rc.gates) { let d = g.s - pr.s; if (d < 0) d += rc.total; if (!best || d < best.d) best = { d, num: g.num }; }
+    if (best) rc.expected = best.num; rc.armed = rc.expected !== 0; h.testRun = true; h.cam.init = false; for (const r of [h, ...rivals]) if (r.race && r.race.phase === 'countdown') r.race.cd = Math.min(r.race.cd, 1.1); }
   function recoverHuman(h) {
     if (lvl && lvl.derby) return;   // en el derbi no hay vuelta a la pista
     const g = h.race.lastGate, c = h.car;
@@ -2447,7 +2452,8 @@
       await startRace(BRR.editor.levelOf(T), 'JEEP', opt.team || 1, 1, 1); if (state !== 'race') { ed3d = false; return; }
       humans[0].car.out = true; $('help').hidden = true; togglePhoto(); $('ph_cover').hidden = false; $('ph_cover').textContent = '🖼 Usar como portada'; if (photo) { const c = humans[0].car, f = c.forward(); photo.p = [c.p[0] - f[0] * 30, c.p[1] + 28, c.p[2] - f[2] * 30]; photo.yaw = Math.atan2(-f[0], -f[2]); photo.pitch = -0.55; } },
     play: async T => { if (!files) return; edTrack = T; edBack = true; ed3d = false; BRR.editor.close(); if (audio) { audio.init(); audio.stopMusic(); } ttMode = false; freeMode = false; kjLibre = false; tourMode = false;
-      const veh = files.has(opt.vehicle + '.VHC') && !/^(FEHELI|HELI|COPTER|INFLATE|HOVCAR)$/.test(opt.vehicle) ? opt.vehicle : 'JEEP'; await startRace(BRR.editor.levelOf(T), veh, opt.team || 1, T.laps || 3, 1); }, author: () => opt.netName || 'Piloto', close: () => customRefresh(), exit: () => setTimeout(() => cmOpen('mine'), 50) });
+      const veh = files.has(opt.vehicle + '.VHC') && !/^(FEHELI|HELI|COPTER|INFLATE|HOVCAR)$/.test(opt.vehicle) ? opt.vehicle : 'JEEP'; await startRace(BRR.editor.levelOf(T), veh, opt.team || 1, T.laps || 3, 1);
+      const at = BRR.editor.testAt; BRR.editor.testAt = null; if (at && state === 'race' && humans[0] && lvl) testFrom(at); }, author: () => opt.netName || 'Piloto', themeInfo: id => { const t = front && front.tracks.find(x => x.id === id && !x.custom); return t ? { img: t.view || '', place: t.place || '', kind: LEVEL_NAMES[BRR.envOf(id)] || '' } : null; }, close: () => customRefresh(), exit: () => setTimeout(() => cmOpen('mine'), 50) });
   // ---------- modo drift: Mini de propulsión trasera con más par, sin rivales (u online contra otros), puntos por derrapar y combos ----------
   // un derrape cuenta con el coche de lado (12°-75°) y avanzando; puntos según velocidad y ángulo; cada derrape nuevo antes de 1,6 s sube el combo;
   // si pasan más de 1,6 s sin derrapar, se cobran los puntos (× combo); si chocas, se pierden los del combo en curso

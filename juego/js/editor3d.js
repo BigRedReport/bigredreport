@@ -39,13 +39,17 @@
 #ed3 #e3_toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:7px 14px;border-radius:8px} #ed3 #e3_toast[hidden]{display:none}
 #ed3 .e3home{position:absolute;inset:0;background:rgba(5,6,10,.92);display:flex;align-items:center;justify-content:center;z-index:3} #ed3 .e3home[hidden]{display:none} #ed3 .e3home .card{max-width:640px;width:92%;max-height:86vh;overflow:auto}
 #ed3 .e3list .rpl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#333)}
-#ed3 select#e3_obj{width:100%} #ed3 .e3shpadd{display:grid;grid-template-columns:repeat(4,1fr);gap:5px} #ed3 .e3shpadd button{padding:6px 2px;font-size:12px} #ed3 .e3inv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} #ed3 .e3inv .it{background:#151821;border:1px solid var(--line,#333);border-radius:8px;padding:4px;text-align:center;font-size:11px;cursor:pointer;position:relative} #ed3 .e3inv .it img{width:100%;aspect-ratio:1;object-fit:contain;display:block} #ed3 .e3inv .it.on{border-color:#ffd23f} #ed3 .e3inv .it .x{position:absolute;top:2px;right:2px;padding:0 5px;font-size:11px} #ed3 .e3beta{background:#ffd23f;color:#000;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:bold}`;
+#ed3 select#e3_obj{width:100%} #ed3 .e3shpadd{display:grid;grid-template-columns:repeat(4,1fr);gap:5px} #ed3 .e3shpadd button{padding:6px 2px;font-size:12px} #ed3 .e3inv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} #ed3 .e3inv .it{background:#151821;border:1px solid var(--line,#333);border-radius:8px;padding:4px;text-align:center;font-size:11px;cursor:pointer;position:relative} #ed3 .e3inv .it img{width:100%;aspect-ratio:1;object-fit:contain;display:block} #ed3 .e3inv .it.on{border-color:#ffd23f} #ed3 .e3inv .it .x{position:absolute;top:2px;right:2px;padding:0 5px;font-size:11px} #ed3 .e3objs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-height:46vh;overflow:auto} #ed3 .e3objs .it{background:#151821;border:1px solid var(--line,#333);border-radius:8px;padding:3px;text-align:center;font-size:11px;line-height:1.2;cursor:pointer} #ed3 .e3objs .it img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:radial-gradient(#2a3040,#10131b);border-radius:6px} #ed3 .e3objs .it.on{border-color:#ffd23f;box-shadow:0 0 0 1px #ffd23f}
+#ed3 .e3themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;width:100%} #ed3 .e3themes button{padding:4px;text-align:center;font-size:12px;line-height:1.25} #ed3 .e3themes img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block;margin-bottom:3px;background:#222}
+#ed3 .e3rect{position:absolute;border:2px dashed #ffd23f;background:rgba(255,210,63,.12);pointer-events:none} #ed3 .e3warn{display:flex;flex-direction:column;gap:4px} #ed3 .e3warn button{text-align:left;font-size:12px;padding:5px 8px;border-color:#7a5a10;background:#2a2210} #ed3 .e3warn button.bad{border-color:#a02020;background:#331414} #ed3 .e3box{border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:6px}
+#ed3 .e3beta{background:#ffd23f;color:#000;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:bold}`;
     document.head.appendChild(st);
     host.innerHTML = `<div class="e3top"><b>🛠️ Editor de mapas</b> <input id="e3_name" maxlength="40" placeholder="Nombre del mapa"><span class="small">Tema: <b id="e3_base"></b></span>
-      <span style="flex:1"></span><button id="e3_undo" title="Deshacer (Ctrl+Z)">↶</button><button id="e3_redo" title="Rehacer (Ctrl+Y)">↷</button><button id="e3_save" title="Guardar (Ctrl+S)">💾 Guardar</button><button id="e3_play" class="main" title="Probar (F5)">▶ Probar</button><button id="e3_my">📁 Mis mapas</button><button id="e3_exit">✕ Salir</button></div>
-      <div class="e3main"><div class="e3cv"><canvas id="e3_cv" tabindex="0"></canvas><div class="e3stat" id="e3_stat"></div><div class="e3help" id="e3_help"></div><div class="e3cross" id="e3_cross" hidden></div><div id="e3_toast" hidden></div>
+      <span style="flex:1"></span><button id="e3_undo" title="Deshacer (Ctrl+Z)">↶</button><button id="e3_redo" title="Rehacer (Ctrl+Y)">↷</button><button id="e3_save" title="Guardar (Ctrl+S)">💾 Guardar</button><button id="e3_play" class="main" title="Probar (F5)">▶ Probar</button><button id="e3_here" title="Empiezas a conducir en el punto de la pista más cercano a lo que estás mirando">📍 Desde aquí</button><button id="e3_pub">🌐 Publicar</button><button id="e3_my">📁 Mis mapas</button><button id="e3_exit">✕ Salir</button></div>
+      <div class="e3main"><div class="e3cv"><canvas id="e3_cv" tabindex="0"></canvas><div class="e3stat" id="e3_stat"></div><div class="e3help" id="e3_help"></div><div class="e3cross" id="e3_cross" hidden></div><div class="e3rect" id="e3_rect" hidden></div>
+        <div class="e3home" id="e3_ask" hidden><div class="card" style="max-width:480px"><h2>⚠ Antes de probar</h2><p class="small">Puedes correr igual, pero esto puede dar problemas (pulsa uno para ir a verlo):</p><div id="e3_askl" class="e3warn"></div><div class="e3row" style="margin-top:12px"><button id="e3_askgo" class="main">▶ Probar igualmente</button><button id="e3_askno">↩ Volver al mapa</button></div></div></div><div id="e3_toast" hidden></div>
         <div class="e3home" id="e3_home" hidden><div class="card"><h2>🧊 Editor de mapas</h2><div id="e3_list" class="e3list"></div>
-          <h3 style="margin:14px 0 6px">Mapa nuevo</h3><div class="e3row"><span>Modo</span><select id="e3_mode"><option value="normal">Normal (carreras, drift, karting, Grand Prix)</option><option value="mx">Motocross (Baja)</option><option value="derby">Destruction Derby</option><option value="kanjo">Kanjo</option></select></div><div class="e3row" id="e3_themerow"><span>Tema</span><select id="e3_theme"></select></div><div class="e3row"><button id="e3_new" class="main">Crear</button></div>
+          <h3 style="margin:14px 0 6px">Mapa nuevo</h3><div class="e3row"><span>Modo</span><select id="e3_mode"><option value="normal">Normal (carreras, drift, karting, Grand Prix)</option><option value="mx">Motocross (Baja)</option><option value="derby">Destruction Derby</option><option value="kanjo">Kanjo</option></select></div><div id="e3_themerow" style="margin:8px 0"><div style="margin-bottom:6px">Tema</div><select id="e3_theme" hidden></select><div id="e3_themes" class="e3themes"></div></div><div class="e3row"><button id="e3_new" class="main">Crear</button></div>
           <div class="e3row" style="margin-top:12px"><button id="e3_hback">↩ Volver al mapa</button><button id="e3_hclose">✕ Salir del editor</button></div></div></div></div>
       <div class="e3side"><div class="e3tools"><button data-t="sel" title="1">🖐 Mover</button><button data-t="terr" title="2">⛰️ Terreno</button><button data-t="paint" title="3">🎨 Suelo</button><button data-t="road" title="4">🛣️ Recorrido</button><button data-t="obj" title="5">🌴 Objetos</button><button data-t="shp" title="7">🔷 Formas</button><button data-t="set" title="6">⚙️ Ajustes</button></div>
         <div class="e3p" data-p="sel"><div id="e3_dbyp" hidden><p class="small">Clic en una plataforma para elegirla. Arrástrala para moverla o usa las asas: flechas para moverla, <b style="color:#ffd23f">aro</b> para girarla, los <b>cubos blancos</b> de las puntas para estirarla o cambiarle la dirección y las <b style="color:#5ae06a">flechas verdes</b> de las puntas para inclinarla (subir o bajar cada punta).</p>
@@ -54,8 +58,9 @@
           <div class="e3row"><span class="small">Largo (m)</span><input type="number" id="e3_dlen" min="2" max="300" step="1" style="width:70px"><span class="small">Ancho (m)</span><input type="number" id="e3_dw" min="2" max="60" step="0.5" style="width:70px"></div>
           <div class="e3row"><span class="small">Altura (m)</span><input type="number" id="e3_dy" min="1" max="80" step="0.5" style="width:70px"><span class="small">Inclinación (°)</span><input type="number" id="e3_dtilt" min="-40" max="40" step="1" style="width:70px"></div>
           <div class="e3row"><button id="e3_ddup">⧉ Duplicar (Ctrl+D)</button><button id="e3_ddel">🗑 Borrar (Supr)</button></div><div class="small" id="e3_dinfo"></div></div>
-        <div id="e3_objp"><p class="small">Clic en un objeto para elegirlo (Mayús+clic: varios). Arrástralo para moverlo por el suelo, o usa las asas: <b style="color:#ff5a4a">flecha roja</b>, <b style="color:#4aa8ff">azul</b> lo mueven en una dirección, la <b style="color:#5ae06a">verde</b> lo sube o lo baja y el <b style="color:#ffd23f">aro amarillo</b> lo gira. Ctrl mientras arrastras: de metro en metro y de 15° en 15°.</p>
+        <div id="e3_objp"><p class="small">Clic en un objeto para elegirlo (Mayús+clic: varios). Arrástralo para moverlo por el suelo, o usa las asas: <b style="color:#ff5a4a">flecha roja</b>, <b style="color:#4aa8ff">azul</b> lo mueven en una dirección, la <b style="color:#5ae06a">verde</b> lo sube o lo baja y el <b style="color:#ffd23f">aro amarillo</b> lo gira. Ctrl mientras arrastras: de metro en metro y de 15° en 15°.</p><p class="small">Arrastra desde un sitio vacío para elegir varios con un recuadro.</p>
           <div class="e3row"><button id="e3_dup">⧉ Duplicar (Ctrl+D)</button><button id="e3_del">🗑 Borrar (Supr)</button><button id="e3_ground">⤓ Bajar hasta el suelo</button></div>
+          <div class="e3row"><label class="small"><input type="checkbox" id="e3_era"> 🧽 Goma: borra lo que toques</label><input type="range" id="e3_erar" min="1" max="30" value="4" title="Tamaño de la goma"></div>
           <div class="e3row"><span class="small">Altura sobre el suelo (m)</span><input type="number" id="e3_oy" step="0.5" style="width:80px"><span class="small">Giro (grados)</span><input type="number" id="e3_or" step="15" style="width:80px"></div><div class="small" id="e3_selinfo"></div></div></div>
         <div class="e3p" data-p="terr"><div class="e3row"><button data-m="up" class="on">⬆ Subir</button><button data-m="down">⬇ Bajar</button><button data-m="flat">▬ Allanar</button><button data-m="smooth">≈ Suavizar</button><button data-m="noise">〰 Rugoso</button></div>
           <div class="e3row"><span>Tamaño</span><input type="range" id="e3_r" min="1" max="40" value="6"><span id="e3_rv"></span></div><div class="e3row"><span>Fuerza</span><input type="range" id="e3_s" min="1" max="10" value="5"></div>
@@ -67,12 +72,18 @@
           <div id="e3_mxp" hidden><p class="small"><b>Motocross:</b> el primer punto es la salida (poste rojo), los siguientes son los waypoints (cilindros azules) y el último es la meta (cilindro amarillo). Cada clic añade uno al final.</p><div class="e3row"><button id="e3_mxtrees">🌲 Árboles al azar</button><button id="e3_mxbales">🟫 Balas de paja en los waypoints</button></div></div>
           <div id="e3_kjp" hidden><p class="small"><b>Kanjo:</b> la autopista va elevada y la ciudad, los muros y las farolas se generan solos alrededor. Elige un punto del recorrido (clic) para cambiar su altura o empezar un túnel con luces amarillas desde él.</p>
             <div class="e3row"><span class="small">Altura del tablero (m)</span><input type="number" id="e3_kjh" min="4" max="40" step="1" style="width:70px"><label class="small"><input type="checkbox" id="e3_kjtun"> Túnel desde este punto</label></div><div class="e3row"><button id="e3_kjcity">🏙 Ver la ciudad</button></div><div class="small" id="e3_kjinfo"></div></div>
+          <div id="e3_ptp" class="e3box"><div class="small" id="e3_ptinfo"></div><div class="e3row"><button id="e3_start">🏁 Poner aquí la salida</button></div>
+            <div class="e3row" id="e3_ptwrow"><span class="small">Ancho en este punto</span><input type="range" id="e3_ptw" min="6" max="30" step="1"><span class="small" id="e3_ptwv"></span><button id="e3_ptwx" title="Volver al ancho general">Igual que el resto</button></div></div>
+          <div class="e3row" id="e3_brrow"><label class="small"><input type="checkbox" id="e3_bridge"> 🌉 Puente donde la pista se cruza</label><label class="small" id="e3_brfl"><input type="checkbox" id="e3_brfirst"> Pasa por arriba el otro tramo</label></div>
           <div class="e3row"><button id="e3_close" class="main">🔁 Cerrar circuito</button><button id="e3_rev">⇄ Sentido</button><button id="e3_clear">Borrar recorrido</button></div>
+          <div class="e3row" id="e3_scrow"><span class="small">Tamaño del circuito</span><input type="range" id="e3_scale" min="40" max="250" value="100"><span class="small" id="e3_scalev">100%</span></div>
+          <div class="e3row" id="e3_rndrow"><select id="e3_rndl"><option value="s">Corto</option><option value="m" selected>Medio</option><option value="l">Largo</option></select><button id="e3_rnd">🎲 Circuito al azar</button></div>
+          <div class="small" id="e3_len"></div><div id="e3_warn" class="e3warn"></div>
           <div class="e3row" id="e3_surfrow"><span>Suelo</span><select id="e3_surf"><option value="asfalto">Asfalto</option><option value="tierra">Tierra</option><option value="arena">Arena</option><option value="nieve">Nieve</option></select><label class="small"><input type="checkbox" id="e3_kerbs"> Pianos en las curvas</label></div>
           <div id="e3_rtilerow"><p class="small">Textura de la carretera:</p><div id="e3_rtile" class="e3tiles"></div></div></div>
         <div class="e3p" data-p="obj"><canvas id="e3_othumb" width="192" height="150" style="display:block;width:100%;max-width:240px;margin:0 auto;border-radius:10px;background:radial-gradient(#2a3040,#10131b)"></canvas>
-          <input id="e3_osearch" placeholder="Buscar…" style="width:100%"><select id="e3_obj" size="10"></select>
-          <div class="e3row"><label class="small"><input type="checkbox" id="e3_ornd" checked> Giro al azar</label></div><p class="small">Clic en el suelo para poner el objeto elegido. Luego puedes moverlo con 🖐 Mover.</p></div>
+          <div class="small" id="e3_oname" style="text-align:center"></div><div class="e3row"><select id="e3_ocat" style="flex:1"></select><input id="e3_osearch" placeholder="Buscar…" style="flex:1;min-width:90px"></div><div id="e3_obj" class="e3objs"></div>
+          <div class="e3row"><label class="small"><input type="checkbox" id="e3_ornd" checked> Giro al azar</label><label class="small"><input type="checkbox" id="e3_orow"> En fila (arrastra)</label></div><p class="small">Clic en el suelo para poner el objeto elegido. Luego puedes moverlo con 🖐 Mover.</p></div>
         <div class="e3p" data-p="shp"><p class="small">Pon formas, estíralas y píntalas. Con varias elegidas (Mayús+clic) puedes agruparlas y se mueven juntas (por ejemplo, un tronco marrón y una esfera verde aplastada: un árbol). Lo que guardes en el inventario lo puedes poner en cualquier mapa.</p>
           <div class="e3shpadd" id="e3_shpadd"></div>
           <div id="e3_shpp"><div class="e3row"><span class="small">Tamaño (m)</span><input type="number" id="e3_ssx" min="0.1" max="400" step="0.5" style="width:62px" title="Ancho"><input type="number" id="e3_ssy" min="0.1" max="400" step="0.5" style="width:62px" title="Alto"><input type="number" id="e3_ssz" min="0.1" max="400" step="0.5" style="width:62px" title="Largo"></div>
@@ -96,7 +107,8 @@
     for (const b of host.querySelectorAll('[data-m]')) b.onclick = () => { brush.mode = b.dataset.m; for (const x of host.querySelectorAll('[data-m]')) x.classList.toggle('on', x === b); };
     $('e3_r').oninput = () => { brush.r = +$('e3_r').value; $('e3_rv').textContent = Math.round(brush.r * CS) + ' m'; }; $('e3_s').oninput = () => { brush.str = +$('e3_s').value / 5; };
     $('e3_pr').oninput = () => { brush.pr = +$('e3_pr').value; }; brush.pr = 2;
-    $('e3_undo').onclick = doUndo; $('e3_redo').onclick = doRedo; $('e3_save').onclick = () => saveNow(true); $('e3_play').onclick = play; $('e3_exit').onclick = () => exit();
+    $('e3_undo').onclick = doUndo; $('e3_redo').onclick = doRedo; $('e3_save').onclick = () => saveNow(true); $('e3_play').onclick = () => play(); $('e3_exit').onclick = () => exit();
+    $('e3_here').onclick = () => play([cam.t[0], cam.t[2]]); $('e3_pub').onclick = publish; $('e3_askno').onclick = () => { $('e3_ask').hidden = true; }; $('e3_askgo').onclick = () => { $('e3_ask').hidden = true; warnOk = warnKey; play(askAt); };
     $('e3_my').onclick = async () => { if (T) await saveNow(false); showHome(); };
     $('e3_hclose').onclick = () => exit(); $('e3_hback').onclick = () => { if (T) $('e3_home').hidden = true; };
     $('e3_mode').onchange = () => { $('e3_themerow').hidden = $('e3_mode').value === 'derby'; };
@@ -107,15 +119,15 @@
     $('e3_close').onclick = () => { if (!T) return; snap(); T.open = !T.open; roadUI(); roadChanged(); };
     $('e3_rev').onclick = () => { if (!T || pts().length < 2) return; snap(); ptReverse(); roadChanged(true); kjUI(); };
     $('e3_clear').onclick = () => { if (!T) return; snap(); ptClear(); if (mode !== 'mx') T.open = true; roadUI(); roadChanged(true); kjUI(); };
-    $('e3_surf').onchange = () => { if (T) { T.surf = $('e3_surf').value; dirtySave = true; } };
-    $('e3_kerbs').onchange = () => { if (T) { T.kerbs = $('e3_kerbs').checked; dirtySave = true; } };
-    $('e3_laps').onchange = () => { if (T) { T.laps = Math.max(1, Math.min(20, +$('e3_laps').value || 3)); dirtySave = true; } };
-    $('e3_nitros').onchange = () => { if (T) { T.nitros = Math.max(0, Math.min(12, +$('e3_nitros').value || 0)); dirtySave = true; } };
-    $('e3_kind').onchange = () => { if (T) { T.kind = $('e3_kind').value; dirtySave = true; } };
-    $('e3_hora').onchange = () => { if (T) { T.hora = $('e3_hora').value || undefined; dirtySave = true; } };
-    $('e3_clima').onchange = () => { if (T) { T.clima = $('e3_clima').value || undefined; dirtySave = true; } };
+    $('e3_surf').onchange = () => { if (T) { snap(); T.surf = $('e3_surf').value; dirtySave = true; } };
+    $('e3_kerbs').onchange = () => { if (T) { snap(); T.kerbs = $('e3_kerbs').checked; dirtySave = true; } };
+    $('e3_laps').onchange = () => { if (T) { snap(); T.laps = Math.max(1, Math.min(20, +$('e3_laps').value || 3)); dirtySave = true; } };
+    $('e3_nitros').onchange = () => { if (T) { snap(); T.nitros = Math.max(0, Math.min(12, +$('e3_nitros').value || 0)); dirtySave = true; } };
+    $('e3_kind').onchange = () => { if (T) { snap(); T.kind = $('e3_kind').value; dirtySave = true; } };
+    $('e3_hora').onchange = () => { if (T) { snap(); T.hora = $('e3_hora').value || undefined; dirtySave = true; } };
+    $('e3_clima').onchange = () => { if (T) { snap(); T.clima = $('e3_clima').value || undefined; dirtySave = true; } };
     $('e3_desc').oninput = () => { if (T) { T.desc = $('e3_desc').value.trim().slice(0, 80); dirtySave = true; } };
-    $('e3_place').onchange = () => { if (!T) return; const pi = $('e3_place').value; if (pi === '') { delete T.lon; delete T.lat; delete T.placeName; } else { const P = ED.PLACES[+pi]; T.lon = P[1]; T.lat = P[2]; T.placeName = P[0]; } dirtySave = true; };
+    $('e3_place').onchange = () => { if (!T) return; snap(); const pi = $('e3_place').value; if (pi === '') { delete T.lon; delete T.lat; delete T.placeName; } else { const P = ED.PLACES[+pi]; T.lon = P[1]; T.lat = P[2]; T.placeName = P[0]; } dirtySave = true; };
     $('e3_coverf').onclick = () => $('e3_coverfile').click();
     $('e3_coverfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !T) return; try { const im = await createImageBitmap(f); setCover(im, im.width, im.height); } catch (x) { toast('No se puede leer esa imagen'); } };
     $('e3_coversh').onclick = () => { if (T) { shot = true; } };   // la foto se saca al dibujar el siguiente fotograma (sin las asas ni el pincel)
@@ -125,7 +137,7 @@
     $('e3_dup').onclick = duplicate; $('e3_del').onclick = delSel; $('e3_ground').onclick = () => { if (!sel.length) return; snap(); for (const o of selObjs()) delete o.y; selUI(); };
     $('e3_oy').onchange = () => { const L = selObjs(); if (!L.length) return; snap(); const v = Math.max(-30, Math.min(300, +$('e3_oy').value || 0)); for (const o of L) { if (v) o.y = v; else delete o.y; } };
     $('e3_or').onchange = () => { const L = selObjs(); if (!L.length) return; snap(); for (const o of L) o.r = ((+$('e3_or').value || 0) % 360 + 360) % 360; };
-    $('e3_ornd').onchange = () => { objRnd = $('e3_ornd').checked; }; shpSetup();
+    $('e3_ornd').onchange = () => { objRnd = $('e3_ornd').checked; }; shpSetup(); roadSetup();
     // derby
     $('e3_dbeam').onclick = () => dAdd('beam'); $('e3_dslab').onclick = () => dAdd('slab'); $('e3_dramp').onclick = () => dAdd('ramp');
     $('e3_ddup').onclick = dDup; $('e3_ddel').onclick = dDel;
@@ -135,7 +147,7 @@
     $('e3_kjh').onchange = () => { if (!T || kjSel < 0 || !T.hs) return; snap(); T.hs[kjSel] = Math.max(4, Math.min(40, +$('e3_kjh').value || 12)); roadChanged(true); };
     $('e3_kjtun').onchange = () => { if (!T || kjSel < 0 || !T.tunP) return; snap(); T.tunP[kjSel] = $('e3_kjtun').checked; roadChanged(true); };
     $('e3_kjcity').onclick = () => { kjCityOn = !kjCityOn; $('e3_kjcity').classList.toggle('on', kjCityOn); kjCityDirty = true; if (kjCityOn) toast('Generando la ciudad…'); };
-    $('e3_osearch').oninput = fillCatalog; $('e3_obj').onchange = () => { objPick = $('e3_obj').value; othumb(); };
+    $('e3_osearch').oninput = fillCatalog; $('e3_ocat').onchange = fillCatalog; $('e3_era').onchange = () => { erase = $('e3_era').checked; sel = []; selUI(); };
     // ratón
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); const nx = e.clientX - r.left, ny = e.clientY - r.top; onMove(nx, ny, e); mouse.x = nx; mouse.y = ny; mouse.in = true; padMode = false; });
@@ -149,11 +161,11 @@
   }
   function toast(t) { const e = $('e3_toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 1900); }
   function resize() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); }
-  function setTool(t) { if (mode === 'derby' && !['sel', 'set'].includes(t)) t = 'sel'; tool = t; for (const b of host.querySelectorAll('[data-t]')) b.classList.toggle('on', b.dataset.t === t); for (const p of host.querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== t; if (t !== 'sel' && t !== 'obj' && t !== 'shp') { sel = []; selUI(); } if (t !== 'shp' && invPlace) { invPlace = null; invUI(); } helpUI(); if (t === 'obj') othumb(); }
+  function setTool(t) { if (mode === 'derby' && !['sel', 'set'].includes(t)) t = 'sel'; tool = t; for (const b of host.querySelectorAll('[data-t]')) b.classList.toggle('on', b.dataset.t === t); for (const p of host.querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== t; if (t !== 'sel' && t !== 'obj' && t !== 'shp') { sel = []; selUI(); } if (t !== 'shp' && invPlace) { invPlace = null; invUI(); } helpUI(); if (t === 'obj') othumb(); if (t === 'set' && T && !T.cover) coverUI(); }
   function helpUI() {
-    const H = { sel: 'Clic: elegir · arrastrar: mover · asas: mover en un eje, subir o girar · Supr: borrar · Ctrl+D: duplicar · R: girar 15° · Re Pág / Av Pág: subir / bajar',
+    const H = { sel: 'Clic: elegir · arrastrar: mover (en vacío: recuadro) · asas: mover en un eje, subir o girar · Supr: borrar · Ctrl+D: duplicar · R: girar 15° · Re Pág / Av Pág: subir / bajar',
       terr: 'Clic y arrastra para pintar el relieve · [ ]: tamaño · Mayús: al revés (bajar ↔ subir)', paint: 'Clic y arrastra para pintar el suelo con la baldosa elegida',
-      road: 'Clic: añadir punto · arrastrar: mover · clic derecho / Supr: quitar', shp: 'Botones: poner una forma · cubos blancos: estirar · flechas: mover · aro: girar · Mayús+clic: elegir varias · Ctrl+G: agrupar · Ctrl+C / Ctrl+V: copiar y pegar', dby: 'Clic: elegir plataforma · arrastrar: mover · asas: mover, girar, estirar (cubos) e inclinar (flechas verdes) · imán: las puntas se pegan y se nivelan (Alt: sin imán) · Ctrl: de metro en metro', obj: 'Clic en el suelo: poner el objeto elegido', set: 'Ajustes del mapa' };
+      road: 'Clic: añadir punto · arrastrar: mover · clic derecho / Supr: quitar', shp: 'Botones: poner una forma · cubos blancos: estirar · flechas: mover · aro: girar · Mayús+clic: elegir varias · Ctrl+G: agrupar · Ctrl+C / Ctrl+V: copiar y pegar', dby: 'Clic: elegir plataforma · arrastrar: mover · asas: mover, girar, estirar (cubos) e inclinar (flechas verdes) · imán: las puntas se pegan y se nivelan (Alt: sin imán) · Ctrl: de metro en metro', obj: 'Clic en el suelo: poner el objeto elegido · con «En fila», arrastra para poner varios seguidos', set: 'Ajustes del mapa' };
     $('e3_help').innerHTML = (H[mode === 'derby' && tool === 'sel' ? 'dby' : tool] || '') + '<br>Cámara: botón derecho girar · central (o Mayús+derecho) desplazar · rueda acercar · WASD moverte · Q/E girar'; }
 
   // ---------- abrir / guardar ----------
@@ -162,13 +174,13 @@
     if (BRR.editor.isOpen && BRR.editor.isOpen()) BRR.editor.hide();
     host.hidden = false; isOpen = true; resize();
     if (!R) { try { R = new BRR.Renderer(cv); R.cull = false; } catch (e) { toast('Sin WebGL2: el editor 3D no puede abrirse'); return; } }
-    { const sel2 = $('e3_theme'); if (!sel2.options.length) sel2.innerHTML = ED.THEMES.filter(t => ED.files().has(t + '.LEV')).map(t => `<option>${t}</option>`).join(''); }
+    { const sel2 = $('e3_theme'); if (!sel2.options.length) sel2.innerHTML = ED.THEMES.filter(t => ED.files().has(t + '.LEV')).map(t => `<option>${t}</option>`).join(''); themesUI(); }
     if (track) await openTrack(track); else showHome();   // sin mapa: la lista (Mis mapas y Mapa nuevo), no el último que se abrió
     setTool(tool); lastT = performance.now(); requestAnimationFrame(frame); cv.focus();
   }
   async function showHome() {
     $('e3_home').hidden = false; $('e3_hback').hidden = !T; setTimeout(() => { const b = $('e3_home').querySelector('button.main, select'); if (b) b.focus(); }, 30); const L = await ED.listTracks(), el = $('e3_list');
-    el.innerHTML = L.length ? L.map(r => `<div class="rpl" data-id="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(r.base)})</span><br><span class="small">${new Date(r.updated).toLocaleString()}${r.len ? ' · ' + r.len + ' m' : ''}</span></div><button class="main">Abrir</button></div>`).join('') : '<p class="small">Aún no tienes mapas.</p>';
+    el.innerHTML = L.length ? L.map(r => `<div class="rpl" data-id="${esc(r.id)}"><div><b>${esc(r.name)}</b> <span class="small">(${esc(themeName(r.base))})</span><br><span class="small">${new Date(r.updated).toLocaleString()}${r.len ? ' · ' + r.len + ' m' : ''}</span></div><button class="main">Abrir</button></div>`).join('') : '<p class="small">Aún no tienes mapas.</p>';
     for (const b of el.querySelectorAll('button')) b.onclick = async () => { const t = await ED.get(b.closest('.rpl').dataset.id); if (t) await openTrack(t); };
   }
   async function openTrack(t) { try { await openTrack0(t); } catch (e) { console.error(e); $('e3_home').hidden = false; toast('No se pudo abrir el mapa: ' + (e && e.message || e)); } }
@@ -176,17 +188,16 @@
     $('e3_home').hidden = true; toast('Cargando…'); mode = modeOf(t); kjSel = -1; dSel = -1; kjCityOn = false; $('e3_kjcity').classList.remove('on'); if (kjCity && kjCity.free) kjCity.free(); kjCity = null;
     if (mode === 'derby') { T = t; if (!T.derby) T.derby = { P: [] }; if (!T.objs) T.objs = []; if (!T.road) T.road = []; B = null; hf = null; CS = 8; undo = []; redo = []; sel = []; drag = null;
       $('e3_name').value = T.name || ''; $('e3_base').textContent = 'Destruction Derby'; $('e3_desc').value = T.desc || ''; coverUI(); { const ps = $('e3_place'); if (ps.options.length < 2) ps.innerHTML = '<option value="">Sin lugar</option>' + ED.PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join(''); ps.value = T.placeName ? String(ED.PLACES.findIndex(p => p[0] === T.placeName)) : ''; } $('e3_hora').value = T.hora || ''; $('e3_clima').value = T.clima || '';
-      R.setEnvironment([-0.35, 0.75, 0.55], [0.55, 0.7, 0.85]); for (const c of chunks) freeUp(c); chunks = []; modeUI(); dMesh(); dUI(); cam.t = [0, 8, 0]; cam.dist = 230; cam.yaw = 0.6; cam.pitch = 0.75; dirtySave = false; toast('Listo'); return; }
+      R.setEnvironment([-0.35, 0.75, 0.55], [0.55, 0.7, 0.85]); for (const c of chunks) freeUp(c); chunks = []; modeUI(); setTool(tool); dMesh(); dUI(); cam.t = [0, 8, 0]; cam.dist = 230; cam.yaw = 0.6; cam.pitch = 0.75; dirtySave = false; toast('Listo'); return; }
     T = t; ED.setK(T); if (mode === 'mx' && !T.wp) T.wp = (T.road || []).slice(0, Math.max(0, (T.road || []).length - 1)).map(p => p.slice()); CS = 8 * (T.cellK || 1); B = await ED.loadBase(ED.files(), T.base); if (T.roadTile == null) T.roadTile = B.roadTile; if (!T.objs) T.objs = [];
     hf = Float32Array.from(T.h); disp = Float32Array.from(T.h); undo = []; redo = []; sel = []; drag = null;
-    $('e3_name').value = T.name || ''; $('e3_base').textContent = T.base; $('e3_w').value = T.w || 14; $('e3_wv').textContent = (T.w || 14) + ' m'; $('e3_surf').value = T.surf || ED.defSurf(T.base); $('e3_kerbs').checked = !!T.kerbs;
+    $('e3_name').value = T.name || ''; $('e3_base').textContent = themeName(T.base); $('e3_w').value = T.w || 14; $('e3_wv').textContent = (T.w || 14) + ' m'; setUI();
     { const ps = $('e3_place'); if (ps.options.length < 2) ps.innerHTML = '<option value="">Sin lugar</option>' + ED.PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join(''); ps.value = T.placeName ? String(ED.PLACES.findIndex(p => p[0] === T.placeName)) : ''; }
-    $('e3_hora').value = T.hora || ''; $('e3_clima').value = T.clima || ''; $('e3_desc').value = T.desc || ''; coverUI();
-    $('e3_laps').value = T.laps || 3; $('e3_nitros').value = T.nitros || 0; $('e3_kind').value = T.kind || 'normal'; $('e3_rv').textContent = Math.round(brush.r * CS) + ' m'; roadUI();
+    $('e3_desc').value = T.desc || ''; setUI(); coverUI(); $('e3_rv').textContent = Math.round(brush.r * CS) + ' m'; roadUI();
     const env = BRR.envOf(T.base); R.setEnvironment([-0.35, 0.75, 0.55], SKY[env] || SKY.CITY);
     for (const c of chunks) freeUp(c); chunks = []; if (atlasTex) { R.gl.deleteTexture(atlasTex); atlasTex = null; } makeAtlas(); tilesUI();
     for (const [, m] of meshCache) if (m && m.up) R.free(m.up); meshCache.clear();
-    modeUI(); kjUI(); await loadCatalog(); prepare(true); terrAll(); roadChanged(true);
+    modeUI(); setTool(tool); kjUI(); await loadCatalog(); prepare(true); terrAll(); roadChanged(true); dirtySave = false; warnOk = '';
     // cámara: sobre el recorrido (o el centro del mapa)
     let cx = 128, cz = 128; if (T.road.length >= 2) { cx = T.road.reduce((a, p) => a + p[0], 0) / T.road.length; cz = T.road.reduce((a, p) => a + p[1], 0) / T.road.length; }
     let ext = 40; for (const p of T.road) ext = Math.max(ext, Math.hypot(p[0] - cx, p[1] - cz)); cam.t = toW(cx, cz, groundY(cx, cz)); cam.dist = Math.min(1500, Math.max(120, ext * CS * 1.6)); cam.yaw = 0.6; cam.pitch = 0.8; dirtySave = false; toast('Listo');
@@ -196,16 +207,28 @@
   function setCover(src, w, h) { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d'), k = Math.max(480 / w, 270 / h); g.drawImage(src, (480 - w * k) / 2, (270 - h * k) / 2, w * k, h * k);
     snap(); T.cover = c.toDataURL('image/jpeg', 0.82); coverUI(); saveNow(false); toast('Portada puesta'); }
   function coverUI() { if (T) $('e3_cover').src = T.cover || (T.derby && BRR.derby ? BRR.derby.preview({ P: T.derby.P }) : ED.preview(mode === 'mx' ? (T.wp || []) : T.road, T.base, 480, 270)); }
+  // los ajustes del mapa, a los controles del panel (al abrir y al deshacer)
+  function setUI() { $('e3_surf').value = T.surf || ED.defSurf(T.base); $('e3_kerbs').checked = !!T.kerbs; $('e3_laps').value = T.laps || 3; $('e3_nitros').value = T.nitros || 0; $('e3_kind').value = T.kind || 'normal'; $('e3_hora').value = T.hora || ''; $('e3_clima').value = T.clima || '';
+    { const ps = $('e3_place'); if (ps.options.length > 1) ps.value = T.placeName ? String(ED.PLACES.findIndex(p => p[0] === T.placeName)) : ''; } $('e3_bridge').checked = !!T.bridge; $('e3_brfirst').checked = !!T.bridgeFirst; $('e3_brfl').hidden = !T.bridge; }
   function readUI() { if (!T) return; T.name = $('e3_name').value.trim().slice(0, 40) || 'Mi circuito'; }
-  async function saveNow(msg) { if (!T) return; readUI(); syncH(); if (mode === 'mx') ptsChanged(); if (mode === 'kanjo') kjTunFrac(); const S = ED.spline(T.road); T.lenM = Math.round(S.total || 0); await ED.saveTrack(T); dirtySave = false; if (msg) toast('Guardado'); }
-  async function play() { if (!T) return; if (mode === 'derby') { if (DP().length < 2) { toast('La arena necesita al menos 2 plataformas'); return; } BRR.derby.setCustom(T); } else if (mode === 'mx') { if ((T.wp || []).length < 3) { toast('Pon al menos 3 puntos: salida, un waypoint y la meta'); return; } } else if (T.road.length < 3) { toast('El recorrido necesita al menos 3 puntos'); return; } else if (T.open) { snap(); T.open = false; roadUI(); roadChanged(true); } await saveNow(false); const t = T; host.hidden = true; isOpen = false; ED.play3d(t); }
+  async function saveNow(msg) { if (!T) return; readUI(); syncH(); if (mode === 'mx') ptsChanged(); if (mode === 'kanjo') kjTunFrac(); const S = ED.spline(T.road); T.lenM = Math.round(S.total || 0); if (!T.cover) coverUI(); await ED.saveTrack(T); dirtySave = false; if (msg) toast('Guardado'); }
+  let warnOk = '', warnKey = '', askAt = null;
+  async function play(at) { if (!T) return; askAt = Array.isArray(at) ? at : null;
+    if (mode === 'derby') { if (DP().length < 2) { toast('La arena necesita al menos 2 plataformas'); return; } BRR.derby.setCustom(T); } else if (mode === 'mx') { if ((T.wp || []).length < 3) { toast('Pon al menos 3 puntos: salida, un waypoint y la meta'); return; } } else if (T.road.length < 3) { toast('El recorrido necesita al menos 3 puntos'); return; } else if (T.open) { snap(); T.open = false; roadUI(); roadChanged(true); }
+    if (mode !== 'derby') { const L = check().filter(w => w.bad); warnKey = JSON.stringify(L.map(w => w.t)); if (L.length && warnKey !== warnOk) { warnList($('e3_askl'), L); $('e3_ask').hidden = false; return; } }
+    await saveNow(false); const t = T; host.hidden = true; isOpen = false; ED.testAt = mode === 'derby' ? null : askAt; ED.play3d(t); }
+  async function publish() { if (!T) return; const b = $('e3_pub'); if (mode === 'derby' ? DP().length < 2 : mode === 'mx' ? (T.wp || []).length < 3 : T.road.length < 3) { toast(mode === 'derby' ? 'La arena necesita al menos 2 plataformas' : 'El recorrido necesita al menos 3 puntos'); return; }
+    if (mode !== 'derby' && T.open) { toast('Primero cierra el circuito (botón «Cerrar circuito»)'); return; }
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Publicar para todos?'; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = '🌐 Publicar'; } }, 4000); return; } delete b.dataset.sure;
+    b.disabled = true; b.textContent = 'Publicando…'; const t = T; try { await saveNow(false); await ED.publish(t, ED.author()); toast('Publicado en la comunidad'); if (BRR.achHook) BRR.achHook('publica'); } catch (e) { toast(e.message || String(e)); } b.disabled = false; b.textContent = '🌐 Publicar'; }
   function close() { host.hidden = true; isOpen = false; }
   async function exit() { try { if (T && dirtySave) await saveNow(false); } catch (e) { console.error(e); } T = null; drag = null; sel = []; close(); if (ED && ED.close) ED.close(); if (ED && ED.afterExit) ED.afterExit(); }
 
   // ---------- deshacer ----------
-  const cur = () => ({ h: T.h ? T.h.slice() : null, t: T.t ? T.t.slice() : null, road: JSON.stringify(T.road), objs: JSON.stringify(T.objs), w: T.w, open: !!T.open, x: JSON.stringify({ wp: T.wp, hs: T.hs, tunP: T.tunP, derby: T.derby }) });
+  const SETK = ['surf', 'kerbs', 'laps', 'nitros', 'kind', 'hora', 'clima', 'roadTile', 'lon', 'lat', 'placeName', 'ws', 'bridge', 'bridgeFirst', 'bridgeH', 'cover'];   // ajustes que también se deshacen
+  const cur = () => ({ h: T.h ? T.h.slice() : null, t: T.t ? T.t.slice() : null, road: JSON.stringify(T.road), objs: JSON.stringify(T.objs), w: T.w, open: !!T.open, x: JSON.stringify({ wp: T.wp, hs: T.hs, tunP: T.tunP, derby: T.derby }), a: SETK.map(k => k === 'ws' && T.ws ? T.ws.slice() : T[k]) });
   function snap() { syncH(); undo.push(cur()); if (undo.length > 40) undo.shift(); redo = []; dirtySave = true; }
-  function restore(s) { const X = JSON.parse(s.x || '{}'); for (const k of ['wp', 'hs', 'tunP', 'derby']) if (X[k] !== undefined) T[k] = X[k]; if (mode === 'derby') { dSel = -1; dMesh(); dUI(); dirtySave = true; return; } T.h = s.h; hf = Float32Array.from(T.h); T.t = s.t; T.road = JSON.parse(s.road); T.objs = JSON.parse(s.objs); T.w = s.w; T.open = s.open; sel = []; selUI(); roadUI(); kjUI(); $('e3_w').value = T.w; prepare(true); terrAll(); roadChanged(true); dirtySave = true; }
+  function restore(s) { const X = JSON.parse(s.x || '{}'); for (const k of ['wp', 'hs', 'tunP', 'derby']) if (X[k] !== undefined) T[k] = X[k]; SETK.forEach((k, i) => { if (s.a[i] === undefined) delete T[k]; else T[k] = s.a[i]; }); setUI(); coverUI(); if (mode === 'derby') { dSel = -1; dMesh(); dUI(); dirtySave = true; return; } T.h = s.h; hf = Float32Array.from(T.h); T.t = s.t; T.road = JSON.parse(s.road); T.objs = JSON.parse(s.objs); T.w = s.w; T.open = s.open; sel = []; selUI(); roadUI(); kjUI(); $('e3_w').value = T.w; $('e3_wv').textContent = T.w + ' m'; if (B && B.thumbs) [...$('e3_rtile').children].forEach((x, i) => x.classList.toggle('on', i === T.roadTile)); prepare(true); terrAll(); roadChanged(true); dirtySave = true; }
   function doUndo() { if (!T || !undo.length) return; syncH(); redo.push(cur()); restore(undo.pop()); }
   function doRedo() { if (!T || !redo.length) return; syncH(); undo.push(cur()); restore(redo.pop()); }
   function syncH() { if (!T || !hf) return; const h = T.h; for (let k = 0; k < 65536; k++) h[k] = Math.max(0, Math.min(255, Math.round(hf[k]))); }
@@ -242,19 +265,25 @@
   function roadUI() { $('e3_close').textContent = T && !T.open ? '✂ Abrir circuito' : '🔁 Cerrar circuito'; }
   function roadChanged(now) { dirtySave = true; if (!now) { prepare(false); return; } const P = prepare(true); if (!now) return; rebuildRoad(P); }
   function rebuildRoad(P) {
-    if (mode === 'mx') { mxRebuild(); return; } if (mode === 'kanjo') { freeUp(roadUp); roadUp = null; kjRebuild(); return; } if (mode === 'derby') return;
-    freeUp(roadUp); roadUp = null; if (gateUp) R.free(gateUp); gateUp = null; if (!T.road.length) return;
-    const S = ED.spline(T.road, 0.25, !!T.open && T.road.length >= 2); if (S.length < 2) return; const half = (T.w || 14) / 2, n = S.length, mb = new BRR.MeshBuilder(null), g = mb.group('tex:E3ATL'), [u0, v0, u1, v1] = tileUV(T.roadTile ?? B.roadTile);
-    const pt = (i, off) => { const p = S[Math.min(i, n - 1)], x = p.x + p.tz * off / CS, z = p.z + p.tx * off / CS; return toW(x, z, hAt(disp, x, z) * HY + 0.12); };
-    const last = T.open ? n - 1 : n;
-    for (let i = 0; i < last; i++) { const j = T.open ? i + 1 : (i + 1) % n, M = 4; for (let m = 0; m < M; m++) { const a0 = -half + 2 * half * m / M, a1 = -half + 2 * half * (m + 1) / M, uA = u0 + (u1 - u0) * m / M, uB = u0 + (u1 - u0) * (m + 1) / M, vA = i % 4 / 4, vB = vA + 0.25;
-      const A = pt(i, a0), Bq = pt(i, a1), C = pt2(j, a1), D = pt2(j, a0), UV = [[uA, v0 + (v1 - v0) * vA], [uB, v0 + (v1 - v0) * vA], [uB, v0 + (v1 - v0) * vB], [uA, v0 + (v1 - v0) * vB]];
-      for (const k of [0, 2, 1, 0, 3, 2]) { const p = [A, Bq, C, D][k]; g.pos.push(p[0], p[1], p[2]); g.uv.push(UV[k][0], UV[k][1]); g.lay.push(2); } } }
+    if (mode === 'mx') { mxRebuild(); if (P) roadInfo(); return; } if (mode === 'kanjo') { freeUp(roadUp); roadUp = null; kjRebuild(); if (P) roadInfo(); return; } if (mode === 'derby') return;
+    freeUp(roadUp); roadUp = null; if (gateUp) R.free(gateUp); gateUp = null; if (!T.road.length) { roadInfo(); return; }
+    const S = ED.spline(T.road, 0.25, !!T.open && T.road.length >= 2); if (S.length < 2) { roadInfo(); return; } const n = S.length, HM = ED.halfs(T, S), LF = T.open ? new Float32Array(n) : ED.lifts(T, S, HM), mb = new BRR.MeshBuilder(null), g = mb.group('tex:E3ATL'), ge = mb.group('COLOR'), [u0, v0, u1, v1] = tileUV(T.roadTile ?? B.roadTile);
+    // en las curvas muy cerradas el borde de dentro no pasa del centro de la curva (si no, hace un lazo)
+    const CV = S.map((p, i) => { const w = 3, a = T.open ? S[Math.max(0, i - w)] : S[(i - w + n) % n], b = T.open ? S[Math.min(n - 1, i + w)] : S[(i + w) % n]; let d = 0; for (let q = -w; q < w; q++) { const u = T.open ? S[Math.max(0, Math.min(n - 1, i + q))] : S[(i + q + n) % n], v = T.open ? S[Math.max(0, Math.min(n - 1, i + q + 1))] : S[(i + q + 1 + n) % n]; d += Math.hypot(v.x - u.x, v.z - u.z); } return Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz) / Math.max(1e-6, d * CS); });
+    const pt = (i, o0) => { const k = Math.min(i, n - 1), p = S[k], c = CV[k], off = c > 1e-4 ? Math.max(o0, -0.96 / c) : c < -1e-4 ? Math.min(o0, -0.96 / c) : o0, x = p.x + p.tz * off / CS, z = p.z - p.tx * off / CS; return toW(x, z, (LF[k] > 0.05 ? hAt(disp, p.x, p.z) : hAt(disp, x, z)) * HY + 0.12 + LF[k]); };
+    const last = T.open ? n - 1 : n; let lum = 0; for (const q of [T.roadTile ?? B.roadTile, T.t[(Math.round(S[0].z) & 255) * 256 + (Math.round(S[0].x) & 255)] || 0]) { const d = (B.thumbs[q] || B.thumbs[0]).getContext('2d').getImageData(0, 0, 32, 32).data; let l = 0; for (let k = 0; k < d.length; k += 4) l += (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) / 1024; lum = Math.max(lum, l); }
+    const edge = lum > 125 ? [0.12, 0.2, 0.42] : [0.95, 0.95, 0.9], ew = Math.max(0.35, Math.min(1.2, cam.dist / 500));   // bordes de la carretera: en los temas claros (nieve) no se distinguía del suelo
+    const quad = (gr, q, col) => { for (const k of [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]) { gr.pos.push(...q[k]); gr.col.push(...col); gr.lay.push(3); } };
+    for (let i = 0; i < last; i++) { const j = T.open ? i + 1 : (i + 1) % n, M = 4, ha = HM[i], hb = HM[j]; for (let m = 0; m < M; m++) { const a0 = -1 + 2 * m / M, a1 = -1 + 2 * (m + 1) / M, uA = u0 + (u1 - u0) * m / M, uB = u0 + (u1 - u0) * (m + 1) / M, vA = i % 4 / 4, vB = vA + 0.25;
+      const A = pt(i, a0 * ha), Bq = pt(i, a1 * ha), C = pt2(j, a1 * hb), D = pt2(j, a0 * hb), UV = [[uA, v0 + (v1 - v0) * vA], [uB, v0 + (v1 - v0) * vA], [uB, v0 + (v1 - v0) * vB], [uA, v0 + (v1 - v0) * vB]];
+      for (const k of [0, 2, 1, 0, 3, 2]) { const p = [A, Bq, C, D][k]; g.pos.push(p[0], p[1], p[2]); g.uv.push(UV[k][0], UV[k][1]); g.lay.push(2); } }
+      const up = q => [q[0], q[1] + 0.03, q[2]]; for (const sg of [-1, 1]) quad(ge, [up(pt(i, sg * ha)), up(pt(i, sg * (ha - ew))), up(pt(j, sg * (hb - ew))), up(pt(j, sg * hb))], edge);
+      if (LF[i] > 0.4 || LF[j] > 0.4) for (const sg of [-1, 1]) { const a = pt(i, sg * ha), b = pt(j, sg * hb); quad(ge, [[a[0], a[1] - 1, a[2]], [b[0], b[1] - 1, b[2]], [b[0], b[1] + 1.1, b[2]], [a[0], a[1] + 1.1, a[2]]], [0.68, 0.68, 0.66]); } }   // puente: muretes
     function pt2(j, off) { return pt(j, off); }
-    roadUp = uploadAtl(mb);
+    roadUp = uploadAtl(mb); if (P) roadInfo();
     if (P && P.gates && !T.open) { const gm = new BRR.MeshBuilder(null), gc = gm.group('COLOR');
-      for (const gt of P.gates) { const p = gt.p, col = gt.num === 0 ? [1, 0.85, 0.15] : [0.25, 0.6, 1]; for (const sg of [-1, 1]) { const x = p.x + p.tz * (half + 0.6) * sg / CS, z = p.z + p.tx * (half + 0.6) * sg / CS; primBox(gc, toW(x, z, hAt(disp, x, z) * HY + 3), [0.35, 3, 0.35], col); }
-        const y = hAt(disp, p.x, p.z) * HY + 6.2; primBar(gc, toW(p.x + p.tz * (half + 0.6) / CS, p.z + p.tx * (half + 0.6) / CS, y), toW(p.x - p.tz * (half + 0.6) / CS, p.z - p.tx * (half + 0.6) / CS, y), 0.35, col); }
+      for (const gt of P.gates) { const p = gt.p, half = P.HM[S.reduce((b, q, k) => (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < (S[b].x - p.x) ** 2 + (S[b].z - p.z) ** 2 ? k : b, 0)], col = gt.num === 0 ? [1, 0.85, 0.15] : [0.25, 0.6, 1]; for (const sg of [-1, 1]) { const x = p.x + p.tz * (half + 0.6) * sg / CS, z = p.z - p.tx * (half + 0.6) * sg / CS; primBox(gc, toW(x, z, hAt(disp, x, z) * HY + 3), [0.35, 3, 0.35], col); }
+        const y = hAt(disp, p.x, p.z) * HY + 6.2; primBar(gc, toW(p.x + p.tz * (half + 0.6) / CS, p.z - p.tx * (half + 0.6) / CS, y), toW(p.x - p.tz * (half + 0.6) / CS, p.z + p.tx * (half + 0.6) / CS, y), 0.35, col); }
       gateUp = R.upload(gm); }
   }
 
@@ -280,12 +309,18 @@
   async function loadCatalog() {
     const AM = await ED.allModels(), by = new Map(); for (const n of B.models) by.set(n, T.base); for (const g of AM) for (const n of g.names) if (!by.has(n)) by.set(n, g.lev);
     for (const n of Object.keys(BRR.PROC_OBJS || {})) if (!BRR.PROC_OBJS[n].hide) by.set(n, 'BRR');
-    catalog = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([n, lev]) => ({ n, lev, label: BRR.PROC_OBJS && BRR.PROC_OBJS[n] ? n + ' (' + BRR.PROC_OBJS[n].label + ')' : n + (lev !== T.base ? ' · ' + lev : '') }));
-    if (!objPick || !catalog.some(c => c.lev + '|' + c.n === objPick)) objPick = catalog.length ? catalog[0].lev + '|' + catalog[0].n : null; fillCatalog(); }
-  function fillCatalog() { const q = ($('e3_osearch').value || '').toLowerCase(), L = catalog.filter(c => !q || c.label.toLowerCase().includes(q)).slice(0, 600);
-    $('e3_obj').innerHTML = L.map(c => `<option value="${esc(c.lev + '|' + c.n)}">${esc(c.label)}</option>`).join(''); if (objPick) $('e3_obj').value = objPick; }
+    catalog = [...by].map(([n, lev]) => ({ n, lev, cat: BRR.objCat(n), label: BRR.objName(n) })).filter(c => c.n !== 'BACKDROP').sort((a, b) => a.label.localeCompare(b.label));
+    if (!objPick || !catalog.some(c => c.lev + '|' + c.n === objPick)) { const c0 = catalog.find(c => c.n === 'ARBOL') || catalog[0]; objPick = c0 ? c0.lev + '|' + c0.n : null; }
+    { const el = $('e3_ocat'), v = el.value; el.innerHTML = '<option value="">Todos los objetos</option>' + BRR.OBJ_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); el.value = v; } fillCatalog(); othumb(); }
+  // cuadrícula con fotos: cada foto se saca la primera vez que se ve (de una en una, para que no dé tirones)
+  const TH = new Map(); let thQ = [], thRun = false, thObs = null;
+  function fillCatalog() { const q = ($('e3_osearch').value || '').toLowerCase(), k = $('e3_ocat').value, L = catalog.filter(c => (!k || c.cat === k) && (!q || c.label.toLowerCase().includes(q) || c.n.toLowerCase().includes(q))), el = $('e3_obj');
+    el.innerHTML = L.length ? L.map(c => { const id = c.lev + '|' + c.n; return `<div class="it${id === objPick ? ' on' : ''}" data-id="${esc(id)}" title="${esc(c.n)}"><img alt="" ${TH.get(id) ? `src="${TH.get(id)}"` : ''}>${esc(c.label)}</div>`; }).join('') : '<p class="small">Nada con ese nombre.</p>'; thQ = [];
+    if (thObs) thObs.disconnect(); thObs = new IntersectionObserver(E => { for (const e of E) if (e.isIntersecting) { thObs.unobserve(e.target); if (!TH.has(e.target.dataset.id)) thQ.push(e.target); } thGo(); }, { root: el, rootMargin: '120px' });
+    for (const it of el.querySelectorAll('.it')) { it.onclick = () => { objPick = it.dataset.id; for (const x of el.children) x.classList.toggle('on', x === it); othumb(); }; if (!TH.get(it.dataset.id)) thObs.observe(it); } }
+  async function thGo() { if (thRun) return; thRun = true; while (thQ.length) { const it = thQ.shift(), id = it.dataset.id; if (!it.isConnected) continue; try { if (!TH.has(id)) { const [lev, n] = id.split('|'), smoke = BRR.PROC_OBJS && BRR.PROC_OBJS[n] && BRR.PROC_OBJS[n].smoke; let u = ''; if (!smoke) { const t = await ED.objThumb(lev, n); if (t) { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').drawImage(t.frame(0.6), 0, 0, 96, 96); u = c.toDataURL(); } } TH.set(id, u); } if (TH.get(id)) it.querySelector('img').src = TH.get(id); } catch (e) { TH.set(id, ''); } await new Promise(r => setTimeout(r, 0)); } thRun = false; }
   let othA = 0, othL = null;
-  async function othumb() { if (!objPick || !ED.objThumb) return; const [lev, n] = objPick.split('|'); try { othL = await ED.objThumb(lev, n); } catch (e) { othL = null; } }
+  async function othumb() { if (!objPick || !ED.objThumb) return; const [lev, n] = objPick.split('|'); $('e3_oname').textContent = BRR.objName(n); try { othL = await ED.objThumb(lev, n); if (othL && othL.size) $('e3_oname').textContent = `${BRR.objName(n)} · ${othL.size[0].toFixed(1)} × ${othL.size[2].toFixed(1)} × ${othL.size[1].toFixed(1)} m`; } catch (e) { othL = null; } }
   const levOf = o => BRR.PROC_OBJS && BRR.PROC_OBJS[o.n] ? 'BRR' : o.s || T.base;
   function meshOf(o) {
     if (o.n === 'SHAPE') { const key = mkey(o); let m = meshCache.get(key); if (!m) { const K = BRR.SHAPES.build(o.sh, o.col); m = { up: R.upload(K.mb), c: [0, 0.5, 0], h: [0.5, 0.5, 0.5], r: 0.87 }; meshCache.set(key, m); } return m; }
@@ -309,7 +344,7 @@
   const fO = o => o.n === 'SHAPE' || (BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]) ? 8 / CS : 1;
   const objPos = o => { const f = fO(o), cx = o.x * f, cz = o.z * f; return toW(cx, cz, groundY(Math.max(0, Math.min(255, cx)), Math.max(0, Math.min(255, cz))) + (+o.y || 0)); };
   const selObjs = () => sel.filter(s => s.kind === 'obj').map(s => s.o).filter(o => T.objs.includes(o));
-  function selUI() { const L = selObjs(); $('e3_selinfo').textContent = L.length ? (L.length === 1 ? L[0].n + (L[0].s ? ' (de ' + L[0].s + ')' : '') : L.length + ' ' + (BRR.t || (x => x))('objetos elegidos')) : 'Nada elegido';
+  function selUI() { const L = selObjs(); $('e3_selinfo').textContent = L.length ? (L.length === 1 ? (L[0].n === 'SHAPE' ? (BRR.SHAPES.TYPES[L[0].sh] || 'Forma') : BRR.objName(L[0].n)) : L.length + ' ' + (BRR.t || (x => x))('objetos elegidos')) : 'Nada elegido';
     $('e3_oy').value = L.length === 1 ? (+L[0].y || 0) : ''; $('e3_or').value = L.length === 1 ? Math.round(L[0].r || 0) : ''; shpUI(); }
 
   // ---------- cámara, rayos y proyección ----------
@@ -354,6 +389,8 @@
     if (!T) return; const [px, py] = cursor(); camMats(); const ray = rayAt(px, py);
     if (btn === 2 || btn === 1) { drag = { kind: btn === 1 || (e && e.shiftKey) ? 'pan' : 'orbit', x: px, y: py, moved: false, btn, rclick: btn === 2 }; return; }
     if (mode === 'derby') { if (tool === 'sel') dDown(px, py, e); return; }
+    if (tool === 'sel' && erase) { snap(); drag = { kind: 'erase' }; return; }
+    if (tool === 'obj' && $('e3_orow').checked && objPick) { const h = hitTerrain(ray); if (h && h.inside) { drag = { kind: 'row', a: [h.cx, h.cz], b: [h.cx, h.cz], L: [] }; return; } }
     if (tool === 'sel' || tool === 'obj' || tool === 'shp') {
       const shift = !!(e && e.shiftKey), sh = sel.length && !shift ? sclHit(px, py) : null;   /* (Mayús: elegir varios, sin asas) */ if (sh) { snap(); drag = { kind: 'scl', h: sh, s0: axisParam(ray, sh.e, sh.u), base: { sx: +sh.o.sx || 1, sy: +sh.o.sy || 1, sz: +sh.o.sz || 1 } }; return; }
       const gh = sel.length && !shift ? gizmoHit(px, py) : null;
@@ -365,7 +402,7 @@
         drag = { kind: 'move', g0: gp, base: selObjs().map(o => ({ o, x: o.x, z: o.z })), moved: false }; return; }
       if (tool === 'obj' && ht && ht.inside && objPick) { snap(); const [lev, n] = objPick.split('|'), o = { n, x: 0, z: 0, r: objRnd ? Math.round(Math.random() * 360) : 0 }; o.x = +(ht.cx / fO(o)).toFixed(2); o.z = +(ht.cz / fO(o)).toFixed(2); if (lev !== 'BRR' && lev !== T.base) o.s = lev; T.objs.push(o); sel = [{ kind: 'obj', o }]; selUI(); meshOf(o); drag = { kind: 'move', g0: [ht.cx, ht.cz], base: [{ o, x: o.x, z: o.z }] }; return; }
       if (tool === 'shp' && invPlace && ht && ht.inside) { placeRel(invPlace.objs, ht.cx, ht.cz); return; }
-      if (!(e && e.shiftKey)) { sel = []; selUI(); } return; }
+      if (!(e && e.shiftKey)) { sel = []; selUI(); } if (tool === 'sel' && e) drag = { kind: 'rect', x0: px, y0: py, keep: sel.slice() }; return; }
     if (tool === 'road') { const hp = hitRoadPoint(px, py); if (hp) { snap(); drag = { kind: 'rpt', i: hp.i }; kjSel = hp.i; kjUI(); return; } const ht = hitTerrain(ray); if (!ht || !ht.inside) return; snap(); addRoadPoint(ht.cx, ht.cz); return; }
     if (tool === 'terr' || tool === 'paint') { const ht = hitTerrain(ray); if (!ht || !ht.inside) return; snap(); drag = { kind: tool, flat: hAt(hf, ht.cx, ht.cz), inv: !!(e && e.shiftKey) }; brushAt(ht.cx, ht.cz, 1 / 60); return; }
   }
@@ -375,10 +412,15 @@
       cam.t[0] += -dx * k * rx + dy * k * fx; cam.t[2] += -dx * k * rz + dy * k * fz; drag.x = nx; drag.y = ny; if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true; }
   }
   function onUp(btn, e) { if (!drag) return; const d = drag; drag = null;
+    if (d.kind === 'rect') { $('e3_rect').hidden = true; const [x, y] = cursor(), x0 = Math.min(x, d.x0), x1 = Math.max(x, d.x0), y0 = Math.min(y, d.y0), y1 = Math.max(y, d.y0); if (x1 - x0 < 5 && y1 - y0 < 5) return; camMats(); const S = new Set(d.keep.map(q => q.o));
+      for (const o of T.objs) { const m = meshCache.get(mkey(o)), p = objPos(o), q = proj(m ? V().add(p, BRR.mv(rotOf(o), m.c)) : p); if (q && q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1) for (const w of withGroup(o)) S.add(w); }
+      sel = [...S].map(o => ({ kind: 'obj', o })); selUI(); return; }
+    if (d.kind === 'row') { if (d.L.length) { snap(); T.objs.push(...d.L); sel = d.L.map(o => ({ kind: 'obj', o })); selUI(); toast((BRR.t || (x => x))('Puestos en fila:') + ' ' + d.L.length); } return; }
+    if (d.kind === 'erase') { selUI(); return; }
     if ((d.kind === 'orbit' || d.kind === 'pan') && d.rclick && !d.moved && T) {   // clic derecho sin arrastrar: quitar el punto del recorrido
       const [px, py] = cursor(); if (tool === 'road') { camMats(); const hp = hitRoadPoint(px, py); if (hp) { snap(); ptRemove(hp.i); roadChanged(true); kjUI(); } } return; }
     if (d.kind === 'terr') { const P = prepare(true); terrAll(); rebuildRoad(P); }
-    if (d.kind === 'rpt') roadChanged(true);
+    if (d.kind === 'rpt') { roadChanged(true); ptUI(); }
     if (d.kind === 'move' || d.kind === 'axis' || d.kind === 'rot' || d.kind === 'scl') selUI();
     if (/^d(move|axis|end|endy|rot)$/.test(d.kind)) { dMagnet = null; dMesh(); dUI(); } }
   function addRoadPoint(cx, cz) { const R0 = pts(), p = [+cx.toFixed(2), +cz.toFixed(2)];
@@ -392,6 +434,7 @@
   function duplicate() { if (mode === 'derby') { dDup(); return; } const L = selObjs(); if (!L.length) return; snap(); const gm = new Map(), nw = L.map(o => ({ ...o, x: +(o.x + 1.5).toFixed(2), z: +(o.z + 1.5).toFixed(2), ...(o.g ? { g: gm.get(o.g) || (gm.set(o.g, gid()), gm.get(o.g)) } : {}) })); T.objs.push(...nw); sel = nw.map(o => ({ kind: 'obj', o })); selUI(); toast('Duplicado: arrástralo donde quieras'); }
   function frameSel() { const G = gizmoFrame(); if (G) { cam.t = G.c.slice(); cam.dist = Math.min(cam.dist, 60); } }
   function onKey(e) {
+    if (!$('e3_ask').hidden) { if (e.key === 'Escape') $('e3_ask').hidden = true; return; }
     const k = e.key, c = e.ctrlKey || e.metaKey; keys[e.code] = true;
     if (c && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; } if (c && (k === 'y' || k === 'Y')) { e.preventDefault(); doRedo(); return; }
     if (c && (k === 's' || k === 'S')) { e.preventDefault(); saveNow(true); return; } if (c && (k === 'd' || k === 'D')) { e.preventDefault(); duplicate(); return; }
@@ -428,13 +471,13 @@
   function tilesUI() { for (const [id, get, set] of [['e3_tiles', () => brush.tile, v => { brush.tile = v; }], ['e3_rtile', () => T.roadTile, v => { snap(); T.roadTile = v; roadChanged(true); }]]) {
       const el = $(id); el.innerHTML = ''; B.thumbs.forEach((c, i) => { const b = document.createElement('canvas'); b.width = b.height = 32; b.getContext('2d').drawImage(c, 0, 0); b.title = 'Baldosa ' + i; if (i === get()) b.className = 'on';
         b.onclick = () => { set(i); for (const x of el.children) x.classList.toggle('on', x === b); }; el.appendChild(b); }); }
-    brush.tile = B.groundTile; const t0 = $('e3_tiles').children[brush.tile]; if (t0) { for (const x of $('e3_tiles').children) x.classList.remove('on'); t0.classList.add('on'); } }
+    brush.tile = B.groundNew; const t0 = $('e3_tiles').children[brush.tile]; if (t0) { for (const x of $('e3_tiles').children) x.classList.remove('on'); t0.classList.add('on'); } }
 
   // ---------- mando ----------
   function pollPad(dt) {
     const P = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!P.length) return;
     { const g0 = P[0], bk = !!(g0.buttons[8] && g0.buttons[8].pressed); if (bk && !bkPrev) { if ($('e3_home').hidden) { saveNow(false); showHome(); } else exit(); } bkPrev = bk; if (!$('e3_home').hidden) return; }   // Back/Select: a la lista de mapas; en la lista, salir. En la lista se navega con el mando como en el menú const g = P[0], b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
-    const pr = i => b(i) && !padPrev[i]; const any = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15].some(i => b(i)) || Math.abs(ax(0)) + Math.abs(ax(1)) + Math.abs(ax(2)) + Math.abs(ax(3)) > 0 || (g.buttons[6] && g.buttons[6].value > 0.2) || (g.buttons[7] && g.buttons[7].value > 0.2);
+    const pr = i => b(i) && !padPrev[i]; if (!$('e3_ask').hidden) { if (pr(0)) $('e3_askgo').onclick(); else if (pr(1)) $('e3_ask').hidden = true; padPrev = {}; for (let i = 0; i < g.buttons.length; i++) padPrev[i] = b(i); return; } const any = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15].some(i => b(i)) || Math.abs(ax(0)) + Math.abs(ax(1)) + Math.abs(ax(2)) + Math.abs(ax(3)) > 0 || (g.buttons[6] && g.buttons[6].value > 0.2) || (g.buttons[7] && g.buttons[7].value > 0.2);
     if (any) padMode = true; if (!padMode) { padPrev = {}; for (let i = 0; i < g.buttons.length; i++) padPrev[i] = b(i); return; }
     const sp = cam.dist * 1.1 * dt, lx = ax(0), ly = ax(1); if (lx || ly) { cam.t[0] += (lx * Math.cos(cam.yaw) + ly * Math.sin(cam.yaw)) * sp; cam.t[2] += (-lx * Math.sin(cam.yaw) + ly * Math.cos(cam.yaw)) * sp; }
     cam.yaw -= ax(2) * 2.2 * dt; cam.pitch = Math.max(0.08, Math.min(1.5, cam.pitch + ax(3) * 1.6 * dt));
@@ -501,16 +544,69 @@
   const pts = () => mode === 'mx' ? (T.wp || (T.wp = [])) : T.road;
   function kjFix() { if (mode !== 'kanjo') return; const n = T.road.length; T.hs = (T.hs || []).slice(0, n); T.tunP = (T.tunP || []).slice(0, n); while (T.hs.length < n) T.hs.push(T.hs.length ? T.hs[T.hs.length - 1] : 12); while (T.tunP.length < n) T.tunP.push(false); }
   function ptsChanged() { if (mode === 'mx') { const W = T.wp; if (W.length >= 2) { const dx = W[1][0] - W[0][0], dz = W[1][1] - W[0][1], l = Math.hypot(dx, dz) || 1, k = 20 / CS; T.road = [...W.map(p => p.slice()), [+(W[0][0] - dx / l * k).toFixed(2), +(W[0][1] - dz / l * k).toFixed(2)]]; } else T.road = W.map(p => p.slice()); T.open = false; } }   // Baja: salida, waypoints y meta; detrás de la salida, un punto más (la parrilla)
-  function ptInsert(i, p) { if (mode === 'kanjo') { kjFix(); const h = T.hs[i - 1] ?? T.hs[i] ?? 12, tn = !!(T.tunP[i - 1]); T.road.splice(i, 0, p); T.hs.splice(i, 0, h); T.tunP.splice(i, 0, tn); } else pts().splice(i, 0, p); ptsChanged(); }
-  function ptRemove(i) { pts().splice(i, 1); if (mode === 'kanjo') { T.hs.splice(i, 1); T.tunP.splice(i, 1); if (kjSel >= T.road.length) kjSel = T.road.length - 1; } ptsChanged(); }
-  function ptReverse() { const P0 = pts(); P0.reverse(); if (mode === 'kanjo') { kjFix(); const n = T.road.length, h = T.hs.slice().reverse(), tp = T.tunP.slice(); T.hs = h; T.tunP = h.map((_, k) => !!tp[((n - 2 - k) % n + n) % n]); } ptsChanged(); }
-  function ptClear() { if (mode === 'mx') T.wp = []; T.road = []; if (mode === 'kanjo') { T.hs = []; T.tunP = []; kjSel = -1; } ptsChanged(); }
+  function ptInsert(i, p) { if (mode === 'kanjo') { kjFix(); const h = T.hs[i - 1] ?? T.hs[i] ?? 12, tn = !!(T.tunP[i - 1]); T.road.splice(i, 0, p); T.hs.splice(i, 0, h); T.tunP.splice(i, 0, tn); } else { pts().splice(i, 0, p); if (mode === 'normal' && Array.isArray(T.ws)) T.ws.splice(i, 0, T.ws[i - 1] || 0); } ptsChanged(); }
+  function ptRemove(i) { pts().splice(i, 1); if (mode === 'kanjo') { T.hs.splice(i, 1); T.tunP.splice(i, 1); } else if (mode === 'normal' && Array.isArray(T.ws)) T.ws.splice(i, 1); if (kjSel >= T.road.length) kjSel = T.road.length - 1; ptsChanged(); }
+  function ptReverse() { if (mode === 'normal' && !T.open) { T.road = [T.road[0], ...T.road.slice(1).reverse()]; if (T.ws) T.ws = [T.ws[0], ...T.ws.slice(1).reverse()]; ptsChanged(); return; } const P0 = pts(); P0.reverse(); if (T.ws) T.ws.reverse(); if (mode === 'kanjo') { kjFix(); const n = T.road.length, h = T.hs.slice().reverse(), tp = T.tunP.slice(); T.hs = h; T.tunP = h.map((_, k) => !!tp[((n - 2 - k) % n + n) % n]); } ptsChanged(); }
+  function ptClear() { if (mode === 'mx') T.wp = []; T.road = []; delete T.ws; kjSel = -1; if (mode === 'kanjo') { T.hs = []; T.tunP = []; } ptsChanged(); }
   function modeUI() {
-    const D = mode === 'derby', MX = mode === 'mx', KJ = mode === 'kanjo';
+    const D = mode === 'derby', MX = mode === 'mx', KJ = mode === 'kanjo'; erase = false; $('e3_era').checked = false; $('e3_here').hidden = D; $('e3_ptp').hidden = MX; $('e3_ptwrow').hidden = KJ; $('e3_brrow').hidden = MX || KJ;
     for (const t of ['terr', 'paint', 'road', 'obj', 'shp']) host.querySelector(`[data-t="${t}"]`).hidden = D;
     host.querySelector('[data-t="road"]').textContent = MX ? '📍 Waypoints' : '🛣️ Recorrido'; host.querySelector('[data-t="sel"]').textContent = D ? '🧱 Plataformas' : '🖐 Mover';
     $('e3_dbyp').hidden = !D; $('e3_objp').hidden = D; $('e3_mxp').hidden = !MX; $('e3_kjp').hidden = !KJ; $('e3_close').hidden = MX; $('e3_roadhelp').hidden = MX; $('e3_surfrow').hidden = MX || KJ; $('e3_rtilerow').hidden = MX || KJ; $('e3_kindrow').hidden = mode !== 'normal';
     $('e3_w').parentElement.hidden = MX; $('e3_laps').parentElement.hidden = D || MX; if (D && !['sel', 'set'].includes(tool)) tool = 'sel'; }
+  // ---------- recorrido: punto elegido, salida, ancho por tramos, puentes, tamaño, circuito al azar y avisos ----------
+  let erase = false;
+  const themeName = id => { const I = ED && ED.themeInfo ? ED.themeInfo(id) : null, t = BRR.t || (x => x); if (!I) return id; const c = String(I.place || '').toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()).replace('Usa', 'USA'); return t(I.kind || id) + ' ' + id.replace(/^\D+/, '') + (c ? ' · ' + t(c) : ''); };
+  function themesUI() { const sl = $('e3_theme'), el = $('e3_themes'); el.innerHTML = [...sl.options].map(o => { const I = ED.themeInfo(o.value) || {}; return `<button data-th="${o.value}" class="${o.value === sl.value ? 'on' : ''}">${I.img ? `<img src="${I.img}" alt="">` : ''}${esc(themeName(o.value))}</button>`; }).join('');
+    for (const b of el.children) b.onclick = () => { sl.value = b.dataset.th; for (const x of el.children) x.classList.toggle('on', x === b); }; }
+  // objetos seguidos entre dos puntos, tocándose por su lado más largo (vallas, setos, conos…)
+  function rowOf(a, b) { const [lev, n] = objPick.split('|'), o0 = { n, x: 0, z: 0, r: 0, ...(lev !== 'BRR' && lev !== T.base ? { s: lev } : {}) }, m = meshOf(o0); if (!m) return []; const f = fO(o0), dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) * CS, sx = m.h[0] * 2, sz = m.h[2] * 2, alongX = sx >= sz, step = Math.max(0.4, (alongX ? sx : sz) * 0.98), cnt = Math.min(300, Math.floor(L / step) + 1), out = [];
+    const r = L < 0.5 ? 0 : (alongX ? Math.atan2(-dz, dx) : Math.atan2(dx, dz)) * 180 / Math.PI, k = L > 0.01 ? step / L : 0; for (let i = 0; i < cnt; i++) out.push({ ...o0, x: +((a[0] + dx * k * i) / f).toFixed(3), z: +((a[1] + dz * k * i) / f).toFixed(3), r: +(((r % 360) + 360) % 360).toFixed(1) }); return out; }
+  function ptUI() { if (!T || !$('e3_ptinfo')) return; const t = BRR.t || (x => x), ok = (mode === 'normal' || mode === 'kanjo') && kjSel >= 0 && kjSel < T.road.length; for (const id of ['e3_start', 'e3_ptw', 'e3_ptwx']) $(id).disabled = !ok; $('e3_start').disabled = !ok || kjSel === 0;
+    $('e3_ptinfo').textContent = ok ? t('Punto') + ' ' + (kjSel + 1) + ' ' + t('de') + ' ' + T.road.length + (kjSel === 0 ? ' · ' + t('es la salida') : '') : t('Elige un punto del recorrido (clic en su poste)'); if (ok) { const w = (T.ws && T.ws[kjSel]) || T.w || 14; $('e3_ptw').value = w; $('e3_ptwv').textContent = w + ' m'; $('e3_ptwx').hidden = !(T.ws && T.ws[kjSel]); } else { $('e3_ptwv').textContent = ''; $('e3_ptwx').hidden = true; } }
+  function setStart(i) { if (!T || i <= 0 || i >= T.road.length) return; if (T.open) { toast('Primero cierra el circuito (botón «Cerrar circuito»)'); return; } snap(); if (mode === 'kanjo') kjFix(); const rot = A => [...A.slice(i), ...A.slice(0, i)]; T.road = rot(T.road); if (T.ws) T.ws = rot(T.ws); if (mode === 'kanjo') { T.hs = rot(T.hs); T.tunP = rot(T.tunP); } kjSel = 0; ptsChanged(); roadChanged(true); kjUI(); toast('Salida cambiada'); }
+  function roadSetup() {
+    $('e3_start').onclick = () => setStart(kjSel);
+    $('e3_ptw').oninput = () => { if (!T || kjSel < 0) return; if (!drag || drag.kind !== 'ptw') { snap(); drag = { kind: 'ptw' }; } const n = T.road.length; if (!Array.isArray(T.ws) || T.ws.length !== n) T.ws = new Array(n).fill(0); T.ws[kjSel] = +$('e3_ptw').value; $('e3_ptwv').textContent = T.ws[kjSel] + ' m'; $('e3_ptwx').hidden = false; roadChanged(); };
+    $('e3_ptw').onchange = () => { if (drag && drag.kind === 'ptw') drag = null; roadChanged(true); };
+    $('e3_ptwx').onclick = () => { if (!T || !T.ws || kjSel < 0) return; snap(); T.ws[kjSel] = 0; if (!T.ws.some(v => v)) delete T.ws; roadChanged(true); ptUI(); };
+    $('e3_bridge').onchange = () => { if (!T) return; snap(); if ($('e3_bridge').checked) { T.bridge = true; T.bridgeH = 6.5; } else { delete T.bridge; delete T.bridgeH; delete T.bridgeFirst; } setUI(); roadChanged(true); if (T.bridge && !T.open && !ED.crossings(ED.spline(T.road)).length) toast('Aún no hay ningún cruce: el puente saldrá solo cuando la pista se cruce'); };
+    $('e3_brfirst').onchange = () => { if (!T) return; snap(); if ($('e3_brfirst').checked) T.bridgeFirst = true; else delete T.bridgeFirst; roadChanged(true); };
+    let sc = null; $('e3_scale').oninput = () => { if (!T || !pts().length) return; if (!sc) { snap(); const P = pts(); sc = { c: [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length], P: P.map(p => p.slice()), O: T.objs.map(o => [o, o.x, o.z]) };
+        let m = 9; for (const p of sc.P) for (const k of [0, 1]) { const d = p[k] - sc.c[k]; if (Math.abs(d) > 0.01) m = Math.min(m, (d > 0 ? 251 - sc.c[k] : sc.c[k] - 4) / Math.abs(d)); } sc.m = m; }   // no se sale del mapa
+      const k = Math.min(+$('e3_scale').value / 100, sc.m), P = sc.P.map(p => [+(sc.c[0] + (p[0] - sc.c[0]) * k).toFixed(2), +(sc.c[1] + (p[1] - sc.c[1]) * k).toFixed(2)]); if (mode === 'mx') T.wp = P; else T.road = P; for (const [o, x, z] of sc.O) { const f = fO(o), cl = v => Math.max(0, Math.min(255, v)); o.x = +(cl(sc.c[0] + (x * f - sc.c[0]) * k) / f).toFixed(3); o.z = +(cl(sc.c[1] + (z * f - sc.c[1]) * k) / f).toFixed(3); }
+      $('e3_scalev').textContent = Math.round(k * 100) + '%'; ptsChanged(); roadChanged(); };
+    $('e3_scale').onchange = () => { sc = null; $('e3_scale').value = 100; $('e3_scalev').textContent = '100%'; if (T) roadChanged(true); };
+    $('e3_rnd').onclick = () => randomRoad($('e3_rndl').value); }
+  // circuito al azar: puntos alrededor de un centro, con entrantes, chicanes y rectas; se descarta si se cruza, se pisa o se cierra demasiado
+  function randomRoad(size) { if (!T) return; snap(); const old = JSON.stringify(pts()), len = { s: 900, m: 1700, l: 3000 }[size] * (mode === 'kanjo' ? 2 : mode === 'mx' ? 0.6 : 1), R0 = Math.min(105, len / CS / 7.2), ox = 128, oz = 128; let best = null;
+    for (let k = 0; k < 90; k++) { const n = { s: 9, m: 13, l: 18 }[size] + (Math.random() * 3 | 0), st = 0.75 + Math.random() * 0.5, P = []; let r = 1; for (let i = 0; i < n; i++) { r = 0.55 * r + 0.45 * (0.45 + Math.random() * 0.95); const a = -(i + (Math.random() - 0.5) * 0.55) / n * 6.283; P.push([ox + Math.cos(a) * R0 * r * st * 1.15, oz + Math.sin(a) * R0 * r / st * 1.15]); }
+      const a0 = Math.random() * 6.283, c = Math.cos(a0), s1 = Math.sin(a0), Q = P.map(([x, z]) => [+Math.max(8, Math.min(247, ox + (x - ox) * c - (z - oz) * s1)).toFixed(2), +Math.max(8, Math.min(247, oz + (x - ox) * s1 + (z - oz) * c)).toFixed(2)]);
+      let ls = 0, li = 0; Q.forEach((p, i) => { const q = Q[(i + 1) % n], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > ls) { ls = d; li = i; } }); const q = Q[(li + 1) % n], mid = [+(Q[li][0] * 0.45 + q[0] * 0.55).toFixed(2), +(Q[li][1] * 0.45 + q[1] * 0.55).toFixed(2)], W = [mid, ...Q.slice(li + 1), ...Q.slice(0, li + 1)];   // la salida, en la recta más larga
+      if (mode === 'mx') T.wp = W; else { T.road = W; T.open = false; delete T.ws; if (mode === 'kanjo') { T.hs = []; T.tunP = []; kjFix(); } } ptsChanged(); const bad = check().filter(w => w.bad).length * 10 + check().length; if (!best || bad < best.bad) best = { bad, W }; if (!bad) break; }
+    if (mode === 'mx') T.wp = best.W; else T.road = best.W; kjSel = -1; ptsChanged(); roadUI(); roadChanged(true); kjUI(); let ext = 20; for (const p of pts()) ext = Math.max(ext, Math.hypot(p[0] - ox, p[1] - oz)); cam.t = toW(ox, oz, groundY(ox, oz)); cam.dist = Math.min(1700, ext * CS * 2.1); cam.pitch = Math.max(cam.pitch, 0.95); toast('Circuito nuevo (Ctrl+Z para deshacer)'); }
+  // avisos: [{ t: texto, at: [cx, cz], bad: true si puede estropear la carrera }]
+  function check() { const out = [], add = (t, p, bad) => { if (!out.some(w => w.t === t)) out.push({ t, at: p ? [p.x ?? p[0], p.z ?? p[1]] : null, bad: !!bad }); }; if (!T || mode === 'derby') return out; const P = pts(); ED.setK(T); check.info = null; if (P.length < 3) return out;
+    if (mode !== 'mx' && T.open) { check.info = { len: ED.spline(P, 0.25, true).total }; return out; }   // abierto (dibujándolo): solo la longitud
+    if (mode === 'mx') { P.forEach((p, i) => { if (i && Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) * CS < 25) add('Dos waypoints están muy juntos', p); if (Math.min(p[0], p[1]) < 5 || Math.max(p[0], p[1]) > 250) add('Un waypoint está pegado al borde del mapa', p, true); }); const S = ED.spline(P, 0.25, true); check.info = { len: S.total }; return out; }
+    const S = ED.spline(T.road), n = S.length; if (n < 20) return out; const H = mode === 'kanjo' ? new Float32Array(n).fill((T.w || 15) / 2) : ED.halfs(T, S), ds = S.total / n, XC = ED.crossings(S), K = mode === 'kanjo' && kjStub && kjStub.kanjo && kjStub.kanjo.n === n ? kjStub.kanjo : null, arc = (a, b) => { const d = Math.abs(S[a].s - S[b].s); return Math.min(d, S.total - d); };
+    for (const c of XC) { if (mode === 'kanjo') { if (K && Math.abs(K.Y[c.i] - K.Y[c.j]) < 6) add('La autopista se cruza a la misma altura: sube uno de los dos tramos', S[c.i], true); } else if (!T.bridge) add('La pista se cruza: pon un puente o los coches chocarán', S[c.i], true); }
+    if (T.bridge && XC.length) { const LF = ED.lifts(T, S, H); if (LF[0] > 0.3 || LF[n - 1] > 0.3 || LF[Math.max(0, n - 12)] > 0.3) add('La salida cae en la rampa de un puente: mueve la salida', S[0], true);
+      for (const a of XC) for (const b of XC) if (a !== b && Math.min(arc(a.j, b.j), arc(a.j, b.i)) < 60) add('Dos cruces están demasiado juntos para hacer los puentes', S[a.i], true); }
+    const nearX = i => XC.some(c => arc(i, c.i) < 45 || arc(i, c.j) < 45), st = Math.max(1, Math.round(6 / ds)); let hit = false;
+    for (let i = 0; i < n && !hit; i += st) for (let j = i + st; j < n; j += st) { const lim = (H[i] + H[j]) * 0.95; if (Math.abs(S[i].x - S[j].x) * CS > lim || Math.abs(S[i].z - S[j].z) * CS > lim || arc(i, j) < lim * 2.2) continue; if (Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) * CS < lim && !(nearX(i) && nearX(j)) && !(K && Math.abs(K.Y[i] - K.Y[j]) > 6)) { add('Dos tramos de pista se pisan: sepáralos', S[i], true); hit = true; break; } }
+    // curvas (radio en metros), velocidad aproximada y tiempo de vuelta
+    const w = Math.max(2, Math.round(5 / ds)), v = new Float32Array(n), VM = mode === 'kanjo' ? 50 : T.kind === 'gp' ? 62 : T.kind === 'kart' ? 24 : 25; let rm = 1e9, ri = 0;
+    for (let i = 0; i < n; i++) { const a = S[(i - w + n) % n], b = S[(i + w) % n], an = Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)), R1 = an > 1e-4 ? 2 * w * ds / an : 1e9; if (R1 - H[i] * 0.6 < rm) { rm = R1 - H[i] * 0.6; ri = i; } v[i] = Math.min(VM, Math.sqrt(R1 * 11)); }
+    if (rm < 5) add('Hay una curva demasiado cerrada para esa anchura', S[ri], rm < 1.5);
+    for (let k = 0; k < 2; k++) { for (let i = 1; i <= n; i++) v[i % n] = Math.min(v[i % n], Math.sqrt(v[i - 1] ** 2 + 2 * 7 * ds)); for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % n] ** 2 + 2 * 12 * ds)); } let tt = 0; for (let i = 0; i < n; i++) tt += ds / Math.max(4, v[i]); check.info = { len: S.total, t: tt };
+    { const m = Math.round(24 / ds), a = S[(n - m) % n], b = S[Math.min(n - 1, Math.round(m / 2))]; if (a.tx * b.tx + a.tz * b.tz < 0.9) add('La salida está en una curva: mejor en una recta', S[0]); }
+    if (disp && mode === 'normal') { const y = i => hAt(disp, S[i % n].x, S[i % n].z) * HY, m = Math.max(1, Math.round(12 / ds)); for (let i = 0; i < n; i += m) if (Math.abs(y(i + m) - y(i)) / (m * ds) > 0.32) { add('Hay una cuesta muy empinada', S[i]); break; } }
+    for (let i = 0; i < n; i += 4) if (Math.min(S[i].x, S[i].z) * CS < H[i] + 4 || (255 - Math.max(S[i].x, S[i].z)) * CS < H[i] + 4) { add('La pista está pegada al borde del mapa', S[i], true); break; }
+    if (S.total < 250) add('El circuito es muy corto', S[0]); return out; }
+  function warnList(el, L) { const t = BRR.t || (x => x); el.innerHTML = L.map((w, i) => `<button data-i="${i}" class="${w.bad ? 'bad' : ''}">⚠ ${esc(t(w.t))}</button>`).join(''); for (const b of el.children) b.onclick = () => { const w = L[+b.dataset.i]; $('e3_ask').hidden = true; if (w.at) { cam.t = toW(w.at[0], w.at[1], groundY(w.at[0], w.at[1])); cam.dist = Math.min(cam.dist, 140); } }; }
+  function roadInfo() { if (!T || mode === 'derby') return; let L = []; try { L = check(); } catch (e) { console.warn('avisos', e); } const I = check.info, t = BRR.t || (x => x); warnList($('e3_warn'), L); if (!I || pts().length < 3) { $('e3_len').textContent = ''; return; }
+    const m = I.t ? Math.floor(I.t / 60) + ':' + String(Math.round(I.t % 60) % 60).padStart(2, '0') : ''; $('e3_len').textContent = `${t('Longitud')}: ${I.len >= 1000 ? (I.len / 1000).toFixed(2) + ' km' : Math.round(I.len) + ' m'}${m ? ' · ' + t('vuelta: unos') + ' ' + m : ''}${L.length ? '' : ' · ✔ ' + t('sin problemas')}`; }
   // --- Kanjo: el tablero elevado como en el juego (misma función), y la ciudad de vista previa ---
   function kjBuildStub() { if (T.road.length < 3 || !BRR.kanjo) return null; kjFix(); ED.setK(T); const S = ED.spline(T.road); if (S.length < 8) return null;
     const stub = { terrain: (x, z) => { const cx = x / CS, cz = -z / CS; return cx >= 0 && cz >= 0 && cx <= 255 && cz <= 255 ? groundY(cx, cz) : 0; }, surface: () => ({ type: 'asfalto', col: [0.3, 0.3, 0.3] }) };
@@ -521,13 +617,13 @@
       if (tun) for (const k of [0, 1, 2, 0, 2, 3]) { const q = [P(i, -hw, 6), P(i, hw, 6), P(j, hw, 6), P(j, -hw, 6)][k]; g.pos.push(...q); g.col.push(0.9, 0.72, 0.25); g.lay.push(0); }
       if (i % 14 === 0) { const c = P(i, 0), gy = kjStub.kanjo.ground(c[0], c[2]); if (c[1] - gy > 2) primBar(g, [c[0], gy, c[2]], [c[0], c[1] - 0.6, c[2]], 1.3, [0.42, 0.42, 0.44]); } }
     kjDeck = R.upload(mb); }
-  function kjUI() { const ok = mode === 'kanjo' && kjSel >= 0 && kjSel < T.road.length; $('e3_kjh').disabled = $('e3_kjtun').disabled = !ok; if (ok) { kjFix(); $('e3_kjh').value = T.hs[kjSel]; $('e3_kjtun').checked = !!T.tunP[kjSel]; } { const t = BRR.t || (x => x); $('e3_kjinfo').textContent = ok ? t('Punto') + ' ' + (kjSel + 1) + ' ' + t('de') + ' ' + T.road.length : t('Elige un punto del recorrido (clic en su poste)'); } }
+  function kjUI() { ptUI(); const ok = mode === 'kanjo' && kjSel >= 0 && kjSel < T.road.length; $('e3_kjh').disabled = $('e3_kjtun').disabled = !ok; if (ok) { kjFix(); $('e3_kjh').value = T.hs[kjSel]; $('e3_kjtun').checked = !!T.tunP[kjSel]; } { const t = BRR.t || (x => x); $('e3_kjinfo').textContent = ok ? t('Punto') + ' ' + (kjSel + 1) + ' ' + t('de') + ' ' + T.road.length : t('Elige un punto del recorrido (clic en su poste)'); } }
   function kjTunFrac() { if (mode !== 'kanjo') return; kjFix(); const S = ED.spline(T.road), n = T.road.length; if (S.length < 8) return; const f = []; let j = 0;
     for (let i = 0; i < n; i++) { const [x, z] = T.road[i]; let bi = j, bd = 1e18; for (let k = j; k < S.length; k++) { const d = (S[k].x - x) ** 2 + (S[k].z - z) ** 2; if (d < bd) { bd = d; bi = k; } } j = bi; f.push(S[bi].s / S.total); }
     const out = []; for (let i = 0; i < n; i++) if (T.tunP[i]) { const a = f[i], b = i + 1 < n ? f[i + 1] : 1; if (b > a) out.push([+a.toFixed(4), +b.toFixed(4)]); } T.tun = out; }
   // --- motocross: línea guía, cilindros de los waypoints, árboles y balas de paja ---
   function mxRebuild() { if (mxUp) freeUp(mxUp); mxUp = null; const W = T.wp || []; if (W.length < 2) return; const S = ED.spline(W, 0.25, true); if (S.length < 2) return; const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR');
-    for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1], P = (q, off) => { const x = q.x + q.tz * off / CS, z = q.z + q.tx * off / CS; return toW(x, z, groundY(x, z) + 0.35); };
+    for (let i = 0; i + 1 < S.length; i++) { const a = S[i], b = S[i + 1], P = (q, off) => { const x = q.x + q.tz * off / CS, z = q.z - q.tx * off / CS; return toW(x, z, groundY(x, z) + 0.35); };
       const Q = [P(a, -1), P(a, 1), P(b, 1), P(b, -1)]; for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...Q[k]); g.col.push(1, 1, 1); g.lay.push(4); } }
     mxUp = R.upload(mb); }
   function getCyl() { if (cylUp) return cylUp; const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), n = 28; for (let i = 0; i < n; i++) { const a0 = i / n * 6.283, a1 = (i + 1) / n * 6.283, Q = [[Math.cos(a0) * 10, 0, Math.sin(a0) * 10], [Math.cos(a1) * 10, 0, Math.sin(a1) * 10], [Math.cos(a1) * 10, 40, Math.sin(a1) * 10], [Math.cos(a0) * 10, 40, Math.sin(a0) * 10]]; for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...Q[k]); g.col.push(1, 1, 1); g.lay.push(0); } }
@@ -639,7 +735,10 @@
     // arrastres que siguen al cursor
     hoverHit = (mouse.in || padMode) ? hitTerrain(ray) : null;
     if (drag) {
-      if ((drag.kind === 'terr' || drag.kind === 'paint') && hoverHit && hoverHit.inside) brushAt(hoverHit.cx, hoverHit.cz, dt);
+      if (drag.kind === 'erase' && hoverHit && hoverHit.inside) { const r = +$('e3_erar').value, n0 = T.objs.length; T.objs = T.objs.filter(o => { const f = fO(o); return Math.hypot(o.x * f - hoverHit.cx, o.z * f - hoverHit.cz) * CS > r; }); if (T.objs.length !== n0) dirtySave = true; }
+      else if (drag.kind === 'rect') { const e = $('e3_rect'); e.hidden = false; e.style.left = Math.min(px, drag.x0) + 'px'; e.style.top = Math.min(py, drag.y0) + 'px'; e.style.width = Math.abs(px - drag.x0) + 'px'; e.style.height = Math.abs(py - drag.y0) + 'px'; }
+      else if (drag.kind === 'row' && hoverHit && hoverHit.inside) { drag.b = [hoverHit.cx, hoverHit.cz]; drag.L = rowOf(drag.a, drag.b); }
+      else if ((drag.kind === 'terr' || drag.kind === 'paint') && hoverHit && hoverHit.inside) brushAt(hoverHit.cx, hoverHit.cz, dt);
       else if (drag.kind === 'rpt' && hoverHit && hoverHit.inside) { pts()[drag.i] = [+hoverHit.cx.toFixed(2), +hoverHit.cz.toFixed(2)]; ptsChanged(); if (!drag.t || now - drag.t > 60) { drag.t = now; rebuildRoad(null); } }
       else if (drag.kind === 'move' && hoverHit) { const ctl = keys.ControlLeft || keys.ControlRight; let dx = hoverHit.cx - drag.g0[0], dz = hoverHit.cz - drag.g0[1]; if (ctl) { dx = Math.round(dx * CS) / CS; dz = Math.round(dz * CS) / CS; }
         for (const q of drag.base) { const f = fO(q.o); q.o.x = +Math.max(0, Math.min(255 / f, q.x + dx / f)).toFixed(3); q.o.z = +Math.max(0, Math.min(255 / f, q.z + dz / f)).toFixed(3); } }
@@ -658,15 +757,15 @@
     const pr = getPrims();
     // objetos (los lejanos o detrás de la cámara no se dibujan)
     const fw = V().norm(V().sub(cam.t, eye)), maxD = Math.max(700, cam.dist * 3);
-    for (const o of T.objs) { const p = objPos(o), d = V().sub(p, eye), dl = V().len(d); if (dl > maxD) continue; if (V().dot(d, fw) < -40) continue; const m = meshOf(o), W = M4().fromRT(rotOf(o), p);
+    for (const o of drag && drag.kind === 'row' ? T.objs.concat(drag.L) : T.objs) { const p = objPos(o), d = V().sub(p, eye), dl = V().len(d); if (dl > maxD) continue; if (V().dot(d, fw) < -40) continue; const m = meshOf(o), W = M4().fromRT(rotOf(o), p);
       if (m && m.up) R.draw(m.up, W); else R.draw(pr.box, W); }
     if (mode === 'kanjo') { if (kjDeck) R.draw(kjDeck); if (kjCityOn && kjCityDirty && !drag && kjStub) { if (kjCity && kjCity.free) kjCity.free(); try { kjCity = BRR.kanjo.build(kjStub, R); } catch (e) { kjCity = null; console.warn('ciudad', e); } kjCityDirty = false; } if (kjCityOn && kjCity) { R.draw(kjCity.city); for (const q of kjCity.chunks) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, null, 1); } } }
     if (shot) { shot = false; setCover(cv, cv.width, cv.height); return; }   // foto para la portada: antes de dibujar asas y marcas
     // recorrido: postes en los puntos (rojo: la salida)
-    if (tool === 'road' || mode === 'mx') pts().forEach((p, i) => { const y = groundY(p[0], p[1]), W = M4().fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], toW(p[0], p[1], mode === 'kanjo' && T.hs ? y + (+T.hs[i] || 12) : y)); if (mode === 'mx' && i > 0) return; R.drawGlow((drag && drag.kind === 'rpt' && drag.i === i) || (mode === 'kanjo' && i === kjSel) ? pr.postH : i === 0 ? pr.postS : pr.post, W, 0.5); });
+    if (tool === 'road' || mode === 'mx') pts().forEach((p, i) => { const y = groundY(p[0], p[1]), W = M4().fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], toW(p[0], p[1], mode === 'kanjo' && T.hs ? y + (+T.hs[i] || 12) : y)); if (mode === 'mx' && i > 0) return; R.drawGlow((drag && drag.kind === 'rpt' && drag.i === i) || (mode !== 'mx' && i === kjSel) ? pr.postH : i === 0 ? pr.postS : pr.post, W, 0.5); });
     if (mode === 'mx') { const C = getCyl(), W0 = T.wp || []; W0.forEach((p, i) => { if (i === 0) return; R.drawBeam(i === W0.length - 1 ? C.yel : C.blue, M4().fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], toW(p[0], p[1], groundY(p[0], p[1]))), drag && drag.kind === 'rpt' && drag.i === i ? 0.6 : 0.3); }); if (mxUp) R.drawGlow(mxUp, null, 0.7); }
     // pincel: aro en el suelo
-    if ((tool === 'terr' || tool === 'paint') && hoverHit && hoverHit.inside) { const r = (tool === 'paint' ? brush.pr + 0.5 : brush.r) * CS, n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.283, cx = hoverHit.cx + Math.cos(a) * r / CS, cz = hoverHit.cz + Math.sin(a) * r / CS; if (cx < 0 || cz < 0 || cx > 255 || cz > 255) continue; R.drawGlow(pr.box, M4().fromRT([[0.25, 0, 0], [0, 0.25, 0], [0, 0, 0.25]], toW(cx, cz, groundY(cx, cz) + 0.1)), 1); } }
+    if ((tool === 'terr' || tool === 'paint' || (tool === 'sel' && erase)) && hoverHit && hoverHit.inside) { const r = tool === 'sel' ? +$('e3_erar').value : (tool === 'paint' ? brush.pr + 0.5 : brush.r) * CS, n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.283, cx = hoverHit.cx + Math.cos(a) * r / CS, cz = hoverHit.cz + Math.sin(a) * r / CS; if (cx < 0 || cz < 0 || cx > 255 || cz > 255) continue; R.drawGlow(pr.box, M4().fromRT([[0.25, 0, 0], [0, 0.25, 0], [0, 0, 0.25]], toW(cx, cz, groundY(cx, cz) + 0.1)), 1); } }
     // elegidos: caja y asas (encima de todo)
     const L = selObjs();
     for (const o of L) { const m = meshCache.get(mkey(o)); if (!m) continue; const Rm = rotOf(o), h = m.h, p = objPos(o), c = V().add(p, BRR.mv(Rm, [m.c[0], m.c[1] - h[1], m.c[2]]));
