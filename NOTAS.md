@@ -7,6 +7,12 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.5**
+- Drift: Red Rock Canyon nuevo (2,5 km): cañón de roca roja con arcos de piedra, gasolinera, motel y cactus. Sustituye al anterior.
+- Drift: mapa nuevo Kami Road (3,9 km): puerto de montaña japonés con horquillas, torii, cerezos, guardarraíles y un lago con pagoda.
+- Drift: Drift track rehecho como un estadio: gradas, boxes, torre de jueces, pantalla gigante, barreras de hormigón y pianos.
+- Los récords de los tres circuitos empiezan de cero (el recorrido ha cambiado).
+
 **Novedades de la 1.4.2**
 - Drift: más velocidad, y el coche se ve mucho más de lado, con las ruedas en contravolante (la conducción y los puntos no cambian).
 - Menú principal: novedades, chat, reto semanal y tarjeta de usuario en una sola columna, sin pisarse ni cortarse en ninguna pantalla.

@@ -261,4 +261,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Creador de mapas: puentes, ancho por tramos, salida, azar, avisos, fotos, filas, recuadro, goma, probar desde aquí y publicar (1.4)
 - [x] Drift con conducción nueva, fácil y equilibrada (1.4.1)
 - [x] Drift más rápido y vistoso; columna derecha del menú ordenada (1.4.2)
+- [x] Drift: Red Rock Canyon nuevo, Kami Road y Drift track rehecho (1.5)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
