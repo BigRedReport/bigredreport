@@ -20,13 +20,13 @@
     CIVICO: { h: [0.59, -0.13, -1.87] }, CIVICO9: { h: [0.58, -0.12, -1.86], b: [0.67, 0.13, 1.88] }, SUPREMO: { h: [0.53, -0.12, -1.89], b: [0.45, 0.05, 1.98] }, HORIZONTE: { h: [0.59, -0.1, -2.28], b: [0.56, 0.04, 2.04] },
     ROTATIVO: { h: [0.53, -0.02, -1.87], b: [0.58, 0.07, 1.96] }, VILSIA13: { h: [0.59, -0.15, -2.02], b: [0.5, -0.05, 2.16] } };
   const pair = (q, dz) => (q[0] ? [-1, 1] : [0]).map(s => [q[0] * s, q[1], q[2] + dz]);
-  const orig = async (...a) => { const d = await orig0(...a), L = d && LAMPS[String(a[1]).toUpperCase()]; if (L) { d.headl = pair(L.h, -0.03); if (L.b) d.brakeSpots = pair(L.b, 0); } return d; }, orig0 = BRR.loadVehicle;
+  const orig = async (...a) => { const d = await orig0(...a), L = d && LAMPS[String(a[1]).toUpperCase()]; if (L) { d.headl = pair(L.h, -0.12); if (L.b) d.brakeSpots = pair(L.b, 0); } return d; }, orig0 = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return orig(files, name, lvl, team, extra);
     const cab = {}, r = await custom(files, name, lvl, team, { ...extra, _cab: cab }, C), NMU = String(name).toUpperCase();
     // cámara de cabina: los coches cerrados nuevos llevan el salpicadero, los relojes y el volante de su coche base (Mini o Jeep), con el capó de su color; en los abiertos se ve su propia carrocería
     if (r && OPEN_CARS.has(NMU)) r.openCab = true; else if (r && !r.interior && KJ_CAB[NMU] && typeof document !== 'undefined') try { r.interior = kjCabin(KJ_CAB[NMU], r); } catch (e) { console.warn(e); } else if (r && !r.interior && cab.i) try { r.interior = cabinFor(cab.i, r.mesh); } catch (e) { console.warn(e); }
-    { const L = LAMPS[NMU]; if (r && L) { r.headl = pair(L.h, -0.03); if (L.b) r.brakeSpots = pair(L.b, 0); } else if (r && !(BRR.RR_MESH && BRR.RR_MESH[NMU])) delete r.headl; }
+    { const L = LAMPS[NMU]; if (r && L) { r.headl = pair(L.h, -0.12); if (L.b) r.brakeSpots = pair(L.b, 0); } else if (r && !(BRR.RR_MESH && BRR.RR_MESH[NMU])) delete r.headl; }
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
     try { addLogo(r, extra); } catch (e) { console.warn(e); } return r; };
@@ -103,7 +103,7 @@
     const nm = () => { const m = new BRR.MeshBuilder(null), G = m.group('COLOR'); return [m, G]; }, at = (px, py) => { const u = px / 640, v = py / 256; return [-CW / 2 + u * CW, cy + CH / 2 - v * CH, cz - 0.02 + v * 0.04 + 0.004]; };
     const needle = (px, py, rad, kind, max) => { const [m, G] = nm(), L = rad / 640 * CW * 0.86, w = 0.0032; Q(G, S.needle)([-w, -L * 0.2, 0], [w, -L * 0.2, 0], [w * 0.4, L, 0], [-w * 0.4, L, 0]); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832, b = (k + 1) / 8 * 6.2832, d = 0.0062; Q(G, [0.05, 0.05, 0.055])([0, 0, 0.001], [Math.cos(a) * d, Math.sin(a) * d, 0.001], [Math.cos(b) * d, Math.sin(b) * d, 0.001], [0, 0, 0.001]); } return { mesh: m, pos: at(px, py), a0: -Math.PI * 0.75, ar: Math.PI * 1.5, kind, max }; };
     const needles = S.big ? [needle(320, 130, 114, 'rpm'), needle(516, 142, 92, 'speed', S.max)] : [needle(190, 130, 104, 'rpm'), needle(450, 130, 104, 'speed', S.max)];
-    return { mesh: mb, steer: { mesh: sm, pos: [0, -0.318, -0.5], tilt: 0.42 }, needles, dials: null, dash: null, dashBase: null, pal: null }; }
+    return { mesh: mb, steer: { mesh: sm, pos: [0, -0.355, -0.49], tilt: -0.3 }, needles, dials: null, dash: null, dashBase: null, pal: null }; }
   // color de la carrocería: el que más se ve desde arriba (sin contar lo negro)
   function cabinPaint(mesh) { const g = mesh.groups.get('COLOR'), by = new Map(); let best = null; if (!g) return mesh.hoodCol || null;
     for (let t = 0; t < g.pos.length; t += 9) { const P = g.pos, u = [0, 1, 2].map(a => P[t + 3 + a] - P[t + a]), v = [0, 1, 2].map(a => P[t + 6 + a] - P[t + a]), up = Math.abs(u[2] * v[0] - u[0] * v[2]), c = [g.col[t], g.col[t + 1], g.col[t + 2]]; if (Math.max(...c) < 0.12) continue; const k = c.map(x => Math.round(x * 12)).join(), q = by.get(k) || { a: 0, c }; q.a += up; by.set(k, q); if (!best || q.a > best.a) best = q; }
@@ -790,7 +790,7 @@
       for (let y = Math.max(0, lo(4)); y <= Math.min(h - 1, hi(4)); y++) for (let x = Math.max(0, lo(3)); x <= Math.min(w - 1, hi(3)); x++) { const p = ((b[4] - c[4]) * (x + 0.5 - c[3]) + (c[3] - b[3]) * (y + 0.5 - c[4])) / den, q = ((c[4] - a[4]) * (x + 0.5 - c[3]) + (a[3] - c[3]) * (y + 0.5 - c[4])) / den, r = 1 - p - q; if (p < -0.03 || q < -0.03 || r < -0.03) continue;
         const Y = (p * a[1] + q * b[1] + r * c[1] - mn[1]) / H, Z = p * a[2] + q * b[2] + r * c[2], i = (y * w + x) * 4; if (D[i + 3] < 255 || !((tm !== 'capo' && Y > 0.8 && Z < 1) || (tm !== 'techo' && Y <= 0.8 && Z < -0.55))) continue; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; } } };
     return { ...d, gearF, name: NM, vname: NM, mesh: mb, brake, wheels: W, wheelMeshes: WM, box: { c: [0, y0 + (Math.max(0.1, mn[1]) + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [Math.max(0.85, mx[0] - 0.05), (mx[1] - Math.max(0.1, mn[1])) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false, rrLogo, rrTone, rrNum: [-0.2, y0 + 0.5, 0.5],
-      brakeSpots: M.brk ? M.brk.map(q => [q[0], q[1] + y0, q[2] + 0.03]) : [[-0.6, yb, zb], [0.6, yb, zb]], headl: M.headl ? M.headl.map(q => [q[0], q[1] + y0 + 0.02, q[2] - 0.03]) : undefined, nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
+      brakeSpots: M.brk ? M.brk.map(q => [q[0], q[1] + y0, q[2] + 0.03]) : [[-0.6, yb, zb], [0.6, yb, zb]], headl: M.headl ? M.headl.map(q => [q[0], q[1] + y0 + 0.02, q[2] - 0.12]) : undefined, nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
   }
   function gt(d, P, name, gl, variant) {
     if (BRR.GT_MESH) {   // GT con malla 3D (gtmesh_data.js): carrocería del modelo, ruedas del juego

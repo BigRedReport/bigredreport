@@ -1388,11 +1388,20 @@
   // (uno nuevo por cada color al azar de los rivales): tras muchas carreras seguidas los móviles se quedaban sin memoria de vídeo
   function freeCars() {
     for (const o of [...humans, ...rivals]) { R.free(o.draw); o.draw = []; } for (const m of driverCache.values()) R.free(m); driverCache.clear();
-    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); if (v.interior) { R.free(v.interior.body); if (v.interior.steer) R.free(v.interior.steer.draw); for (const n of v.interior.needles || []) R.free(n.draw); } } vdCache.clear();
+    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); } vdCache.clear(); for (const I of cabUps) { R.free(I.body); if (I.steer) R.free(I.steer.draw); for (const n of I.needles || []) R.free(n.draw); if (I.fp) R.free(I.fp); I.def = null; } cabUps.length = 0;
     for (const [k, q] of rimCache) if (q.lvl !== lvl) rimCache.delete(k); if (fx && fx.dispose) fx.dispose(); carDraw = null; humans = []; rivals = [];
   }
+  // cabina de un coche: se prepara y se sube a la gráfica la primera vez que se mira por dentro
+  const cabUps = [];
+  function cabOf(c) { const D = c.def.interior; if (!D) return null; if (c._cab && c._cab.def === D) return c._cab; const S = D.lazy ? D.lazy() : D;
+    const I = c._cab = { def: D, src: S, body: R.upload(S.mesh), needles: S.needles ? S.needles.map(n => ({ ...n, draw: R.upload(n.mesh) })) : null, steer: S.steer ? { ...S.steer, draw: R.upload(S.steer.mesh) } : null, fp: S.fp ? R.upload(S.fp) : null, disp: S.disp ? { ...S.disp } : null }; cabUps.push(I); return I; }
+  // pantallas digitales de las cabinas (unas 15 veces por segundo)
+  function dispFrame(c, I) { const D = I.disp; if (!D) return; const now = performance.now(); if (now - (D.t || 0) < 66) return; D.t = now; const b = [...I.body, ...(I.steer ? I.steer.draw : [])].find(q => q.key === 'tex:KITLCD'); if (!b || !b.tex) return;
+    if (!D.cv) { D.cv = document.createElement('canvas'); D.cv.width = 256; D.cv.height = 128; D.g = D.cv.getContext('2d'); } const h = humans.find(q => q.car === c), rc = h && h.race, v = c.speed(), top = c.topSpeed || 40, laps = rc && rc.laps > 0 && rc.laps < 90 ? '/' + rc.laps : '';
+    D.fn(D.g, { kmh: Math.round(Math.abs(v) * 3.6), rpm: Math.max(0, Math.min(1, c.rpm() / 255)), gear: v < -0.5 ? 'R' : Math.abs(v) < 0.8 ? 'N' : String(Math.max(1, Math.min(6, 1 + Math.floor(Math.abs(v) / top * 5.99)))), lap: rc ? Math.max(1, Math.min(rc.laps || 99, (rc.lap || 0) + 1)) + laps : '-', t: rc ? Math.max(0, rc.t || 0) : 0 }, D.S);
+    const gl = R.gl; gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, D.cv); gl.generateMipmap(gl.TEXTURE_2D); }
   function vehDraw(d) { const k = d.name; if (vdCache.has(k) && vdCache.get(k).lvl === lvl) return vdCache.get(k).v;
-    const v = { brake: d.brake ? R.upload(d.brake) : null, wheels: d.wheelMeshes.map(m => m ? R.upload(m) : null), deco: d.decoParts.map(x => ({ ...x, draw: R.upload(x.mesh) })), interior: d.interior ? { src: d.interior, needles: d.interior.needles ? d.interior.needles.map(n => ({ ...n, draw: R.upload(n.mesh) })) : null, body: R.upload(d.interior.mesh), steer: d.interior.steer ? { ...d.interior.steer, draw: R.upload(d.interior.steer.mesh) } : null } : null }; vdCache.set(k, { lvl, v }); return v; }
+    const v = { brake: d.brake ? R.upload(d.brake) : null, wheels: d.wheelMeshes.map(m => m ? R.upload(m) : null), deco: d.decoParts.map(x => ({ ...x, draw: R.upload(x.mesh) })) }; vdCache.set(k, { lvl, v }); return v; }
   // carrera de una marioneta de red: lo que se sabe de ella llega en sus mensajes
   function puppetRace(ent, laps) { return { laps, lapTimes: [], ev: [], phase: 'race', get finishT() { return ent.fin; }, score: () => ent.sc || 0, reset() { ent.fin = null; ent.sc = 0; }, update() { } }; }
   // ---------- online: estado ----------
@@ -2114,7 +2123,7 @@
     for (const c of cars) { const Rm = c.R, b = c.def.box, d = V.norm(BRR.mv(Rm, [0, -0.1, -1]));
       const lt = c.lightT || 0, gc = [[1, 0.95, 0.8], [0.82, 0.9, 1], [1, 0.96, 0.88], [1, 0.78, 0.32]][lt];   // color de las luces del garaje
       const hls = c.def.headl || [-1, 1].map(sx => [b.c[0] + sx * b.h[0] * 0.62, b.c[1], b.c[2] - b.h[2] * 0.98]); for (const q of hls) { const p = V.add(c.p, BRR.mv(Rm, q)); H.push({ p, d, k: hls.length > 1 ? 2.4 : 4, t: lt });   // (coches con malla 3D: los faros donde están en la malla)
-        if (fx) { fx.glow(p, [gc[0], gc[1], gc[2], 0.5], 0.42); fx.glow(p, [Math.min(1, gc[0] + 0.05), Math.min(1, gc[1] + 0.05), Math.min(1, gc[2] + 0.1), 0.8], 0.14); } } }
+        if (fx && V.len(V.sub(c.p, cam)) > 1.7) { fx.glow(p, [gc[0], gc[1], gc[2], 0.5], 0.42); fx.glow(p, [Math.min(1, gc[0] + 0.05), Math.min(1, gc[1] + 0.05), Math.min(1, gc[2] + 0.1), 0.8], 0.14); } } }
     R.headl = H;
   }
   // lluvia y nieve alrededor de la cámara
@@ -2967,7 +2976,7 @@
     if (mode === 'capo' || mode === 'parachoques') {   // cabina (sitio de la cabeza) o parachoques (delante y abajo)
       const hd = eyeOf(car.def), b = car.def.box, e = V.add(car.p, BRR.mv(Rm, mode === 'capo' ? [hd[0], hd[1] + 0.25, hd[2]] : [b.c[0], b.c[1] - b.h[1] * 0.35, b.c[2] - b.h[2] - 0.15])); cam.pos = e;
       const cy = Math.cos(cam.lookYaw), sy = Math.sin(cam.lookYaw), cp = Math.cos(cam.lookPitch), sp = Math.sin(cam.lookPitch);
-      cam.look = V.add(e, BRR.mv(Rm, [sy * cp, (mode === 'capo' ? (opt.cabin !== false && (car.def.interior || car.def.openCab) ? (car.def.interior ? -0.1 : car.def.name === 'F1' ? -0.14 : -0.3) : -0.05) : 0.02) + sp, -cy * cp])); cam.up = BRR.mv(Rm, [0, 1, 0]); return;
+      cam.look = V.add(e, BRR.mv(Rm, [sy * cp, (mode === 'capo' ? (opt.cabin !== false && (car.def.interior || car.def.openCab) ? (car.def.name === 'F1' ? -0.14 : car.def.openCab ? -0.3 : -0.1) : -0.05) : 0.02) + sp, -cy * cp])); cam.up = BRR.mv(Rm, [0, 1, 0]); return;
     }
     if (mode === 'cenital') {   // vista desde muy arriba, casi vertical, como los juegos de coches en miniatura (Micro Machines): mira un poco por delante del coche
       const v = car.v, ahead = V.add(car.p, [v[0] * 0.45, 0, v[2] * 0.45]), tgt = [ahead[0], car.p[1], ahead[2]];
@@ -3013,15 +3022,15 @@
     const gl = R.gl; gl.bindTexture(gl.TEXTURE_2D, bt.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); gl.generateMipmap(gl.TEXTURE_2D);
   }
   let cabVP = null;   // proyección de la cabina y la del mundo (se ponen en cada vista)
-  function drawInterior(c, I) {
-    const Rm = c.R, hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
+  function drawInterior(c, I, Rm = c.R) {
+    const hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
     const cab = (z0, z1, d, W) => R.cabin(cabVP[0], z0, z1, () => R.drawGlow(d, W, 10));
-    dialsFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
-    if (I.needles) for (const N of I.needles) { const fr = Math.max(0, Math.min(1.03, N.kind === 'rpm' ? c.rpm() / 255 : Math.abs(c.speed()) * 3.6 / N.max)); N.v = N.v == null ? fr : N.v + (fr - N.v) * 0.25;   // agujas de verdad (cabinas del Kanjo)
-      const a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), M = mm3(Rm, [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]).map(r => r.map(x => x * k)); cab(0.003, 0.0045, N.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, N.pos.map(x => x * k))))); }
-    if (I.steer) { const t = I.steer.tilt, a = -c.steerAng * 2.5, ct = Math.cos(t), st = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
-      const Rt = [[1, 0, 0], [0, ct, -st], [0, st, ct]], Rz = [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]], M = mm3(Rm, mm3(Rt, Rz)).map(r => r.map(x => x * k));
-      cab(I.needles ? 0.002 : 0, 0.004, I.steer.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, I.steer.pos.map(x => x * k))))); }   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
+    dialsFrame(c, I); dispFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
+    const rX = t => { const a = Math.cos(t), b = Math.sin(t); return [[1, 0, 0], [0, a, -b], [0, b, a]]; }, St = I.steer, SP = St && V.add(e, BRR.mv(Rm, St.pos.map(x => x * k))); let SM = null;
+    if (St) { const a = St.bar ? -c.steerAng * St.bar * 1.5 : -c.steerAng * (St.gain || 2.5), ca = Math.cos(a), sa = Math.sin(a); SM = mm3(Rm, mm3(rX(St.tilt), St.bar ? [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]] : [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])); }   // manillar: gira sobre la tija; volante: sobre su eje
+    if (St) cab(I.needles ? 0.002 : 0, 0.004, St.draw, BRR.M4.fromRT(SM.map(r => r.map(x => x * k)), SP));   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
+    if (I.needles) for (const N of I.needles) { const fr = Math.max(0, Math.min(1.03, N.kind === 'rpm' ? c.rpm() / 255 : Math.abs(c.speed()) * 3.6 / N.max)); N.v = N.v == null ? fr : N.v + (fr - N.v) * 0.25;   // agujas de verdad
+      const on = N.on === 'steer' && SM, B = on ? SM : Rm, a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), Z = [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]], M = mm3(B, N.tilt ? mm3(rX(-N.tilt), Z) : Z).map(r => r.map(x => x * k)), P = V.add(on ? SP : e, BRR.mv(B, N.pos.map(x => x * k))); if (on) cab(0.0018, 0.0036, N.draw, BRR.M4.fromRT(M, P)); else cab(0.003, 0.0045, N.draw, BRR.M4.fromRT(M, P)); }
     R.gl.uniformMatrix4fv(R.U.VP, false, cabVP[1]);
   }
   function drawCar(c, body, hide, dd = carDraw) {
@@ -3032,7 +3041,7 @@
       c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g = c.def.groundY || 0;
       Rm = mm3(Rm, [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]); leanP = V.add(c.p, V.sub(BRR.mv(c.R, [0, g, 0]), BRR.mv(Rm, [0, g, 0]))); }
     const cp = leanP || c.p;
-    if (hide) { if (hide === 'capo' && dd.interior && opt.cabin !== false) drawInterior(c, dd.interior); if (hide !== 'capo' || !c.def.openCab || dd.interior) return; }
+    if (hide) { const I = hide === 'capo' && opt.cabin !== false ? cabOf(c) : null; if (I) drawInterior(c, I, c.def.lean ? mm3(c.R, [[Math.cos(c.leanA * 0.5), -Math.sin(c.leanA * 0.5), 0], [Math.sin(c.leanA * 0.5), Math.cos(c.leanA * 0.5), 0], [0, 0, 1]]) : c.R); if (hide !== 'capo' || !c.def.openCab) return; if (I && I.fp) body = I.fp; }
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos && !hide) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
