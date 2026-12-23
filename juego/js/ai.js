@@ -57,6 +57,9 @@
     const way = P.map((p, i) => ({ p, s: race.cum[i] }));
     for (const g of race.gates) way.push({ p: g.c, s: g.s });
     way.sort((a, b) => a.s - b.s);
+    // si el circuito trae grabaciones del original, la trazada calculada pasa por donde pasaban ellos (el «recorrido» del mapa va a veces a 40 m de la pista, por debajo de un barranco o por dentro de una manzana)
+    const rec = mode === 'fly' ? null : (lvl.recLines || [])[0], recWay = rec ? rec.pts.filter((q, i) => i % 7 === 0).map(q => ({ p: q.p, s: 0, rec: true })) : null;
+    if (recWay) for (const w of recWay) way.push(w);
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const w of way) { x0 = Math.min(x0, w.p[0]); x1 = Math.max(x1, w.p[0]); z0 = Math.min(z0, w.p[2]); z1 = Math.max(z1, w.p[2]); }
     x0 -= 70; z0 -= 70; x1 += 70; z1 += 70;
     const W = Math.ceil(x1 - x0), H = Math.ceil(z1 - z0), grid = new Uint8Array(W * H);
@@ -134,7 +137,11 @@
     const centerUp = c => { for (let it = 0; it < 30; it++) { const x = c % W, z = (c / W) | 0; let best = c;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X; if (tdist[j] > tdist[best] && dist[j] >= 2) best = j; }
         if (best === c) break; c = best; } return c; };
-    const free = i => dist[i] >= 2 || corridor[i] === 1;    // al menos 2 m de la pared (o pasillo del recorrido)
+    // por donde pasó la grabación del original también se puede (cuestas y saltos que la rejilla da por malos), menos donde atravesaba algo sólido; cuesta más, así que si hay un rodeo corto se prefiere
+    const recCor = new Uint8Array(W * H); if (rec) { const no = new Set(); for (const i of BRR.lineBlocked(lvl, rec)) for (let k = -3; k <= 4; k++) no.add((i + k + rec.pts.length) % rec.pts.length);
+      { const h = rec.pts.map(q => lvl.terrain(q.p[0], q.p[2])), n = h.length, D = 14; for (let i = 0; i < n; i++) { let a = -1e9, b = -1e9; for (let k = 1; k <= D; k++) { a = Math.max(a, h[(i - k + n) % n]); b = Math.max(b, h[(i + k) % n]); } if (h[i] < Math.min(a, b) - 4) for (let k = -2; k <= 2; k++) no.add((i + k + n) % n); } }   // ni por encima de un barranco (un coche lento no llega al otro lado): que lo rodee
+      rec.pts.forEach((q, i) => { if (no.has(i)) return; const b = rec.pts[(i + 1) % rec.pts.length].p; for (let j = 0; j < 4; j++) { const x = q.p[0] + (b[0] - q.p[0]) * j / 4, z = q.p[2] + (b[2] - q.p[2]) * j / 4; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = cell(x + dx, z + dz); if (c >= 0) recCor[c] = 1; } } }); }
+    let viaCor = false; const free = i => dist[i] >= 2 || recCor[i] === 1 || (viaCor && corridor[i] === 1);    // al menos 2 m de la pared; el pasillo del recorrido (que cruza vallas) solo si no hay otra manera de pasar
     const good = mode === 'fly' ? free : i => free(i) && wet[i] && dist[i] >= 2;   // puntos de paso sobre la pista
     const snap = (p) => { let c = cell(p[0], p[2]); if (c < 0) return -1; if (good(c)) return mode === 'fly' ? c : centerUp(c);
       const x = c % W, z = (c / W) | 0; for (let r = 1; r < 40; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X; if (good(j)) return mode === 'fly' ? j : centerUp(j); } return free(c) ? c : snapF(c); };
@@ -144,12 +151,16 @@
     const heap = [], push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p2 = (k - 1) >> 1; if (heap[p2][0] <= heap[k][0]) break; [heap[p2], heap[k]] = [heap[k], heap[p2]]; k = p2; } },
       pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
     const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-    function astar(sc, gc) {
+    // zonas comunicadas entre sí: si la salida y el destino no están en la misma, no hace falta buscar (la búsqueda fallida recorría el mapa entero y tardaba segundos)
+    const zone = new Int32Array(W * H); { let z = 0; for (let i0 = 0; i0 < W * H; i0++) { if (zone[i0] || !free(i0)) continue; z++; let a = 0, b = 0; q[b++] = i0; zone[i0] = z; while (a < b) { const i = q[a++], x = i % W, y = (i / W) | 0; for (const [dx, dz] of N8) { const X = x + dx, Y = y + dz; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!zone[j] && free(j)) { zone[j] = z; q[b++] = j; } } } } }
+    function astar(sc, gc) { let r = zone[gc] && [[0, 0], ...N8].some(([dx, dz]) => zone[sc + dx + dz * W] === zone[gc]) ? astar1(sc, gc) : null; const c0 = r ? gS[gc] : 1e9, dd = Math.hypot(sc % W - gc % W, ((sc / W) | 0) - ((gc / W) | 0));
+      if (!r || c0 > dd * 9 + 150) { viaCor = true; const r2 = astar1(sc, gc); viaCor = false; if (r2 && gS[gc] < c0) r = r2; } return r; }   // (también si el rodeo libre es larguísimo)
+    function astar1(sc, gc) {
       stamp++; heap.length = 0; const gx = gc % W, gz = (gc / W) | 0;
       const h = i => Math.hypot(i % W - gx, ((i / W) | 0) - gz);
       gS[sc] = 0; seen[sc] = stamp; par[sc] = -1; push(h(sc), sc); let it = 0;
-      while (heap.length && it++ < 400000) {
-        const [, i] = pop(); if (i === gc) break;
+      while (heap.length && it++ < 600000) {
+        const [f0, i] = pop(); if (i === gc) break; if (f0 > gS[i] + h(i) + 0.02) continue;   // (entrada vieja: ya se llegó por un camino mejor)
         const x = i % W, z = (i / W) | 0, gi = gS[i];
         for (const [dx, dz, c] of N8) {
           const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X;
@@ -162,9 +173,20 @@
       const path = []; for (let i = gc; i >= 0; i = par[i]) { path.push(i); if (i === sc) break; } return path.reverse();
     }
     let cells = [], fails = 0;
-    const wc = way.map(w => snap(w.p));
-    for (let k = 0; k < way.length; k++) {
-      const a = wc[k], b = wc[(k + 1) % way.length]; if (a < 0 || b < 0 || a === b) continue;
+    if (recWay) { way.length = 0; for (const w of recWay) { const c = cell(w.p[0], w.p[2]); if (c >= 0 && dist[c] >= 3) way.push(w); } }
+    let wc = way.map(w => w.rec ? cell(w.p[0], w.p[2]) : snap(w.p));
+    // fuera los puntos de paso en callejones sin salida: si para seguir hay que volver por donde se ha venido, ese punto sobra (los rivales se metían, tenían que dar la vuelta y se atascaban)
+    if (mode !== 'fly') { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
+      wc = wc.filter(c => c >= 0); const near = (a, b) => Math.abs(a % W - b % W) < 5 && Math.abs(((a / W) | 0) - ((b / W) | 0)) < 5;
+      for (let round = 0; round < 12; round++) { let cut = 0;
+        for (let k = 0; k < wc.length && wc.length > 4; k++) { const n = wc.length, a = wc[(k - 1 + n) % n], c = wc[k], b = wc[(k + 1) % n], i1 = go(a, c), o1 = go(c, b);
+          if (!i1 || !o1) { if (recWay && go(a, b)) { wc.splice(k, 1); k--; cut++; } continue; }
+          let ov = 0; const m = Math.min(i1.length, o1.length); while (ov < m && near(i1[i1.length - 1 - ov], o1[ov])) ov++;
+          const turn = ov >= Math.min(12, m - 1) && ov > 5, dir = go(a, b);
+          if (dir && (turn || i1.length + o1.length > dir.length * 1.8 + 25)) { wc.splice(k, 1); k--; cut++; } }
+        if (!cut) break; } }
+    for (let k = 0; k < wc.length; k++) {
+      const a = wc[k], b = wc[(k + 1) % wc.length]; if (a < 0 || b < 0 || a === b) continue;
       const pth = astar(a, b);
       if (pth) cells.push(...(cells.length ? pth.slice(1) : pth));
       else { cells.push(a, b); fails++; }
@@ -206,8 +228,22 @@
     for (const i of idx) { const q = line.pts[i].p, d = (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2; if (!best || d < best.d) best = { d, i }; }
     return best;
   };
+  // ¿pasa la trazada por todos los controles, en orden y vuelta tras vuelta? (devuelve los que se salta)
+  BRR.lineMisses = function (lvl, line) { const q = new BRR.Race(lvl, 99), n = line.pts.length, c = { v: [0, 0, 0], forward: () => [1, 0, 0] }; q.phase = 'race'; let miss = 0;
+    for (let k = 0; k <= 3 * n; k++) { const a = line.pts[k % n]; c.p = [a.p[0], lvl.terrain(a.p[0], a.p[2]), a.p[2]]; c.v = [a.t[0] * 20, 0, a.t[2] * 20]; q.update(0.15, c); if (k > n) miss += q.ev.filter(e => e.type === 'missed').length; q.ev.length = 0; }
+    return miss + (q.lapTimes.length < 2 ? 1 : 0); };
+  // tramos de una trazada que atraviesan algo sólido (el original dejaba a sus rivales cruzar vallas y casas; con físicas se quedaban empujando): se mide a la altura del coche sobre lo que pisa (rampas y puentes incluidos)
+  BRR.lineBlocked = function (lvl, line, r = 0.8) { const P = line.pts, n = P.length, hit = []; const H = P.map(q => { const t = lvl.terrain(q.p[0], q.p[2]), h = BRR.raycast(lvl, [q.p[0], t + 3.4, q.p[2]], [0, -1, 0], 4); return h && h.t < 3.4 && Math.abs(h.n[1]) > 0.6 ? t + 3.4 - h.t : t; });
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = P[i].p, b = P[j].p, nx = -P[i].t[2] * r, nz = P[i].t[0] * r; let bad = 0;
+      for (const o of [-1, 1]) { const A = [a[0] + nx * o, Math.max(H[i], H[j]) + 0.75, a[2] + nz * o], d = [b[0] - a[0], 0, b[2] - a[2]], L = Math.hypot(d[0], d[2]); if (L > 0.1 && L < 12 && BRR.objRay(lvl, A, [d[0] / L, 0, d[2] / L], L) < L) bad++; }
+      if (bad) hit.push(i); }
+    return hit; };
+  // sitio libre a cada lado de una trazada grabada (si a 1,5 o 3 m hay una valla, el piloto no se desplaza hacia ahí; se avisa 35 m antes: p. ej. las rampas de Australia, con el resto de la calle cortada)
+  BRR.lineRoom = function (lvl, line) { const P = line.pts, n = P.length; for (const sg of [-1, 1]) { const room = new Float32Array(n).fill(2.5);
+      for (const [o, rm] of [[3, 1.2], [1.6, 0.2]]) { const Q = P.map(q => ({ p: [q.p[0] - q.t[2] * o * sg, 0, q.p[2] + q.t[0] * o * sg], t: q.t })); for (const i of BRR.lineBlocked(lvl, { pts: Q }, 0.5)) for (let k = -12; k <= 1; k++) { const j = (i + k + n) % n; room[j] = Math.min(room[j], rm); } }
+      P.forEach((q, i) => { q[sg > 0 ? 'roomR' : 'roomL'] = Math.min(sg > 0 ? q.roomR : q.roomL, room[i]); }); } return line; };
   // caché en IndexedDB de la trazada (tarda unos segundos en calcularse la primera vez)
-  const AIV = 'v16';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
+  const AIV = 'v23';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
   // (antes) v13:   // v13: suelo, objetos apoyados y lanchas sin montañas: las trazadas se recalculan
   const aidb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr_ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('l'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
   const rle = a => { const o = []; let v = a[0], n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { o.push(n); v = a[i]; n = 1; } } o.push(n); return { first: a[0], runs: o }; };
@@ -267,6 +303,7 @@
   };
   BRR.AIDriver = class {
     constructor(car, race, skill, lane, profile = 'experto') {
+      race.ai = true;   // a los rivales se les da algo de margen en los controles: si rozaban uno sin tocarlo repetían la vuelta entera
       this.car = car; this.race = race; this.skill = skill; this.baseLane = lane; this.lane = lane;
       // todos los pilotos tienen todas las conductas (conducir bien, atacar, defender, chocar, equivocarse); cambia cuánto y cuándo.
       // Base de experto con variación propia de cada piloto; los «momentos» (ataque, defensa, despiste) aparecen y se van solos durante la carrera
@@ -497,10 +534,12 @@
       const hidden = this.hidden();
       if (this.stuckT > (hidden ? 1.4 : 2.5)) {
         const prog = this.lastS == null ? 99 : ((s - this.lastS) % line.total + line.total) % line.total;
-        if (prog < 4) { this.fails++; if (this.fails >= (hidden ? 2 : 6)) { this.recover(s); this.fails = 0; } else { this.revT = 1.2; this.revSteer = this.fails % 2 ? 1 : -1; } }   // a la vista intenta salir solo mucho más tiempo antes de recolocarse
+        if (prog < 4) { this.fails++; if (this.fails >= (hidden ? 2 : 4)) { this.recover(s); this.fails = 0; } else { this.revT = 1.2; this.revSteer = this.fails % 2 ? 1 : -1; } }   // a la vista intenta salir solo mucho más tiempo antes de recolocarse
         else this.fails = 0;
         this.stuckT = 0; this.lastS = s;
       }
+      // seguro: si en 7 s (12 si lo está viendo alguien) no ha salido de un círculo de 6 m, se recoloca (a veces iba adelante y atrás en el mismo agujero sin contar como atascado)
+      if (race.phase === 'race') { if (!this.pinP || Math.hypot(car.p[0] - this.pinP[0], car.p[2] - this.pinP[2]) > 6) { this.pinP = car.p.slice(); this.pinT = 0; } else if ((this.pinT += dt) > (hidden ? 7 : 12)) { this.pinP = null; this.recover(s); this.fails = 0; this.revT = 0; } }
       const lat = Math.hypot(car.p[0] - here.p[0], car.p[2] - here.p[2]);
       this.offT = lat > here.w * 0.75 + 12 ? this.offT + dt : 0;
       if (this.offT > (hidden ? 4 : 14)) { this.recover(s); this.offT = 0; }
@@ -515,7 +554,8 @@
       // si vuelve a atascarse en el mismo tramo, lo salta
       const tot = this.line.total, near = this.lastRecS != null && ((s - this.lastRecS) % tot + tot) % tot < 30;
       this.recStreak = near ? (this.recStreak || 0) + 1 : 0; this.lastRecS = s;
-      const s1 = s + 1 + Math.min(3, this.recStreak) * 8,   // sin ganar terreno: casi donde estaba (solo avanza si se vuelve a atascar en el mismo sitio)
+      let up = 0; { const y0 = this.car.lvl.terrain(this.car.p[0], this.car.p[2]); if (!this.car.K.fly) for (let k = 3; k <= 36 && !up; k += 3) { const q = BRR.aiAt(this.line, s + k).p; if (this.car.lvl.terrain(q[0], q[2]) > y0 + 3.5) up = k + 4; } }   // caído en un barranco que había que saltar: se le sube al otro lado (desde abajo no hay manera)
+      const s1 = s + Math.max(up, 1 + Math.min(3, this.recStreak) * 8),   // sin ganar terreno: casi donde estaba (solo avanza si se vuelve a atascar en el mismo sitio)
         c = BRR.aiAt(this.line, s1), p = c.p; this.li = null;
       // los controles que quedan entre el punto de atasco y el de recolocación cuentan como pasados
       const race = this.race, rs0 = race.project(this.car.p).s, rs1 = race.project(p).s, span = ((rs1 - rs0) % race.total + race.total) % race.total;
@@ -525,8 +565,9 @@
       this.car.reset(p[0], p[2], Math.atan2(-c.t[0], -c.t[2]), this.car.p[1]); this.race.prev = this.car.p.slice(); this.recovers = (this.recovers || 0) + 1;
       this.steerOut = 0; this.mistake = null;
       // si la trazada grabada no le va bien a estas físicas (se atasca a menudo), pasa a la trazada calculada
-      if (this.line.vrec && this.recovers >= 3) { const md = BRR.aiMode(this.car), L = (this.car.lvl.aiLines || {})[md];
-        if (L) { this.line = L; this.vprof = null; this.li = null; } }
+      if (this.line.vrec && (this.recovers >= 3 || this.recStreak >= 1)) { const md = BRR.aiMode(this.car), L = (this.car.lvl.aiLines || {})[md];
+        if (L && L !== this.line && (L.total < this.line.total * 1.12 || this.recStreak >= 2)) { this.line = L; this.vprof = null; this.li = null; this.recStreak = 0; this.lastRecS = null;
+          const q = BRR.aiProject(L, this.car.p, null); if (q.d > 36) { const c2 = L.pts[q.i]; this.car.reset(c2.p[0], c2.p[2], Math.atan2(-c2.t[0], -c2.t[2]), this.car.p[1]); this.race.prev = this.car.p.slice(); } } }   // (y se coloca ya en ella: p. ej. en Francia, si no le llega para saltar el cañón, lo rodea)
     }
   };
   // choques entre coches (esferas de carrocería)

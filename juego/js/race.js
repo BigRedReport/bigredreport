@@ -12,9 +12,13 @@
       // puertas: las del mapa (objetos CHECKP) o, si no hay, generadas sobre el recorrido
       let gates = lvl.checkpoints.map(c => ({ ...c }));
       if (!gates.length && n > 3) {
-        const k = 4; for (let j = 0; j < k; j++) {
-          const i = Math.floor(j * n / k), a = P[i], b = P[(i + 1) % n], t = V.norm([b[0] - a[0], 0, b[2] - a[2]]);
-          gates.push({ num: j, last: j === k - 1, c: a, ax: [-t[2], 0, t[0]], az: t, hw: 32 });
+        // (CITY3: el original no le puso controles.) La meta va en la línea de salida, cruzada en el sentido de la parrilla; las demás, repartidas desde ahí
+        // y anchas, porque el recorrido del mapa va hasta a 40 m de la calle: la puerta del punto 0 caía detrás de una manzana y nadie podía completar una vuelta
+        const k = 4, sy = lvl.start.yaw, sf = [-Math.sin(sy), 0, -Math.cos(sy)], sp = lvl.startPos, s0 = this.project(sp, { dir: sf }).s;
+        gates.push({ num: 0, last: false, c: V.add(sp, V.mul(sf, 6)), ax: [-sf[2], 0, sf[0]], az: sf, hw: 26 });
+        for (let j = 1; j < k; j++) {
+          const s = (s0 + this.total * j / k) % this.total; let i = 0; while (i < n - 1 && this.cum[i + 1] <= s) i++; const a = P[i], b = P[(i + 1) % n], t = V.norm([b[0] - a[0], 0, b[2] - a[2]]), u = (s - this.cum[i]) / Math.max(1e-6, this.cum[i + 1] - this.cum[i]);
+          gates.push({ num: j, last: j === k - 1, c: V.add(a, V.mul(V.sub(b, a), u)), ax: [-t[2], 0, t[0]], az: t, hw: 46 });
         }
       }
       /* circuitos propios (karts, Kanjo...): la puerta solo tan ancha como la carretera, para que no la cruce otro tramo cercano del trazado */
@@ -77,14 +81,14 @@
         const z0 = V.dot(V.sub(q, g.c), g.az), z1 = V.dot(V.sub(p, g.c), g.az);
         if ((z0 < 0) === (z1 < 0)) continue;
         const u = z0 / (z0 - z1), m = V.add(q, V.mul(V.sub(p, q), u)), d = V.sub(m, g.c);
-        if (Math.abs(V.dot(d, g.ax)) > g.hw + 2 || Math.abs(d[1]) > 30) continue;
+        if (Math.abs(V.dot(d, g.ax)) > g.hw + (this.ai ? 10 : 2) || Math.abs(d[1]) > 30) continue;
         if (Math.sign(z1 - z0) !== g.fwdSign) continue;          // paso hacia atrás: no cuenta
         this.cross(g);
       }
       if (this.lvl.custom && this.lvl.custom.mx) {   // motocross: el control vale en cuanto tocas el cilindro (radio 10 m), no una línea por dentro
         const g = this.gates.find(q => q.num === this.expected);
         if (g) { const dx = p[0] - q[0], dz = p[2] - q[2], l2 = dx * dx + dz * dz, t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((g.c[0] - q[0]) * dx + (g.c[2] - q[2]) * dz) / l2)) : 1;
-          if (Math.hypot(q[0] + dx * t - g.c[0], q[2] + dz * t - g.c[2]) < 10.8 && Math.abs(p[1] - g.c[1]) < 40) this.cross(g); } }
+          if (Math.hypot(q[0] + dx * t - g.c[0], q[2] + dz * t - g.c[2]) < (this.ai ? 24 : 10.8) && Math.abs(p[1] - g.c[1]) < 40) this.cross(g); } }
       // seguimiento sobre el recorrido con continuidad (los circuitos se cruzan consigo mismos)
       let pr = this.project(p, { near: this.seg });
       if (pr.d2 > 45 * 45) { const v = V.len(car.v) > 2 ? V.norm(car.v) : car.forward(); pr = this.project(p, { dir: v }); }

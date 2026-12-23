@@ -71,8 +71,25 @@
     const cls = { 'hide-mini': !opt.hmini, 'hide-pos': !opt.hpos, 'hide-times': !opt.htimes, 'hide-nitro': !opt.hnitro, 'hide-msg': !opt.hmsg, 'hide-help': !opt.hhelp, 'hide-speed': opt.speedo === 'off', 'speed-ana': opt.speedo === 'ana' };
     for (const [k, v] of Object.entries(cls)) document.body.classList.toggle(k, v);
   }
-  let dyn = 1, dynT = 0;   // resolución dinámica: baja sola si no se llega a ~55 fps
+  let dyn = 1;   // resolución dinámica: baja sola si no se llega a ~55 fps
   let dynDirty = false;   // cambio de resolución pendiente: se hace al empezar el fotograma siguiente (cambiar el tamaño borra la imagen y salía un fotograma en negro)
+  // Resolución automática, estable: baja enseguida si de verdad va lento y sube con mucha calma. Si al subir vuelve a ir lento, recuerda que ese tamaño no lo aguanta y no lo reintenta en un buen rato
+  // (antes subía y bajaba cada segundo y medio toda la carrera). La meta es 60, o menos si el jugador ha puesto un límite de FPS o su pantalla va a menos.
+  const AR = { lo: 0, hi: 0, skip: 0, cap: 1, capT: 0, upT: 0, best: 0, base: null };
+  function autoRes(f) {
+    if (document.hidden || f < 3) return; const now = performance.now() / 1000, lim = +opt.fpslim || 0;
+    if (AR.skip > 0) { AR.skip--; return; }                                   // lo de justo después de cambiar o de cargar no cuenta
+    AR.best = Math.max(AR.best * 0.9995, Math.min(f, 62)); const goal = Math.min(60, lim || 60, AR.best > 28 && AR.best < 53 && dyn <= 0.52 ? AR.best : 60);
+    if (AR.capT && now > AR.capT) { AR.cap = 1; AR.capT = 0; }
+    AR.lo = f < goal * 0.86 ? AR.lo + 1 : Math.max(0, AR.lo - 1); AR.hi = f >= goal * 0.965 ? AR.hi + 1 : 0;
+    const set = v => { v = Math.round(v * 100) / 100; if (v === dyn) return; dyn = v; dynDirty = true; AR.lo = AR.hi = 0; AR.skip = 2; };
+    if (AR.lo >= 3 && dyn > 0.5) {                                            // 1,5 s por debajo: bajar de golpe lo que haga falta
+      if (AR.base != null && dyn < AR.base && f < AR.fBase * 1.07) { set(AR.base); AR.base = null; AR.lockT = now + 150; return; }   // bajar no ha servido (lo que va justo es el procesador, no la gráfica): se devuelve la nitidez
+      if (now < (AR.lockT || 0)) { AR.lo = 0; return; }
+      if (AR.upT && now - AR.upT < 12) { AR.cap = Math.max(0.5, dyn - 0.06); AR.capT = now + 180; }   // acababa de subir y no lo aguanta
+      AR.base = dyn; AR.fBase = f; set(Math.max(0.5, dyn * Math.max(0.72, Math.min(0.92, Math.sqrt(f / goal))))); }
+    else if (AR.hi >= 12 && dyn < AR.cap - 0.001) { AR.upT = now; AR.base = null; set(Math.min(AR.cap, dyn + 0.08)); }   // 6 s sobrados: subir un poco
+  }
   function resize() {
     const s = Math.min(devicePixelRatio, 1.5) * opt.scale / 100 * (opt.autoRes !== false ? dyn : 1);
     canvas.width = Math.max(64, Math.round(innerWidth * s)); canvas.height = Math.max(64, Math.round(innerHeight * s));
@@ -1326,10 +1343,12 @@
         for (const r of rivals) if (r.replay) r.replay.period = T;
       }
       // IA nueva: sigue las trazadas y el ritmo de las grabaciones originales (una distinta por rival) si el circuito las tiene
-      const allRecs = !net && !rpLoad ? BRR.loadReplays(lvl) : [], recLines = [];
+      const allRecs = !net && !rpLoad ? BRR.loadReplays(lvl) : [], recLines = []; lvl.recLines = recLines;
       if (allRecs.length) { const Tn = rivals.find(r => r.replay) ? rivals.find(r => r.replay).replay.period : 0.24;
         const S = BRR.S, a = -lvl.start.yaw, gx = lvl.start.x / S, gz = -lvl.start.z / S, fw = [Math.sin(a), Math.cos(a)], rt = [Math.cos(a), -Math.sin(a)];
-        for (const rec of allRecs) { const sl = lvl.gridSlots[rec.slot] || [0, 0, 0]; const L = BRR.replayLine(lvl, rec, gx + rt[0] * sl[0] + fw[0] * sl[1], gz + rt[1] * sl[0] + fw[1] * sl[1], (lvl.start.a16 || 0) + (sl[2] || 0), Tn); if (L) recLines.push(L); } }
+        for (const rec of allRecs) { const sl = lvl.gridSlots[rec.slot] || [0, 0, 0]; const L = BRR.replayLine(lvl, rec, gx + rt[0] * sl[0] + fw[0] * sl[1], gz + rt[1] * sl[0] + fw[1] * sl[1], (lvl.start.a16 || 0) + (sl[2] || 0), Tn); if (L) recLines.push(L); }
+        for (const L of recLines) BRR.lineRoom(lvl, L);
+        const good = recLines.filter(L => !BRR.lineMisses(lvl, L)); if (good.length && good.length < recLines.length) recLines.splice(0, recLines.length, ...good); }   // (alguna grabación del original se salta un control: con ella el rival tenía que dar otra vuelta entera)
       // cada rival elige libremente entre los coches principales del circuito (en F1, kart y los modos locos, todos con el mismo)
       const aiPool = isMxLevel(level) && files.has('MINI.VHC') ? ['DIRTBIKE'] : (!crazyPick || crazyPick === 'normal' || crazyPick === 'gp') && !isKartLevel(level) ? (await carsFor(level)).filter(n => BRR.CUSTOM_CARS && BRR.CUSTOM_CARS[n] ? files.has(BRR.CUSTOM_CARS[n].base + '.VHC') : files.has(n + '.VHC')) : [];
       for (let k = rivals.length; k < (net || rpLoad ? 0 : nR); k++) {
@@ -1343,7 +1362,10 @@
       const firstAI = lvl.derby ? null : rivals.find(r => r.ai); if (firstAI) { const md = BRR.aiMode(firstAI.car);
       if (kjFree && lvl.kanjo) { const K = lvl.kanjo; rivals.forEach((r, k) => { if (!r.ai) return; const sv = (k + 0.6) / rivals.length * K.total; let i2 = 0; while (i2 < K.n - 2 && K.SS[i2] < sv) i2++; const j2 = i2 + 1, dx = K.X[j2] - K.X[i2], dz = K.Z[j2] - K.Z[i2], l = Math.hypot(dx, dz) || 1, o = ((k % 4) - 1.5) * 3.75;
           r.kjSpot = [K.X[i2] + K.NX[i2] * o, K.Z[i2] + K.NZ[i2] * o, Math.atan2(-dx / l, -dz / l), K.Y[i2] + 0.4, dx / l * 25, dz / l * 25]; r.ai.kjCruise = 0.5 + 0.5 * Math.random(); }); }   // repartidos por el loop (se colocan al empezar), cada uno a su ritmo
-        if (!(lvl.aiLines || {})[md] && !(await BRR.loadAILine(lvl, md))) { $('load_msg').textContent = 'Preparando a los pilotos (solo la primera vez)…'; await new Promise(r => setTimeout(r, 30)); BRR.buildAILine(lvl, firstAI.race, md); BRR.saveAILine(lvl, md); } }
+        if (!(lvl.aiLines || {})[md] && !(await BRR.loadAILine(lvl, md))) { $('load_msg').textContent = 'Preparando a los pilotos (solo la primera vez)…'; await new Promise(r => setTimeout(r, 30)); BRR.buildAILine(lvl, firstAI.race, md); BRR.saveAILine(lvl, md); } 
+        // las grabaciones que atraviesan vallas o casetas (el original lo permitía) dejaban a su rival empujando contra ellas: esos corren por otra que esté libre o por la calculada
+        const cal = (lvl.aiLines || {})[md]; if (recLines.length && cal && cal.pts) { const all = [...recLines, cal].map(L => [L, BRR.lineBlocked(lvl, L).length + BRR.lineMisses(lvl, L) * 5]), mn = Math.min(...all.map(x => x[1])), ok0 = all.filter(x => x[1] <= mn).map(x => x[0]), okL = ok0.some(L => L !== cal) ? ok0.filter(L => L !== cal) : ok0; let q = 0;
+          for (const r of rivals) if (r.ai && r.ai.line && !okL.includes(r.ai.line)) r.ai.line = okL[q++ % okL.length]; } }
       props = new BRR.Props(lvl, R); fx = new BRR.Effects(R.gl, lvl);
       fx.orig = opt.fxs !== 'moderno';   // humo y polvo: los sprites animados del original (o los modernos)
       try { const E = files.has(lvl.env + '.ENV') ? await files.archive(lvl.env + '.ENV') : null, tm = E && E.get('SPOTFX2.TM'), tm2 = E && E.get('SPOTFX.TM'); if (tm) { const a2 = BRR.tmRGBA(tm, lvl.pal), b2 = tm2 ? BRR.tmRGBA(tm2, lvl.pal) : null, all = new Uint8Array(256 * 384 * 4);
@@ -4277,8 +4299,7 @@
         g.drawImage(canvas, (480 - sw * k) / 2, (270 - sh * k) / 2, sw * k, sh * k); if (edTrack) { edTrack.cover = c2.toDataURL('image/jpeg', 0.78); BRR.editor.saveTrack(edTrack); $('ph_cover').textContent = '✓ Portada guardada'; } } catch (e) { $('ph_cover').textContent = '✗ ' + (e.message || e); } }   // vista 3D del editor: la foto como portada del circuito
     if (photoShot) { photoShot = false; achUnlock('foto'); canvas.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'BigRedRacing_' + lvl.name + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); }
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
-      if (opt.autoRes !== false && state === 'race') { dynT = (dynT || 0) + 1;
-        if (dynT >= 3) { dynT = 0; const old = dyn; if (fps < 50 && dyn > 0.5) dyn = Math.max(0.5, dyn * 0.85); else if (fps > 58 && dyn < 1) dyn = Math.min(1, dyn * 1.07); if (dyn !== old) dynDirty = true; } } }
+      if (opt.autoRes !== false && state === 'race') autoRes(fps); }
     $('fps').textContent = opt.fps ? fps + ' fps · ' + W + '×' + H : '';
     window.BRR_STATE = { p: car.p, v: car.v, speed: car.speed(), grounded: car.grounded, up: car.R[1][1] };
   }

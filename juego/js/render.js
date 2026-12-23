@@ -59,7 +59,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
       n=normalize(n-(g.x*Tt+g.y*Bt)*iv*relief*fd*(ter?3.2:2.2));
       if(ter){ float dn=vnoise(wp.xz*2.3)*.55+vnoise(wp.xz*7.7)*.3+vnoise(wp.xz*21.)*.15; c.rgb*=1.+(dn-.5)*.3*relief*fd; } } }
   if(glow>9.){   /* interior del coche (cámara de cabina): luz propia, más clara que fuera para que se vean los relojes y los plásticos negros; de noche, solo los relojes */
-    float dl=clamp(lum3(sunC)*.45+lum3(skyC)*.6,.2,1.05); vec3 b=useTex>=1?c.rgb*max(dl,.85)*1.6:max(c.rgb,vec3(.085,.09,.1))*(.8+.95*abs(dot(n,normalize(vec3(.35,.8,.45)))))*(dl*1.35); o=vec4(b,1.); return; }
+    float dl=clamp(lum3(sunC)*.45+lum3(skyC)*.6,.2,1.05); vec3 b=useTex>=1?c.rgb*max(dl,.85)*1.6:max(c.rgb,vec3(.085,.09,.1))*(.8+.95*abs(dot(n,normalize(vec3(.35,.8,.45)))))*(dl*1.35); if(useTex<1) b=.8*(1.-exp(-b*1.45));   /* (sin quemar los suelos y paneles de color) */ o=vec4(b,1.); return; }
   if(glow>0.){ float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(c.rgb*glow,fogc,f*.7),1.); return; }   // luces: sin sombreado
   if(glow<-2.5){ o=vec4(c.rgb,-glow-3.); return; }   /* haces de luz (checkpoints del motocross): color plano translúcido */
   if(glow<0.){ float l=.62+.38*abs(dot(n,normalize(vec3(.4,.85,.3)))); bool gold=glow<-1.&&glow>=-2.5; o=vec4(mix(c.rgb*l,gold?vec3(1.,.82,.3):vec3(.62,.86,1.),.45),gold?-glow-1.:-glow); return; }   /* fantasma: translúcido azulado */
@@ -301,12 +301,13 @@ void main(){ vec3 c = aa==1 ? fxaa(uv) : texture(C,uv).rgb;
         const VS = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
         const FS = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D S; uniform vec2 px; uniform vec2 dir; uniform int bright; out vec4 o;
+precision highp float; in vec2 uv; uniform sampler2D S; uniform vec2 px; uniform vec2 dir; uniform int bright; uniform highp sampler2D D; out vec4 o;
 void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-1;j<=2;j+=2) c+=texture(S,uv+vec2(float(i),float(j))*px).rgb; c*=.25;
-    float l=max(c.r,max(c.g,c.b)), sat=l-min(c.r,min(c.g,c.b)), k=smoothstep(.93-sat*.25,1.,l); o=vec4(c*k*k,1.); return; }   /* solo lo que casi satura (luces, sol, destellos); los colores vivos antes que el blanco (la nieve no se empaña) */
+    float l=max(c.r,max(c.g,c.b)), sat=l-min(c.r,min(c.g,c.b)), k=smoothstep(.93-sat*.25,1.,l); if(texture(D,uv).r>.9999) k*=smoothstep(.9,.98,l-sat);   /* el cielo no es una lámpara: de él solo brilla lo blanco puro (el sol); si no, clareaba el borde de árboles y montañas */
+    o=vec4(c*k*k,1.); return; }   /* solo lo que casi satura (luces, sol, destellos); los colores vivos antes que el blanco (la nieve no se empaña) */
   vec3 s=texture(S,uv).rgb*.227; const float w[4]=float[4](.194,.122,.054,.016);
   for(int i=0;i<4;i++){ vec2 d=dir*px*(float(i)+1.)*1.6; s+=(texture(S,uv+d).rgb+texture(S,uv-d).rgb)*w[i]; } o=vec4(s,1.); }`;
-        this.blP = prog(gl, VS, FS, []); this.BU = {}; for (const n of ['S', 'px', 'dir', 'bright']) this.BU[n] = gl.getUniformLocation(this.blP, n);
+        this.blP = prog(gl, VS, FS, []); this.BU = {}; for (const n of ['S', 'px', 'dir', 'bright', 'D']) this.BU[n] = gl.getUniformLocation(this.blP, n);
       }
       if (!this.blT || this.blW !== W || this.blH !== H) {
         if (this.blT) for (let i = 0; i < 2; i++) { gl.deleteTexture(this.blT[i]); gl.deleteFramebuffer(this.blF[i]); }
@@ -316,7 +317,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
           const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); this.blT.push(t); this.blF.push(f); }
         this.blW = W; this.blH = H;
       }
-      const U = this.BU; gl.useProgram(this.blP); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.postVao); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(U.S, 0);
+      const U = this.BU; gl.useProgram(this.blP); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.postVao); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ppD); gl.uniform1i(U.D, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(U.S, 0);
       const pass = (src, dst, bright, dx, dy, pw, ph) => { gl.bindFramebuffer(gl.FRAMEBUFFER, this.blF[dst]); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(U.bright, bright); gl.uniform2f(U.dir, dx, dy); gl.uniform2f(U.px, 1 / pw, 1 / ph); gl.drawArrays(gl.TRIANGLES, 0, 3); };
       pass(this.ppC, 0, 1, 0, 0, this.ppW, this.ppH);
       for (let k = 0; k < 2; k++) { pass(this.blT[0], 1, 0, 1, 0, W, H); pass(this.blT[1], 0, 0, 0, 1, W, H); }
