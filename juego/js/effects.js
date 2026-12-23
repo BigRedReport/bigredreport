@@ -90,7 +90,7 @@ void main(){ float a=vcol.a;
     }
     // un coche: polvo/agua según superficie y velocidad, marcas al derrapar o en tierra
     car(c, dt, id) {
-      const sp = V.len(c.v), R = c.R, fw = BRR.mv(R, [0, 0, -1]);
+      const sp = V.len(c.v), R = BRR.visR ? BRR.visR(c) : c.R, fw = BRR.mv(R, [0, 0, -1]);
       // aterrizaje tras un salto: nube de polvo alrededor (o salpicón)
       this.air = this.air || new Map(); const onG = c.W.some(w => w.contact), at = this.air.get(id) || 0;
       if (!onG) this.air.set(id, at + dt);

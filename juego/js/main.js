@@ -2119,7 +2119,7 @@
   function headlightsFrame(cam) {
     const A = R.atmos; if (!A || !A.lights || !R.mode) { R.headl = null; return; }
     const cars = [...humans.map(h => h.car), ...rivals.map(r => r.car)].filter(c => V.len(V.sub(c.p, cam)) < 90).sort((a, b) => V.len(V.sub(a.p, cam)) - V.len(V.sub(b.p, cam))).slice(0, 8), H = [];
-    for (const c of cars) { const Rm = c.R, b = c.def.box, d = V.norm(BRR.mv(Rm, [0, -0.1, -1]));
+    for (const c of cars) { const Rm = visR(c), b = c.def.box, d = V.norm(BRR.mv(Rm, [0, -0.1, -1]));
       const lt = c.lightT || 0, gc = [[1, 0.95, 0.8], [0.82, 0.9, 1], [1, 0.96, 0.88], [1, 0.78, 0.32]][lt];   // color de las luces del garaje
       const hls = c.def.headl || [-1, 1].map(sx => [b.c[0] + sx * b.h[0] * 0.62, b.c[1], b.c[2] - b.h[2] * 0.98]); for (const q of hls) { const p = V.add(c.p, BRR.mv(Rm, q)); H.push({ p, d, k: hls.length > 1 ? 2.4 : 4, t: lt });   // (coches con malla 3D: los faros donde están en la malla)
         if (fx && V.len(V.sub(c.p, cam)) > 1.7) { fx.glow(p, [gc[0], gc[1], gc[2], 0.5], 0.42); fx.glow(p, [Math.min(1, gc[0] + 0.05), Math.min(1, gc[1] + 0.05), Math.min(1, gc[2] + 0.1), 0.8], 0.14); } } }
@@ -2532,7 +2532,7 @@
     const k = at(hv * 0.15) * 0.4 + at(hv * 0.45) * 0.4 + at(hv * 0.75) * 0.2;
     // a qué lado del centro va (+ derecha de la marcha) y dónde estará dentro de un momento
     const rx = -tz * sg, rz = tx * sg, lat = (x - p.x * CSm) * rx + (z + p.z * CSm) * rz, lv = c.v[0] * rx + c.v[2] * rz, half = c._dh && h._dhk === q.k ? c._dh : (h._dhk = q.k, c._dh = lvl.halfAt ? lvl.halfAt(x, z) : (lvl.roadHalf || 7));
-    const pr = lat + lv * 0.75, ed = half - 2.2, ex = Math.max(0, Math.abs(pr) - ed), push = -Math.sign(pr) * Math.min(6.5, ex * 1.5); c.drRoad = { k, push }; }
+    const pr = lat + lv * 0.95, ed = half - 2.4, ex = Math.max(0, Math.abs(pr) - ed), push = -Math.sign(pr) * Math.min(8.5, ex * 1.8); c.drRoad = { k, push }; }
   function driftAssist(h) {
     const c = h.car; let a = [0, 0, 0]; if (!driftMode || h.race.phase !== 'race') { c.drAssist = c.drRoad = null; return; } if (c.driftN) driftRoad(h);
     const sp = Math.hypot(c.v[0], c.v[2]); if (sp < 4) { c.drAssist = null; return; }
@@ -2558,7 +2558,7 @@
     D.on = on; D.msg = Math.max(0, D.msg - dt);
     // marcador grande: el derrape en curso (puntos × combo) o lo último cobrado
     let el = h.dEl; if (!el) { el = h.dEl = document.createElement('div'); el.className = 'driftbig'; h.hud.appendChild(el); }
-    const txt = D.chain > 0 ? `<b>${Math.round(D.chain).toLocaleString()}</b>${D.mult > 1 ? `<i>×${D.mult.toFixed(1).replace('.0', '')}</i>` : ''}<span>${on ? 'DERRAPE ' + Math.round((D.angle || 0) * 57.3) + '°' : 'COMBO ' + Math.max(0, DRIFT_GAP - D.gap).toFixed(1) + ' s'}</span>`
+    const txt = D.chain > 0 ? `<b>${Math.round(D.chain).toLocaleString()}</b>${D.mult > 1 ? `<i>×${D.mult.toFixed(1).replace('.0', '')}</i>` : ''}<span>${on ? 'DERRAPE ' + Math.round(((D.angle || 0) + Math.abs(visAng(c))) * 57.3) + '°' : 'COMBO ' + Math.max(0, DRIFT_GAP - D.gap).toFixed(1) + ' s'}</span>`
       : D.msg > 0 ? (D.last === 'lost' ? '<b class="lost">¡Choque!</b><span>combo perdido</span>' : `<b class="got">${D.last}</b><span>puntos</span>`) : '';
     if (el.dataset.t !== txt) { el.dataset.t = txt; el.innerHTML = txt; } el.hidden = !txt;
     // online: puntos de todos (cada uno manda los suyos), libre como en solitario
@@ -3052,8 +3052,14 @@
       const on = N.on === 'steer' && SM, B = on ? SM : Rm, a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), Z = [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]], T0 = N.basis && [0, 1, 2].map(r => [0, 1, 2].map(q => N.basis[q][r])), M = mm3(B, T0 ? mm3(T0, Z) : N.tilt ? mm3(rX(-N.tilt), Z) : Z).map(r => r.map(x => x * k)), P = V.add(on ? SP : e, BRR.mv(B, N.pos.map(x => x * k))); if (on) cab(0.0018, 0.0036, N.draw, BRR.M4.fromRT(M, P)); else cab(I.front && !N.basis ? 0.00228 : I.front ? 0.0036 : 0.003, I.front && !N.basis ? 0.00355 : 0.0045, N.draw, BRR.M4.fromRT(M, P)); }
     R.gl.uniformMatrix4fv(R.U.VP, false, cabVP[1]);
   }
+  // modo drift: el coche se DIBUJA más de lado de lo que va (solo se ve: la conducción, los choques y los puntos usan el ángulo de verdad). Ruedas, sombra, humo, marcas y luces van con el dibujo
+  const VIS_K = 0.6, VIS_MAX = 1.22;
+  function visAng(c) { if (!driftMode || !c || c.driftMode && !c.driftN || c.grounded === 0) return 0; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs); if (sp < 3 || vf < 0) return 0;
+    const b = Math.atan2(vs, vf), ab = Math.abs(b), k = Math.max(0, Math.min(1, (ab - 0.06) / 0.14)) * Math.min(1, (sp - 3) / 5); return Math.sign(b) * Math.max(0, Math.min(ab * VIS_K, VIS_MAX - ab)) * k; }
+  function visR(c) { const e = visAng(c); if (!e) return c.R; const ca = Math.cos(e), sa = Math.sin(e); return mm3(c.R, [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]]); }
+  BRR.visR = visR;
   function drawCar(c, body, hide, dd = carDraw) {
-    let Rm = c.R; if (c.out) return;
+    let Rm = hide ? c.R : visR(c); if (c.out) return; const vA = hide ? 0 : visAng(c), M0 = c.R, vB = vA ? vA + Math.atan2(c.v[0] * M0[0][0] + c.v[1] * M0[1][0] + c.v[2] * M0[2][0], -(c.v[0] * M0[0][2] + c.v[1] * M0[1][2] + c.v[2] * M0[2][2])) : 0, stV = vA ? c.steerAng * 0.3 + Math.max(-0.66, Math.min(0.66, vB)) * Math.min(1, Math.abs(vA) * 6) : c.steerAng;   /* stV: de lado, las ruedas de delante miran hacia donde va el coche (contravolante) */
     // escúter: se inclina hacia dentro en las curvas (gira la carrocería y el piloto sobre el suelo, alrededor del eje de la marcha)
     let leanP = null;
     if (c.def.lean) { const sp = Math.hypot(c.v[0], c.v[2]), tgt = Math.max(-0.42, Math.min(0.42, -(c.steerAng || 0) * Math.min(1, sp / 9) * (window.BRR_LEANK || 1.4) * (c.def.leanK || 1)));
@@ -3074,7 +3080,7 @@
     c.W.forEach((w, i) => {
       const wd = dd.wheels[i]; if (!wd) return;
       const cc = [w.dx != null ? w.dx : w.c[0], w.c[1] + 0.3 - w.len, w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
-      const sa = -c.steerAng * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
+      const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
       const WK = c.def.wheelK || 1, Ry = [[cs * WK, 0, sn * WK], [0, WK, 0], [-sn * WK, 0, cs * WK]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];   // (wheelK: ruedas dibujadas más grandes en los coches que lo piden)
       if (camb) { const a = Math.sign(w.c[0]) * camb, ca = Math.cos(a), sa2 = Math.sin(a); R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, mm3([[ca, -sa2, 0], [sa2, ca, 0], [0, 0, 1]], Rx))), V.add(cp, BRR.mv(Rm, cc)))); return; }
       R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, Rx)), V.add(cp, BRR.mv(Rm, cc))));
@@ -3848,7 +3854,7 @@
   }
   function neonFrame() {   // neones: luz de color bajo la carrocería (como los coches tuneados)
     if (opt.noNeon) return;   /* opción «Sin neones»: no se ven los de nadie */
-    for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { if (!c || !c.neon || c.out || camDist(c.p) > 120) continue; const b = c.def.box, R = c.R, y = b.c[1] - b.h[1] + 0.12, pul = (c.neonK ?? 0.7) / 0.7;   // luz fija (sin destellos); la intensidad se elige en el garaje
+    for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { if (!c || !c.neon || c.out || camDist(c.p) > 120) continue; const b = c.def.box, R = visR(c), y = b.c[1] - b.h[1] + 0.12, pul = (c.neonK ?? 0.7) / 0.7;   // luz fija (sin destellos); la intensidad se elige en el garaje
       // mancha de luz en el suelo (rectángulo algo más grande que el coche, pegado al terreno) y un brillo en los bajos
       const rt = BRR.mv(R, [1, 0, 0]), fw = BRR.mv(R, [0, 0, 1]), cc = V.add(c.p, BRR.mv(R, [0, 0, b.c[2]])), W = b.h[0] * 2.0, L = b.h[2] * 1.45;
       const pt = (sx, sz) => { const q = V.add(cc, V.add(V.mul(rt, sx * W), V.mul(fw, sz * L))); return [q[0], lvl.terrain(q[0], q[2]) + 0.1, q[2]]; };
@@ -4247,7 +4253,7 @@
         { const c0 = h0.car, W = c0.W || []; if (c0.def.agile && W.length >= 2) { const fr = W.filter(w => w.steer), bk = W.filter(w => !w.steer), f = c0.forward(); if (fr.length && bk.length && !fr.some(w => w.contact) && bk.some(w => w.contact) && f[1] > 0.3) { if ((h0.whT = (h0.whT || 0) + dt) >= 3) achUnlock('mx_caballito'); } else h0.whT = 0; } }   /* caballito: rueda de delante en el aire y la de detrás en el suelo */ statAcc.km += Math.abs(humans[0].car.speed()) * dt / 1000; statAcc.t += dt; statAcc.veh = humans[0].car.def.name; }
       for (const hit of props.update(dt, realCars)) propSound(hit);
       for (const c of realCars) if (c.boostT > 0) c.boostT -= dt;
-      for (const c of realCars) if (c.nitroT > 0) { const tc = c._tint || (c._tint = (hexRGB(carCol(c)) || [255, 140, 30]).map(x => x / 255)); fx.flame(V.add(c.p, BRR.mv(c.R, c.def.nitro || [0, 0.4, c.def.box.c[2] + c.def.box.h[2]])), V.mul(c.forward(), -4), c.v, tc, (c.boostT || 0) > 0 ? 1.7 : 1.2); }
+      for (const c of realCars) if (c.nitroT > 0) { const tc = c._tint || (c._tint = (hexRGB(carCol(c)) || [255, 140, 30]).map(x => x / 255)); fx.flame(V.add(c.p, BRR.mv(visR(c), c.def.nitro || [0, 0.4, c.def.box.c[2] + c.def.box.h[2]])), V.mul(c.forward(), -4), c.v, tc, (c.boostT || 0) > 0 ? 1.7 : 1.2); }
       humans.forEach(h => fx.car(h.car, dt, 'p' + h.i)); rivals.forEach((r, k) => { if (camDist(r.car.p) < 160) fx.car(r.car, dt, 'r' + k); });
       if ((opt.damage !== '0' || trackTraffic) && !netRace) for (const c of realCars) damageFrame(c, dt);   // Kanjo Loop: los daños siempre cuentan
       for (const c of realCars) dentFrame(c);
@@ -4276,8 +4282,8 @@
       if (R.mode === 1 && R.shadowQ) {   // sombras en cada fotograma (a 30 Hz la del coche iba a saltos y parpadeaba)
         const c = h.car, fwd = c.forward(); R.shadowBegin(V.madd(c.p, [fwd[0], 0, fwd[2]], R.shadowRange * 0.45));
         R.drawDepth(statics); for (const o of props.list) { const dx = o.pos[0] - c.p[0], dz = o.pos[2] - c.p[2]; if (dx * dx + dz * dz < 40000) R.drawDepth(props.models.get(o.name), BRR.M4.fromRT(o.rot, o.pos)); }
-        for (const hh of humans) if (!hh.car.out) R.drawDepth(hh.draw, BRR.M4.fromRT(hh.car.R, hh.car.p));
-        for (const r of rivals) if (!r.car.out) R.drawDepth(r.draw, BRR.M4.fromRT(r.car.R, r.car.p));
+        for (const hh of humans) if (!hh.car.out) R.drawDepth(hh.draw, BRR.M4.fromRT(visR(hh.car), hh.car.p));
+        for (const r of rivals) if (!r.car.out) R.drawDepth(r.draw, BRR.M4.fromRT(visR(r.car), r.car.p));
         R.shadowEnd();
       }
       cabVP = [BRR.M4.mul(BRR.M4.persp(fov, aspect, 0.05, 60), view), BRR.M4.mul(proj, view)]; R.viewRect = [vx, vy, vw, vh];
