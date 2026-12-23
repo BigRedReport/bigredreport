@@ -246,6 +246,7 @@
     NEUMAT: { label: 'Muro de neumáticos (karting, 2,4 m)', fp: [-1.2, 1.2, -0.4, 0.4], build: neumat, merge: true },
     BARRERA: { label: 'Barrera de plástico (karting, 2 m)', fp: [-1, 1, -0.25, 0.25], build: barrera, merge: true },
     KCASETA: { label: 'Caseta de control (karting)', fp: [-6.3, 6.3, -3.3, 3.6], build: caseta } };
+  BRR.PROC_KIT = { kit, cyl, rnd };   // para drift_objs.js
   const SMN = { HUMO_ROJO: 'rojo', HUMO_AZUL: 'azul', HUMO_VERDE: 'verde', HUMO_AMAR: 'amarillo', HUMO_MORADO: 'morado', HUMO_BLANCO: 'blanco' };
   Object.assign(BRR.PROC_OBJS, { PACA: { label: 'Bala de paja', fp: [-1.2, 1.2, -0.45, 0.45], build: paca, merge: true, mx: 1 }, PACA_R: { label: 'Bala de paja con lona roja', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.82, 0.12, 0.1]), merge: true, mx: 1 },
     PACA_A: { label: 'Bala de paja con lona azul', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.12, 0.3, 0.75]), merge: true, mx: 1 }, PACA_M: { label: 'Bala de paja con lona amarilla', fp: [-1.2, 1.2, -0.45, 0.5], build: pacaB([0.95, 0.75, 0.1]), merge: true, mx: 1 },

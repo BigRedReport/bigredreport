@@ -1259,7 +1259,7 @@
       if (trackKanjo && trackKanjo.free) trackKanjo.free(); if (trackTraffic && trackTraffic.free) trackTraffic.free(); trackKanjo = lvl.kanjo && BRR.kanjo ? BRR.kanjo.build(lvl, R) : null; trackTraffic = trackKanjo ? BRR.kanjo.traffic(lvl, R, netRace ? (netRace.kjTraffic || 'normal') : ttMode ? 'normal' : opt.kjTraffic || 'normal')   /* contrarreloj: siempre con tráfico medio (misma dificultad para todos los tiempos) */ : null;   // modo Kanjo: tablero elevado, muros, farolas y ciudad
       if (cT && trackMerge.length && BRR.editor && BRR.editor.spline) {   // ninguna valla encima de la carretera (cruces) ni debajo de un puente
         const S = BRR.editor.spline(cT.road), HM = BRR.editor.halfs(cT, S), half = (cT.w || 14) / 2, G = new Map(), key = (x, z) => Math.floor(x / 24) + ',' + Math.floor(z / 24);
-        S.forEach((p, i) => { const x = p.x * 8, z = -p.z * 8, k = key(x, z); if (!G.has(k)) G.set(k, []); G.get(k).push([x, z, HM[i] - half]); });
+        S.forEach((p, i) => { const x = p.x * 8 * (cT.cellK || 1), z = -p.z * 8 * (cT.cellK || 1), k = key(x, z); if (!G.has(k)) G.set(k, []); G.get(k).push([x, z, HM[i] - half]); });
         for (const b of trackBridges) for (const q of b.axis) { const k = key(q[0], q[1]); if (!G.has(k)) G.set(k, []); G.get(k).push([q[0], q[1], q[2]]); }
         const near = (x, z) => { let m = 1e9; const cx = Math.floor(x / 24), cz = Math.floor(z / 24); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const q of G.get((cx + a) + ',' + (cz + c)) || []) { const d = Math.hypot(x - q[0], z - q[1]) - (q[2] || 0); if (d < m) m = d; } return m; };
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
@@ -2031,7 +2031,7 @@
     for (const o of list) { const k = Math.floor(o.x / BS) + ',' + Math.floor(o.z / BS); let b = blocks.get(k); if (!b) blocks.set(k, b = []); b.push(o); }
     const out = [];
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
-      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA', y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
+      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA' || !!BRR.PROC_OBJS[o.n].drape, y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
         for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]]));
         g.col.push(...src.col); g.lay.push(...src.lay); for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
       out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }
