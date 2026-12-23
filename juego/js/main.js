@@ -403,17 +403,28 @@
   }
   // cabeza del piloto elegido para llevarla en el coche (en el sitio "head" del vehículo), a tamaño real (~30 cm)
   const driverCache = new Map();
-  const HB_POSE = window.BRR_HBPOSE || { th: 1.3, inw: -0.02, spread: 0.32, spread2: 0.05, tDown: 0.25, tFwd: 0.9, sDown: 0.35, sFwd: -0.85 };
-  const JS_POSE = window.BRR_JSPOSE || { th: 1.2, inw: -0.05, spread: 0.45, spread2: 0.1, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.15 };
   // postura del piloto según el vehículo (null: vehículo cerrado, no se le ve; ahorra subir a la gráfica una figura que no se dibuja)
-  const RIDE = { JETSKI: 'ski', HOVERBIKE: 'bike', AVISPA: 'scoot', DIRTBIKE: 'mxp', SNOWBIKE: 'sled', QUAD: 'sled' };
+  // dónde va cada cosa en los vehículos en los que se ve al piloto entero (metros, en el sitio del vehículo; medido sobre su malla): asiento [alto, fondo], puño o volante [lado, alto, fondo] y suelo del estribo o pedal
+  const RIDER = window.BRR_RIDER || {
+    AVISPA: { seat: [-0.05, 0.2], grip: [0.29, 0.2, -0.21], foot: [0.12, -0.46, -0.06], lean: 0.1, knee: 0.25 },
+    DIRTBIKE: { seat: [0.1, 0.12], grip: [0.28, 0.3, -0.24], foot: [0.15, -0.45, 0.14], lean: 0.35, knee: 0.35, elbow: 0.9, toe: -0.1 },
+    SNOWBIKE: { seat: [0.25, 0.4], grip: [0.37, 0.4, 0.09], foot: [0.21, -0.02, 0.12], lean: 0.15, knee: 0.3 },
+    JETSKI: { seat: [0.4, 0.17], grip: [0.27, 0.6, -0.26], foot: [0.32, 0.13, 0.1], lean: 0.2, knee: 0.45 },
+    QUAD: { seat: [0.07, 0.12], grip: [0.23, 0.23, -0.24], foot: [0.21, -0.26, -0.04], lean: 0.2, knee: 0.45, elbow: 0.7 },
+    HOVERBIKE: { seat: [0.5, 0.38], grip: [0.23, 0.6, 0.02], foot: [0.21, 0.2, 0.42], lean: 0.5, knee: 0.4, toe: -0.35 },
+    KART: { seat: [-0.55, 0.14], grip: [0.115, -0.33, -0.19], foot: [0.1, -0.56, -0.62], lean: -0.12, knee: 0.25, elbow: 0.7, toe: 0.7 },
+    MOWER: { seat: [0.86, 0.8], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
+  // articulaciones de los dos cuerpos del juego (hombro, codo, puño, cadera, rodilla y tobillo), en las unidades del modelo y contando la altura desde arriba
+  const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };
   async function driverHead(ci, team, paint, def) {
-    if (def && !def.headPos) return null; const pose = (def && RIDE[def.name]) || 'sit';
+    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : 'sit';
     const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose; if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
     try {
       if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
-      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + team + '.3DW')), mod));
+      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, raw = BRR.parse3DW(A.get(bf + team + '.3DW')), JN = pose === 'sit' ? null : JOINTS[bf] || JOINTS.BLOKE, rTop = Math.min(...raw.verts.filter(Boolean).map(v => v[1]));
+      if (JN) raw.verts = raw.verts.concat(JN.map(q => [q[0], rTop + q[1], q[2]]));   // (las articulaciones se deforman con el cuerpo: niño, grande)
+      const body = smoothBody(morphBody(raw, mod)), body0 = mod && JN ? smoothBody(raw) : body;   // body0: el cuerpo sin deformar, para saber qué es brazo y qué es pierna
       // como en el menú: la cabeza encima del cuerpo; en el coche solo se ve de cintura para arriba
       const top = Math.min(...body.verts.filter(Boolean).map(v => v[1])), hb = Math.max(...head.verts.filter(Boolean).map(v => v[1]));
       const hxf = v => BRR.toGL(v[0] * hs, (v[1] - hb) * hs + top + 1, v[2] * hs), bxf = v => BRR.toGL(v[0], v[1], v[2]);
@@ -428,55 +439,38 @@
       const xm = Math.max(...body.verts.filter(Boolean).map(v => Math.abs(v[0]))), ax = xm * 0.6, sy = y0 + (hip - y0) * 0.17, AL = Math.max(1, hip - sy), th = 0.97, cT = Math.cos(th), sT = Math.sin(th);
       const mkArm = (th, inw) => { const cT = Math.cos(th), sT = Math.sin(th); return v => { if (!v || v[1] <= sy || v[1] >= hip + AL * 0.42 || Math.abs(v[0]) < (v[1] > sy + AL * 0.45 ? xm * 0.53 : ax)) return v;   /* bajo la axila, todo el brazo hasta la mano (antes la cara de dentro del antebrazo y el final de la mano se quedaban pegados al cuerpo y se estiraban) */ const sx = Math.sign(v[0]), rx = v[0] - sx * ax, ry = v[1] - sy, rz = v[2], t = Math.min(1, ry / AL);
         return [sx * ax + rx * 0.8 - sx * xm * inw * t, sy + ry * cT - rz * sT, ry * sT + rz * cT]; }; };
-      const arm = mkArm(th, 0.32), armSki = mkArm(JS_POSE.th, JS_POSE.inw);
+      const arm = mkArm(th, 0.32);
       const torso = { ...body, verts: body.verts.map(v => { v = arm(v); if (!v || v[1] <= hip) return v; const d = v[1] - hip; return d <= L * 0.5 ? [v[0], hip + d * 0.12, v[2] + d] : [v[0], hip + L * 0.06 + (d - L * 0.5) * 0.18, v[2] + d]; }) };
-      // en la moto de agua: a horcajadas, con las rodillas abiertas a los lados del asiento, los pies abajo en los reposapiés y los brazos al manillar
-      const mkSki = (P, armF) => ({ ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip) return v; const d = v[1] - hip, h = L * 0.5, d1 = Math.min(d, h), d2 = Math.max(0, d - h), sx = Math.sign(v[0]) || 1;
-        return [v[0] + sx * (d1 * P.spread + d2 * P.spread2), hip + d1 * P.tDown + d2 * P.sDown, v[2] + d1 * P.tFwd + d2 * P.sFwd]; }) }), torsoSki = mkSki(JS_POSE, armSki), torsoBike = mkSki(HB_POSE, mkArm(HB_POSE.th, HB_POSE.inw));   // moto aérea: rodillas hacia delante y pies atrás, en los estribos
       const pal = skinPal(charPalFor(team, paint), c.sk), tm = n => A.get(n + '.TM'), mk = t => { const mb = new BRR.MeshBuilder(pal); mb.addModel(t, v => place(bxf(v)), tm); mb.addModel(hatHead(c, head, v => place(hxf(v))), v => place(hxf(v)), tm); addAccs(mb, c, usedV(head).map(v => place(hxf(v)))); return R.upload(mb); };
-      const AV_POSE = window.BRR_AVPOSE || { th: 1.05, inw: 0.1, spread: 0.12, spread2: 0, tDown: 0, tFwd: 1, sDown: 0.74, sFwd: 0.42 },   // escúter: sentado encima del asiento, muslos sobre él y los pies en la plataforma
-        SB_POSE = window.BRR_SBPOSE || { th: 1.2, inw: -0.02, spread: 0.36, spread2: 0.06, tDown: 0.3, tFwd: 0.9, sDown: 0.95, sFwd: -0.2 };   // moto de nieve: a horcajadas, los pies en los estribos
-      if (pose === 'sit') out = mk(torso); else if (pose === 'ski') out = mk(torsoSki); else if (pose === 'bike') out = mk(torsoBike); else if (pose === 'scoot') out = mk(mkSki(AV_POSE, mkArm(AV_POSE.th, AV_POSE.inw))); else if (pose === 'sled') out = mk(mkSki(SB_POSE, mkArm(SB_POSE.th, SB_POSE.inw)));   // solo la postura que toca (antes se hacían las seis para cada piloto)
-      // piernas dobladas de verdad (girando cada tramo, no estirándolo): el muslo hacia delante y un poco abierto, la espinilla hacia abajo y atrás; así conservan su grosor
-      const mkBend = (P, armF) => { const LV = body.verts.filter(v => v && v[1] > hip + L * 0.1), xl = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, h = L * 0.5, rot = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
-        return { ...body, verts: body.verts.map(v => { v = armF(v); if (!v || v[1] <= hip) return v; const sd = Math.sign(v[0]) || 1, lx = v[0] - sd * xl, d = v[1] - hip;
-          const seg = (x, y, z, a, b) => { const [y1, z1] = rot(y, z, a); return [x + sd * Math.sin(b) * y1, y1 * Math.cos(b), z1]; };
-          if (d <= h) { const q = seg(lx, d, v[2], P.a1, P.b1); return [sd * xl + q[0], hip + q[1], q[2]]; }
-          const K = seg(0, h, 0, P.a1, P.b1), q = seg(lx, d - h, v[2], P.a2, P.b2); return [sd * xl + K[0] + q[0], hip + K[1] + q[1], K[2] + q[2]]; }) }; };
-      // moto de cross: el cuerpo del juego con las piernas giradas como piezas rígidas (cadera y rodilla con su pivote y una mezcla corta en la articulación): no se estira ni se aplasta nada
-      const mkRig = (P, armF) => { const LV = body.verts.filter(v => v && v[1] > hip), cxL = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, czL = LV.length ? LV.reduce((a, v) => a + v[2], 0) / LV.length : 0, kn = hip + L * P.kn;
-        const R = (p, c, ax, ang) => { const y = p[1] - c[1], z = p[2] - c[2], x = p[0] - c[0], ca = Math.cos(ang), sa = Math.sin(ang);   // ax 0: gira en el plano y-z (hacia delante); ax 1: en el plano x-y (abrir)
-          return ax ? [c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, p[2]] : [p[0], c[1] + y * ca - z * sa, c[2] + y * sa + z * ca]; };
-        const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, band = L * 0.08;
-        return { ...body, verts: body.verts.map(v => { const v0 = v; v = armF(v); if (!v || v !== v0 && Math.abs(v0[0]) > 10.2 || v[1] <= hip - band) return v; const sd = Math.sign(v[0]) || 1, H = [sd * cxL, hip, czL], K0 = [sd * cxL, kn, czL];
-          const thigh = q => R(R(q, H, 0, P.a1), H, 1, -sd * P.b1);   // muslo: hacia delante (y un poco abierto)
-          let K = thigh(K0); const shin = q => { const r = R(q, K0, 0, P.a2); return thigh(r); };
-          const wT = sm((v[1] - hip + band) / (2 * band)), wS = sm((v[1] - kn + band) / (2 * band));
-          const pT = thigh(v), pS = shin(v), pT2 = v.map((x, i) => x + (pT[i] - x) * wT); return pT2.map((x, i) => x + (pS[i] - x) * wS); }) }; };
-      // brazos también como piezas rígidas: el brazo (lo que queda fuera del tronco, |x| > 9) gira en el hombro y el antebrazo en el codo; el tronco no se toca
-      const rigArms = P => { const yS = y0 + (y1 - y0) * 0.14, yE = y0 + (y1 - y0) * 0.37, AV = body.verts.filter(v => v && Math.abs(v[0]) > 10 && v[1] > yS), zA = AV.length ? AV.reduce((a, v) => a + v[2], 0) / AV.length : 0;
-        const R = (p, c, ang) => { const y = p[1] - c[1], z = p[2] - c[2], ca = Math.cos(ang), sa = Math.sin(ang); return [p[0], c[1] + y * ca - z * sa, c[2] + y * sa + z * ca]; }, sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-        return v => { if (!v || v[1] > y0 + (y1 - y0) * 0.67) return v; const wx = sm((Math.abs(v[0]) - (v[1] > hip - 3 ? 10.2 : 8.6)) / 1.2), wy = sm((v[1] - (yS - 3)) / 3); const w = wx * wy; if (w <= 0) return v;   /* (por debajo de la cadera solo las manos, que quedan más fuera que las piernas) */ const sd = Math.sign(v[0]) || 1, S = [sd * 12, yS - 1, zA], E0 = [sd * 12.5, yE, zA];
-          const up = q => R(q, S, P.s1), fo = q => up(R(q, E0, P.e1)), we = sm((v[1] - yE + 1.5) / 3), a = up(v), b = fo(v), q = a.map((x, i) => x + (b[i] - x) * we);
-          return v.map((x, i) => x + (q[i] - x) * w); }; };
-      // a piezas, como los muñecos articulados del original: cada cara va entera con su pieza (tronco, brazo, antebrazo, muslo, espinilla) y cada pieza gira en su articulación. Nada se estira
-      const mkParts = P => { const H = y1 - y0, yS = y0 + H * 0.14, yE = y0 + H * 0.37, yHand = y0 + H * 0.67, kn = hip + L * P.kn, V0 = body.verts, nv = [], nf = [];
-        const cen = idx => { const c = [0, 0, 0]; for (const i of idx) for (let a = 0; a < 3; a++) c[a] += V0[i][a] / idx.length; return c; };
-        const AV = V0.filter(v => v && Math.abs(v[0]) > 10.5 && v[1] > yS && v[1] < yHand), zA = AV.length ? AV.reduce((a, v) => a + v[2], 0) / AV.length : 0;
-        const LV = V0.filter(v => v && v[1] > hip + 2 && Math.abs(v[0]) < 10), cxL = LV.length ? LV.reduce((a, v) => a + Math.abs(v[0]), 0) / LV.length : 4, czL = LV.length ? LV.reduce((a, v) => a + v[2], 0) / LV.length : 0;
-        const Rx = (p, c, ang) => { const y = p[1] - c[1], z = p[2] - c[2], ca = Math.cos(ang), sa = Math.sin(ang); return [p[0], c[1] + y * ca - z * sa, c[2] + y * sa + z * ca]; };   // hacia delante
-        const Rz = (p, c, ang) => { const x = p[0] - c[0], y = p[1] - c[1], ca = Math.cos(ang), sa = Math.sin(ang); return [c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, p[2]]; };   // abrir hacia fuera
-        const part = (c) => { const ax = Math.abs(c[0]), sd = Math.sign(c[0]) || 1;
-          if (ax > 9.6 && c[1] > yS && c[1] < yHand) return { sd, k: c[1] < yE ? 'arm' : 'fore' };
-          if (c[1] > hip) return { sd, k: c[1] < kn ? 'thigh' : 'shin' };
-          return null; };
-        const xf = (p, pt) => { const sd = pt.sd;
-          if (pt.k === 'arm' || pt.k === 'fore') { const S = [sd * 12, yS - 1, zA], E = [sd * 12.5, yE, zA]; let q = pt.k === 'fore' ? Rx(p, E, P.e1) : p; return Rz(Rx(q, S, P.s1), S, sd * P.sOut); }
-          const Hp = [sd * cxL, hip, czL], K = [sd * cxL, kn, czL]; let q = pt.k === 'shin' ? Rx(p, K, P.a2) : p; return Rz(Rx(q, Hp, P.a1), Hp, -sd * P.b1); };
-        for (const f of body.faces) { if (f.tex || !f.idx || f.idx.some(i => !V0[i])) { nf.push(f); continue; } const pt = part(cen(f.idx)), base = nv.length;
-          for (const i of f.idx) nv.push(pt ? xf(V0[i], pt) : V0[i].slice()); nf.push({ ...f, idx: f.idx.map((_, k) => base + k) }); }
-        return { ...body, verts: nv, faces: nf }; };
-      const MX_POSE = window.BRR_MXPOSE || { kn: 0.5, a1: 1.4, b1: 0.1, a2: -1.6, s1: 1.0, e1: 0.5, sOut: 0.05 }; if (pose === 'mxp') out = mk(mkParts(MX_POSE));   // moto de cross: rodillas bien abiertas a los lados del depósito y los pies atrás, en los estribos
+      if (!JN) out = mk(torso); else {
+        // postura con articulaciones: la cadera va al asiento, las manos a los puños y los pies a los estribos; codos y rodillas salen de lo que miden sus brazos y piernas (vale para cualquier personaje)
+        const T = RIDER[def.name], hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), P0 = v => place(bxf(v)), V0 = body.verts, U0 = body0.verts.length === V0.length ? body0.verts : V0, J = V0.slice(-6), I = U0.slice(-6), u = Math.abs(P0([0, 1, 0])[1] - P0([0, 0, 0])[1]);
+        const add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w), sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+        const rx = (q, a) => [q[0], q[1] * Math.cos(a) - q[2] * Math.sin(a), q[1] * Math.sin(a) + q[2] * Math.cos(a)];
+        const turn = (A, B) => { const a = unit(A), b = unit(B), w = cross(a, b), c = dot(a, b), k = 1 / (1 + Math.max(-0.999, c)); return q => { const wq = cross(w, q), ww = cross(w, wq); return [0, 1, 2].map(i => q[i] + wq[i] + ww[i] * k); }; };   // giro más corto que lleva A a B
+        const bend = (A, C, l1, l2, pole) => { const d0 = sub(C, A), d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min((l1 + l2) * 0.99, len(d0))), n = unit(d0), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), p = unit(sub(pole, n.map(v => v * dot(pole, n)))); return [add(add(A, n, a), p, h), add(A, n, d)]; };   // codo o rodilla
+        const Jp = sd => J.map(q => P0([q[0] * sd, q[1], q[2]])), hip0 = P0([0, J[3][1], J[3][2]]), seat = loc([0, T.seat[0], T.seat[1]]), hipT = add(seat, [0, u * 5, 0]), mv = sub(hipT, hip0);
+        let lean = T.lean || 0; const arms = [1, -1].map(Jp), l1 = len(sub(arms[0][1], arms[0][0])), l2 = len(sub(arms[0][2], arms[0][1])), shoulder = (q, l) => add(rx(sub(q, hip0), -l), hipT);
+        while (lean < 0.95 && len(sub(loc(T.grip), shoulder(arms[0][0], lean))) > (l1 + l2) * 0.96) lean += 0.03;   // si no llega con los brazos, se echa hacia delante
+        const L = [1, -1].map((sd, k) => { const q = arms[k], S = shoulder(q[0], lean), g = loc([T.grip[0] * sd, T.grip[1], T.grip[2]]), [E, W] = bend(S, g, l1, l2, [sd * (T.elbow || 0.45), -1, 0.35]), H = add(q[3], mv), f = add(loc([T.foot[0] * sd, T.foot[1], T.foot[2]]), [0, Math.abs(P0([0, y1, 0])[1] - q[5][1]), 0]), [K, F] = bend(H, f, len(sub(q[4], q[3])), len(sub(q[5], q[4])), [sd * (T.knee || 0.3), 0.55, -1]);
+          return { q, S, E, W, H, K, F, a1: turn(sub(q[1], q[0]), sub(E, S)), a2: turn(sub(q[2], q[1]), sub(W, E)), t1: turn(sub(q[4], q[3]), sub(K, H)), t2: turn(sub(q[5], q[4]), sub(F, K)) }; });
+        // qué vértices son del brazo: los que se alcanzan por la malla desde el codo sin pasar por el tronco (en el cuerpo de mujer las manos van apoyadas en la cadera)
+        const nb = V0.map(() => []), hA = I[0][1]; for (const f of body.faces) if (f.idx) for (let k = 0; k < f.idx.length; k++) { const a = f.idx[k], b = f.idx[(k + 1) % f.idx.length]; nb[a].push(b); nb[b].push(a); }
+        const xB = bf === 'WOMAN' ? 7.35 : 8.3, isArm = new Uint8Array(V0.length), wall = v => v[1] < hA + (I[1][1] - hA) * 0.9 && Math.abs(v[0]) < xB, st = []; const WM = bf === 'WOMAN'; U0.forEach((v, i) => { if (v && nb[i].length && (WM ? v[0] : Math.abs(v[0])) > I[1][0] * 0.88 && Math.abs(v[1] - I[1][1]) < 5) { isArm[i] = 1; st.push(i); } });
+        while (st.length) { const i = st.pop(); for (const j of nb[i]) if (!isArm[j] && U0[j] && (WM || !wall(U0[j]))) { isArm[j] = 1; st.push(j); } }
+        if (WM) { const RA = U0.filter((v, i) => isArm[i]); U0.forEach((v, i) => { if (v && nb[i].length && v[0] < 0 && RA.some(r => (r[0] + v[0]) ** 2 + (r[1] - v[1]) ** 2 + (r[2] - v[2]) ** 2 < (v[0] < -8.5 && v[1] > hA + 2 && v[1] < hA + 17 ? 12 : 2.5))) isArm[i] = 1; }); }   // la mano izquierda está soldada a la cadera: ese brazo se reconoce por ser el reflejo del derecho
+        const arms0 = i => isArm[i], cl = new Map(), clone = i => { if (!cl.has(i)) { cl.set(i, V0.length); V0.push(V0[i]); if (U0 !== V0) U0.push(U0[i]); } return cl.get(i); }, skin = f => { const q = f.color * 3; return f.color >= 240 && f.color < 246 || f.color >= 10 && f.color < 16 || !f.tex && Math.min(pal[q], pal[q + 1], pal[q + 2]) > 90; };   // piel o puño blanco
+        const pants = (body.faces.find(f => f.idx && !f.tex && f.idx.every(i => U0[i] && U0[i][1] > I[3][1] + 4 && U0[i][1] < I[4][1])) || {}).color;
+        const faces = body.faces.map(f => { if (!WM || !f.idx || f.idx.some(i => !U0[i] || U0[i][1] < hA + 14)) return f; const n = f.idx.filter(arms0).length; if (n === f.idx.length || !n && !(skin(f) && f.idx.every(i => U0[i][1] < hA + 26))) return f; return { ...f, color: skin(f) ? pants : f.color, idx: f.idx.map(i => isArm[i] ? clone(i) : i) }; });   // donde la mano tocaba la cadera: esas caras se quedan en el pantalón
+        if (WM && pants != null) { const b = V0.length, cy = I[3][1] - 3, Q = [[6.1, cy, -1], [-6.1, cy, -1], [0, cy - 5, -1], [0, cy + 5, -1], [0, cy, 1.8], [0, cy, -3.8]]; for (const q of Q) { V0.push(q); if (U0 !== V0) U0.push(q); } for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) faces.push({ idx: [b + x, b + y, b + z], color: pants, two: true }); }   // relleno por dentro: a la malla le falta un trocito debajo de la mano derecha
+        const kn = I[4][1], an = I[5][1], hy = I[3][1], torsoX = (v, q) => add(rx(sub(q, hip0), -lean * sm((hy + 1 - v[1]) / 11)), hipT), foot = q => rx(q, T.toe || 0);
+        const NV = V0.map((v0, i) => { if (!v0) return v0; const v = U0[i] || v0, p = P0(v0), t = torsoX(v, p);
+          if (isArm[i]) { const l = L[v[0] >= 0 ? 0 : 1], q = l.q, a = add(l.a1(sub(p, q[0])), l.S), b = add(l.a2(sub(p, q[1])), l.E), al = [0, 1, 2].reduce((s, k) => s + (I[2][k] - I[1][k]) * ((k ? v[k] : Math.abs(v[0])) - I[1][k]), 0) / Math.max(1, len(sub(I[2], I[1]))), w = sm((al + 1.8) / 3.6);
+            return mix(t, mix(a, b, w), v[1] < hA + 8 ? sm((Math.abs(v[0]) - xB) / 2.2) : 1); }
+          const leg = l => { const q = l.q, a = add(l.t1(sub(p, q[3])), l.H), b = add(l.t2(sub(p, q[4])), l.K), c = add(foot(sub(p, q[5])), l.F); return mix(mix(a, b, sm((v[1] - kn + 2.2) / 4.4)), c, sm((v[1] - an + 1.5) / 2.5)); }, wl = sm((v[1] - hy + 2) / 6);
+          return wl <= 0 ? t : mix(t, mix(leg(L[1]), leg(L[0]), sm((v[0] + 1.2) / 2.4)), wl); });
+        const n0 = P0([0, top, 0]), n1 = add(rx(sub(n0, hip0), -lean), hipT), hl = -lean * 0.25, hf = v => add(rx(sub(place(hxf(v)), n0), hl), n1), id = v => v;
+        const mb = new BRR.MeshBuilder(pal); mb.addModel({ ...body, faces, verts: NV }, id, tm); mb.addModel(hatHead(c, head, hf), hf, tm); addAccs(mb, c, usedV(head).map(hf)); out = R.upload(mb); }
     } catch (e) { console.warn('piloto', e); }
     driverCache.set(key, out); return out;
   }
@@ -1394,11 +1388,11 @@
   // (uno nuevo por cada color al azar de los rivales): tras muchas carreras seguidas los móviles se quedaban sin memoria de vídeo
   function freeCars() {
     for (const o of [...humans, ...rivals]) { R.free(o.draw); o.draw = []; } for (const m of driverCache.values()) R.free(m); driverCache.clear();
-    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); if (v.interior) { R.free(v.interior.body); if (v.interior.steer) R.free(v.interior.steer.draw); } } vdCache.clear();
+    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); if (v.interior) { R.free(v.interior.body); if (v.interior.steer) R.free(v.interior.steer.draw); for (const n of v.interior.needles || []) R.free(n.draw); } } vdCache.clear();
     for (const [k, q] of rimCache) if (q.lvl !== lvl) rimCache.delete(k); if (fx && fx.dispose) fx.dispose(); carDraw = null; humans = []; rivals = [];
   }
   function vehDraw(d) { const k = d.name; if (vdCache.has(k) && vdCache.get(k).lvl === lvl) return vdCache.get(k).v;
-    const v = { brake: d.brake ? R.upload(d.brake) : null, wheels: d.wheelMeshes.map(m => m ? R.upload(m) : null), deco: d.decoParts.map(x => ({ ...x, draw: R.upload(x.mesh) })), interior: d.interior ? { src: d.interior, body: R.upload(d.interior.mesh), steer: d.interior.steer ? { ...d.interior.steer, draw: R.upload(d.interior.steer.mesh) } : null } : null }; vdCache.set(k, { lvl, v }); return v; }
+    const v = { brake: d.brake ? R.upload(d.brake) : null, wheels: d.wheelMeshes.map(m => m ? R.upload(m) : null), deco: d.decoParts.map(x => ({ ...x, draw: R.upload(x.mesh) })), interior: d.interior ? { src: d.interior, needles: d.interior.needles ? d.interior.needles.map(n => ({ ...n, draw: R.upload(n.mesh) })) : null, body: R.upload(d.interior.mesh), steer: d.interior.steer ? { ...d.interior.steer, draw: R.upload(d.interior.steer.mesh) } : null } : null }; vdCache.set(k, { lvl, v }); return v; }
   // carrera de una marioneta de red: lo que se sabe de ella llega en sus mensajes
   function puppetRace(ent, laps) { return { laps, lapTimes: [], ev: [], phase: 'race', get finishT() { return ent.fin; }, score: () => ent.sc || 0, reset() { ent.fin = null; ent.sc = 0; }, update() { } }; }
   // ---------- online: estado ----------
@@ -2119,7 +2113,7 @@
     const cars = [...humans.map(h => h.car), ...rivals.map(r => r.car)].filter(c => V.len(V.sub(c.p, cam)) < 90).sort((a, b) => V.len(V.sub(a.p, cam)) - V.len(V.sub(b.p, cam))).slice(0, 8), H = [];
     for (const c of cars) { const Rm = c.R, b = c.def.box, d = V.norm(BRR.mv(Rm, [0, -0.1, -1]));
       const lt = c.lightT || 0, gc = [[1, 0.95, 0.8], [0.82, 0.9, 1], [1, 0.96, 0.88], [1, 0.78, 0.32]][lt];   // color de las luces del garaje
-      for (const sx of [-1, 1]) { const hl = c.def.headl, p = V.add(c.p, BRR.mv(Rm, hl ? hl[sx < 0 ? 0 : 1] : [b.c[0] + sx * b.h[0] * 0.62, b.c[1], b.c[2] - b.h[2] * 0.98])); H.push({ p, d, k: 2.4, t: lt });   // (coches con malla 3D: los faros donde están en la malla)
+      const hls = c.def.headl || [-1, 1].map(sx => [b.c[0] + sx * b.h[0] * 0.62, b.c[1], b.c[2] - b.h[2] * 0.98]); for (const q of hls) { const p = V.add(c.p, BRR.mv(Rm, q)); H.push({ p, d, k: hls.length > 1 ? 2.4 : 4, t: lt });   // (coches con malla 3D: los faros donde están en la malla)
         if (fx) { fx.glow(p, [gc[0], gc[1], gc[2], 0.5], 0.42); fx.glow(p, [Math.min(1, gc[0] + 0.05), Math.min(1, gc[1] + 0.05), Math.min(1, gc[2] + 0.1), 0.8], 0.14); } } }
     R.headl = H;
   }
@@ -3023,9 +3017,11 @@
     const Rm = c.R, hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
     const cab = (z0, z1, d, W) => R.cabin(cabVP[0], z0, z1, () => R.drawGlow(d, W, 10));
     dialsFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
+    if (I.needles) for (const N of I.needles) { const fr = Math.max(0, Math.min(1.03, N.kind === 'rpm' ? c.rpm() / 255 : Math.abs(c.speed()) * 3.6 / N.max)); N.v = N.v == null ? fr : N.v + (fr - N.v) * 0.25;   // agujas de verdad (cabinas del Kanjo)
+      const a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), M = mm3(Rm, [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]).map(r => r.map(x => x * k)); cab(0.003, 0.0045, N.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, N.pos.map(x => x * k))))); }
     if (I.steer) { const t = I.steer.tilt, a = -c.steerAng * 2.5, ct = Math.cos(t), st = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
       const Rt = [[1, 0, 0], [0, ct, -st], [0, st, ct]], Rz = [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]], M = mm3(Rm, mm3(Rt, Rz)).map(r => r.map(x => x * k));
-      cab(0, 0.004, I.steer.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, I.steer.pos.map(x => x * k))))); }   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
+      cab(I.needles ? 0.002 : 0, 0.004, I.steer.draw, BRR.M4.fromRT(M, V.add(e, BRR.mv(Rm, I.steer.pos.map(x => x * k))))); }   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
     R.gl.uniformMatrix4fv(R.U.VP, false, cabVP[1]);
   }
   function drawCar(c, body, hide, dd = carDraw) {
