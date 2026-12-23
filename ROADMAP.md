@@ -257,4 +257,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Memoria gráfica, seguridad del online, garaje completo online y arreglos (1.2.16)
 - [x] Interiores originales, circuitos propios repasados, menús con mando y rivales que guardan nitro para los saltos (1.2.17)
 - [x] Interiores mejorados con brazos, cabinas y manillares para todos los vehículos, decoraciones RGB en Grand Prix, faros y posturas (1.3)
+- [x] Logo con el color del equipo detrás y garaje sin número en las puertas (1.3.1)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
