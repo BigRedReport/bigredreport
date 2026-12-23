@@ -7,6 +7,13 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.4**
+- Creador de mapas: puentes, ancho por tramos, salida a elegir, tamaño del circuito y circuitos al azar.
+- Objetos y temas con foto y nombre claro, por categorías; objetos en fila, elegir con recuadro y goma.
+- Avisos antes de probar (cruces, tramos que se pisan, curvas muy cerradas), longitud y tiempo aproximado de vuelta.
+- «Desde aquí»: empiezas a conducir donde estás mirando. Botón para publicar dentro del editor.
+- Arreglos: la carretera se retorcía en las curvas al dibujarla, salía de otro color tras abrir un mapa de Kanjo o motocross, la portada no se actualizaba y deshacer no incluía los ajustes.
+
 **Novedades de la 1.3.1**
 - Logo del equipo: en los coches nuevos lleva detrás el color de tu equipo (o el que hayas elegido), en vez de un cuadro negro.
 - Garaje: se quita la opción del número en las puertas.
