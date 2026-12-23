@@ -24,16 +24,17 @@
       const k = c.map(x => Math.round(x * 12)).join(), q = by.get(k) || { a: 0, c }; q.a += up; by.set(k, q); if (!best || q.a > best.a) best = q; }
     const mb = new BRR.MeshBuilder(I.pal); for (const [k, q] of I.mesh.groups) { const n = mb.group(k); for (const f in q) if (Array.isArray(q[f])) n[f] = q[f].slice(); }
     for (const [k, v] of I.mesh.textures) mb.textures.set(k, v instanceof Uint8Array ? new Uint8Array(v) : v);
-    const c = mb.groups.get('COLOR'); if (c && best) { const m = Math.max(...best.c); for (let i = 0; i < c.col.length; i += 3) { const x = Math.max(c.col[i], c.col[i + 1], c.col[i + 2]), y = Math.min(c.col[i], c.col[i + 1], c.col[i + 2]); if (x > 0.2 && (x - y) / x > 0.6) for (let a = 0; a < 3; a++) c.col[i + a] = best.c[a] * Math.min(1, x / 0.9 + 0.1); } }
+    if (!best && mesh.hoodCol) best = { c: mesh.hoodCol }; const c = mb.groups.get('COLOR'); if (c && best) { const m = Math.max(...best.c); for (let i = 0; i < c.col.length; i += 3) { const x = Math.max(c.col[i], c.col[i + 1], c.col[i + 2]), y = Math.min(c.col[i], c.col[i + 1], c.col[i + 2]); if (x > 0.2 && (x - y) / x > 0.6) for (let a = 0; a < 3; a++) c.col[i + a] = best.c[a] * Math.min(1, x / 0.9 + 0.1); } }
     return { ...I, mesh: mb }; }
   /* logo del equipo en los coches nuevos (no tienen hueco de logo en sus texturas): una calcomanía a cada lado, sobre la carrocería (puerta, costado o carenado),
      buscada lanzando rayos contra la malla; del tamaño que quepa */
   function addLogo(d, extra) {
-    if (!d || !d.mesh || !d.mesh.groups) return; const g0 = d.mesh.groups.get('COLOR'); if (!g0 || !g0.pos.length) return;
+    if (!d || !d.mesh || !d.mesh.groups) return; const g0 = d.mesh.groups.get('COLOR'); if (!d.rrLogo && (!g0 || !g0.pos.length)) return;
     let img = extra.logoHi || null;
     if (!img) { const L = extra.logo || d.teamLogo; if (!L) return; const bg = extra.logo ? (extra.paint || [200, 200, 200]) : null, data = new Uint8Array(40 * 40 * 4);
       for (let i = 0; i < 1600; i++) { const a = bg ? L[i * 4 + 3] / 255 : 1; for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(L[i * 4 + c] * a + (bg ? bg[c] : 0) * (1 - a)); data[i * 4 + 3] = 255; }
       img = { w: 40, h: 40, data }; }
+    if (d.rrLogo) { const g = d.mesh.group('tex:LOGOHI'), UV = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(...d.rrLogo[j]); g.uv.push(...UV[j]); g.lay.push(4); } d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true }); return; }   // Grand Prix: en el capó
     const P = g0.pos, nT = P.length / 9; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], P[i + a]); mx[a] = Math.max(mx[a], P[i + a]); }
     const H = mx[1] - mn[1], Lz = mx[2] - mn[2];
@@ -90,7 +91,7 @@
     const gl = extra.glass ? extra.glass.map(v => v / 255 * 0.8) : null;   // cristales del garaje
     const NM = String(name).toUpperCase();
     if (NM === 'CIVICO') return civico(d, (extra.paint || [215, 40, 30]).map(v => v / 255), gl);
-    if (BRR.RR_MESH && BRR.RR_MESH[NM]) return rrcar(d, NM, gl);
+    if (BRR.RR_MESH && BRR.RR_MESH[NM]) return rrcar(d, NM, gl, extra.paint);
     if (NM === 'GT') return gt(d, (extra.paint || [200, 30, 26]).map(v => v / 255), 'GT', gl);
     if (NM === 'GTS') return gt(d, (extra.paint || [30, 90, 200]).map(v => v / 255), 'GTS', gl, 'sprint');   // la variante del GT: mismo coche, otra carrocería
     if (NM === 'ZETA35' && !(BRR.KJ_MESH && BRR.KJ_MESH.ZETA35)) return zeta(d, (extra.paint || [235, 150, 30]).map(v => v / 255), gl);
@@ -665,13 +666,40 @@
     return { ...d, gearF, name: 'CIVICO', vname: 'CIVICO', mesh: body.mb, brake: body.brake, wheels: W, box: { c: [0, 0.1, -0.07], h: [0.86, 0.5, 2.0] }, interior: null, logoSlot: false,
       brakeSpots: [[-0.56, 0.78 + G0, 1.84], [0.56, 0.78 + G0, 1.85]], headl: [[-0.56, 0.59 + G0, -1.85], [0.6, 0.59 + G0, -1.85]], nitro: [0.35, 0.22 + G0, 1.9], decoParts: [], headPos: null };
   }
-  // ---------- coches del Grand Prix (rr64_data.js): su carrocería con sus colores y las ruedas del juego; motor, marchas y normas del GT ----------
-  function rrcar(d, NM, gl) {
-    const M = BRR.RR_MESH[NM], { W, M: WM, G } = placeWheels(d, M.front, M.rear, [0.75, 0.76, 0.79]), [mn, mx] = M.ext;
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G + 0.04 }, k => M.cols[k] || [0.6, 0.6, 0.6], null, false), gearF = d.gearF.map(r => [r[0] * 1.55, r[1] * 2.0, ...r.slice(2)]);   // como el GT
-    const zb = mx[2] - 0.05, yb = G + 0.62;
-    return { ...d, gearF, name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + 0.04 + (Math.max(0.1, mn[1]) + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [Math.max(0.85, mx[0] - 0.05), (mx[1] - Math.max(0.1, mn[1])) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
-      brakeSpots: [[-0.6, yb, zb], [0.6, yb, zb]], nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
+  // ---------- coches del Grand Prix (rr64_data.js): malla low-poly con su decoración (una textura por coche, hecha por tools/gp/librea_build.py) y las ruedas del juego; motor, marchas y normas del GT ----------
+  const rrPix = new Map();   // textura ya leída: cada píxel lleva en los dos bits bajos del rojo qué es (0 pintura, 1 pieza, 2 tira RGB, 3 faro o piloto)
+  const rrLoad = NM => { if (!rrPix.has(NM)) rrPix.set(NM, new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); ok({ w: im.width, h: im.height, data: g.getImageData(0, 0, im.width, im.height).data }); }; im.onerror = ko; im.src = BRR.RR_MESH[NM].tex; })); return rrPix.get(NM); };
+  const toHsl = (r, g, b) => { const x = Math.max(r, g, b), n = Math.min(r, g, b), l = (x + n) / 2, d = x - n; if (!d) return [0, 0, l]; return [(x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, d / (1 - Math.abs(2 * l - 1)), l]; };
+  const toRgb = (h, s, l) => { const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+  // la decoración con el color elegido (o el del rival): gira todos los tonos a la vez, así cada piloto lleva la suya; con blanco, gris o negro cambia solo el color principal y los dibujos siguen con los suyos
+  function rrTint(T, prim, paint) { const { w, h, data } = T, out = new Uint8Array(w * h * 4), A = toHsl(...prim.map(v => v / 255)), B = paint ? toHsl(...paint.map(v => v / 255)) : null, grey = B && (B[1] < 0.18 || B[2] < 0.08 || B[2] > 0.94), dh = B && !grey ? B[0] - A[0] : 0, memo = new Map();
+    for (let i = 0; i < data.length; i += 4) { const k = data[i] & 3, key = data[i] << 16 | data[i + 1] << 8 | data[i + 2]; let c = memo.get(key);
+      if (c === undefined) { let q = [data[i] & 252, data[i + 1], data[i + 2]]; if (B && k === 0) { const H = toHsl(q[0] / 255, q[1] / 255, q[2] / 255); if (H[1] > 0.2 && H[2] > 0.09) { const hd = Math.abs((H[0] - A[0] + 1.5) % 1 - 0.5), kg = grey ? 1 - Math.max(0, Math.min(1, (hd - 0.07) / 0.09)) : 0, a = toRgb((H[0] + dh + 2) % 1, H[1], H[2]), b = Math.max(0.05, Math.min(0.95, B[2] + (H[2] - A[2]) * 0.6)); q = a.map(v => Math.round((v * (1 - kg) + b * kg) * 255)); } }
+        c = q; memo.set(key, c); }
+      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = k === 2 ? 191 : k === 3 ? 225 : k === 1 ? 253 : 255; }   // el alfa dice al dibujar cuánto luce
+    if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return { w, h, data: out, smooth: true, led: true };
+    const w2 = w >> 1, h2 = h >> 1, o2 = new Uint8Array(w2 * h2 * 4); for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let a = 0; a < 4; a++) { const p = (y * 2 * w + x * 2) * 4 + a; o2[(y * w2 + x) * 4 + a] = (out[p] + out[p + 4] + out[p + w * 4] + out[p + w * 4 + 4] + 2) >> 2; }   // móviles: a la mitad
+    return { w: w2, h: h2, data: o2, smooth: true, led: true }; }
+  async function rrcar(d, NM, gl, paint) {
+    const M = BRR.RR_MESH[NM], { W, M: WM, G } = placeWheels(d, M.front, M.rear, [0.75, 0.76, 0.79]), [mn, mx] = M.ext, y0 = G + 0.04;
+    const un = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }, V = un(M.v, Int16Array), U = un(M.uv, Int16Array), F = un(M.f, Uint16Array);
+    const T = rrTint(await rrLoad(NM), M.prim, paint), mb = new BRR.MeshBuilder(d.mesh.pal), g = mb.group('tex:RRLIV'), brake = new BRR.MeshBuilder(d.mesh.pal); brake.group('COLOR'); g.col = []; mb.textures.set('RRLIV', T);
+    if (gl) { for (let i = 0; i < T.data.length; i += 4) { const a = T.data; if (a[i + 3] > 251 && a[i + 3] < 255 && a[i] < 62 && a[i + 1] < 75 && a[i + 2] > a[i] + 5 && a[i + 1] >= a[i] && a[i + 2] < 75) { const k = a[i + 2] / 28; for (let c = 0; c < 3; c++) a[i + c] = Math.min(255, gl[c] * 95 * k); } } }   // cristales del garaje
+    for (let t = 0; t < F.length; t += 3) { const I = [F[t], F[t + 1], F[t + 2]], cu = (U[I[0] * 2] + U[I[1] * 2] + U[I[2] * 2]) / 49152, cv = (U[I[0] * 2 + 1] + U[I[1] * 2 + 1] + U[I[2] * 2 + 1]) / 49152, q = (Math.min(T.h - 1, cv * T.h | 0) * T.w + Math.min(T.w - 1, cu * T.w | 0)) * 4;
+      for (const k of [I[0], I[1], I[2], I[0], I[2], I[1]]) { g.pos.push(V[k * 3] / M.sc, V[k * 3 + 1] / M.sc + y0, V[k * 3 + 2] / M.sc); g.uv.push(U[k * 2] / 16384, U[k * 2 + 1] / 16384); g.lay.push(0); g.col.push(T.data[q] / 255, T.data[q + 1] / 255, T.data[q + 2] / 255); } }   // (col: color de cada cara para el garaje; al dibujar manda la textura)
+    // el logo del equipo va en el capó: altura de la chapa en sus cuatro esquinas
+    const top = (x, z) => { let b = null; for (let i = 0; i < g.pos.length; i += 18) { const p = g.pos, x1 = p[i], z1 = p[i + 2], x2 = p[i + 3], z2 = p[i + 5], x3 = p[i + 6], z3 = p[i + 8], den = (z2 - z3) * (x1 - x3) + (x3 - x2) * (z1 - z3); if (Math.abs(den) < 1e-7) continue; const a = ((z2 - z3) * (x - x3) + (x3 - x2) * (z - z3)) / den, c = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / den, e = 1 - a - c; if (a < -1e-4 || c < -1e-4 || e < -1e-4) continue; const y = a * p[i + 1] + c * p[i + 4] + e * p[i + 7]; if (b == null || y > b) b = y; } return b; };
+    const lz = window.BRR_RRLOGO || M.logoZ || -1.45, ls = 0.19, rrLogo = [[ls, lz - ls], [-ls, lz - ls], [-ls, lz + ls], [ls, lz + ls]].map(([x, z]) => [x, (top(x, z) ?? 0) + 0.012, z]);
+    const gearF = d.gearF.map(r => [r[0] * 1.55, r[1] * 2.0, ...r.slice(2)]), prim = (paint || M.prim).map(v => v / 255), zb = mx[2] - 0.05, yb = G + 0.62;   // como el GT
+    mb.hoodCol = prim;
+    // dos tonos del garaje: se pinta en la propia textura (techo y capó enteros; cristales, faros y rejillas no se tocan)
+    const rrTone = (tm, c2) => { const D = T.data, w = T.w, h = T.h, H = mx[1] - mn[1], col = c2.map(v => v * 255); for (let t = 0; t < F.length; t += 3) { const Q = [0, 1, 2].map(k => { const i = F[t + k]; return [V[i * 3] / M.sc, V[i * 3 + 1] / M.sc, V[i * 3 + 2] / M.sc, U[i * 2] / 16384 * w, U[i * 2 + 1] / 16384 * h]; });
+      const e = [0, 1, 2].map(k => Q[1][k] - Q[0][k]), f = [0, 1, 2].map(k => Q[2][k] - Q[0][k]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (Math.abs(n[1]) < 0.72 * Math.hypot(...n)) continue;
+      const [a, b, c] = Q, den = (b[4] - c[4]) * (a[3] - c[3]) + (c[3] - b[3]) * (a[4] - c[4]); if (Math.abs(den) < 1e-6) continue; const lo = k => Math.floor(Math.min(a[k], b[k], c[k]) - 1), hi = k => Math.ceil(Math.max(a[k], b[k], c[k]) + 1);
+      for (let y = Math.max(0, lo(4)); y <= Math.min(h - 1, hi(4)); y++) for (let x = Math.max(0, lo(3)); x <= Math.min(w - 1, hi(3)); x++) { const p = ((b[4] - c[4]) * (x + 0.5 - c[3]) + (c[3] - b[3]) * (y + 0.5 - c[4])) / den, q = ((c[4] - a[4]) * (x + 0.5 - c[3]) + (a[3] - c[3]) * (y + 0.5 - c[4])) / den, r = 1 - p - q; if (p < -0.03 || q < -0.03 || r < -0.03) continue;
+        const Y = (p * a[1] + q * b[1] + r * c[1] - mn[1]) / H, Z = p * a[2] + q * b[2] + r * c[2], i = (y * w + x) * 4; if (D[i + 3] < 255 || !((tm !== 'capo' && Y > 0.8 && Z < 1) || (tm !== 'techo' && Y <= 0.8 && Z < -0.55))) continue; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; } } };
+    return { ...d, gearF, name: NM, vname: NM, mesh: mb, brake, wheels: W, wheelMeshes: WM, box: { c: [0, y0 + (Math.max(0.1, mn[1]) + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [Math.max(0.85, mx[0] - 0.05), (mx[1] - Math.max(0.1, mn[1])) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false, rrLogo, rrTone, rrNum: [-0.2, y0 + 0.5, 0.5],
+      brakeSpots: M.brk ? M.brk.map(q => [q[0], q[1] + y0, q[2] + 0.03]) : [[-0.6, yb, zb], [0.6, yb, zb]], headl: M.headl ? M.headl.map(q => [q[0], q[1] + y0 + 0.02, q[2] - 0.03]) : undefined, nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
   }
   function gt(d, P, name, gl, variant) {
     if (BRR.GT_MESH) {   // GT con malla 3D (gtmesh_data.js): carrocería del modelo, ruedas del juego

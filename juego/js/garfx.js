@@ -15,7 +15,7 @@
       T.push([g, i, g.col ? Math.max(g.col[i], g.col[i + 1], g.col[i + 2]) < 0.22 : false]); }
     const H = y1 - y0, L = z1 - z0; if (!(H > 0.3 && L > 1)) return; const C = mb.group('COLOR');
     // 1) dos tonos: las caras que miran hacia arriba del techo y/o del capó
-    if (tm !== 'no' && c2) for (const [g, i, dark] of T) { if (!g.col || dark) continue; const p = g.pos, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+    if (tm !== 'no' && c2 && d.rrTone) d.rrTone(tm, c2); else if (tm !== 'no' && c2) for (const [g, i, dark] of T) { if (!g.col || dark) continue; const p = g.pos, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
       const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz) || 1; if (Math.abs(ny) / l < 0.72) continue;
       const fy = ((p[i + 1] + p[i + 4] + p[i + 7]) / 3 - y0) / H, fz = ((p[i + 2] + p[i + 5] + p[i + 8]) / 3 - z0) / L, roof = fy > 0.8, hood = fz < 0.36 && fy > 0.38 && fy <= 0.8;
       if ((roof && tm !== 'capo') || (hood && tm !== 'techo')) for (let k = 0; k < 9; k++) g.col[i + k] = c2[k % 3]; }
@@ -38,8 +38,9 @@
           if ((y < ya && y < yb && y < yc) || (y > ya && y > yb && y > yc) || (z < za && z < zb && z < zc) || (z > za && z > zb && z > zc)) continue;
           const den = (zb - zc) * (ya - yc) + (yc - yb) * (za - zc); if (Math.abs(den) < 1e-9) continue; const a = ((zb - zc) * (y - yc) + (yc - yb) * (z - zc)) / den, b = ((zc - za) * (y - yc) + (ya - yc) * (z - zc)) / den, c = 1 - a - b; if (a < -1e-4 || b < -1e-4 || c < -1e-4) continue;
           const x = a * p[i] + b * p[i + 3] + c * p[i + 6]; if (best == null || x * sx > best * sx) best = x; } return best; };
-      const s = Math.min(0.46, H * 0.36), zc = (z0 + z1) / 2 + L * 0.03, yc = y0 + H * 0.47;
-      for (const sx of [-1, 1]) { const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const z = zc + sx * u * s / 2, y = yc + v * s / 2, x = side(sx, y, z); return x == null ? null : [x + sx * 0.02, y, z]; });
+      const [zc, yc, s] = d.rrNum || [(z0 + z1) / 2 + L * 0.03, y0 + H * 0.47, Math.min(0.46, H * 0.36)];
+      for (const sx of [-1, 1]) { const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const z = zc - sx * u * s / 2, y = yc + v * s / 2, x = side(sx, y, z); return x == null ? null : [x + sx * 0.02, y, z]; });
+        if (d.rrNum && !P.some(q => !q)) { const xs = [0, 0.25, 0.5, 0.75, 1].flatMap(u => [0, 0.5, 1].map(v => side(sx, yc + (v - 0.5) * s, zc + (u - 0.5) * s))).filter(x => x != null), xo = Math.max(...xs.map(x => x * sx)); for (const q of P) q[0] = sx * (xo + 0.012); }   // costado curvo: la placa, plana y por fuera
         if (P.some(q => !q) || Math.max(...P.map(q => Math.abs(q[0]))) - Math.min(...P.map(q => Math.abs(q[0]))) > 0.25) continue;
         quad(gt, P, null, [[0, 1], [1, 1], [1, 0], [0, 0]], 2); } }
   };

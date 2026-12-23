@@ -14,8 +14,8 @@
       this.canvas = canvas;
       const VS = `#version 300 es
 in vec3 p; in vec2 uv; in vec3 col; in float lay; in vec3 nrm; uniform mat4 VP; uniform mat4 W; uniform mat4 LVP; uniform vec3 cam; uniform float layK;
-out vec2 vuv; out vec3 vcol; out vec3 wp; out vec4 lp; out float vwat; out vec3 vn;
-void main(){ vec4 w=W*vec4(p,1.); vn=mat3(W)*nrm; vuv=uv; vcol=col;
+out vec2 vuv; out vec3 vcol; out vec3 wp; out vec4 lp; out float vwat; out vec3 vn; out float vo;
+void main(){ vec4 w=W*vec4(p,1.); vo=p.z*.26+p.x*.12; vn=mat3(W)*nrm; vuv=uv; vcol=col;
   if(lay<-5.){ vec3 tc0=cam-w.xyz; tc0.y=0.; vec3 r=normalize(cross(vec3(0.,1.,0.),tc0)+vec3(1e-5,0.,0.)); w.xyz+=r*nrm.x+vec3(0.,nrm.y,0.); vn=normalize(tc0+vec3(0.,1e-4,0.)); }   // sprites: de cara a la cámara
   wp=w.xyz; lp=LVP*w; vwat=(lay<-0.5&&lay>-5.)?1.:0.;
   // capas: caras coplanarias posteriores se acercan un poco a la cámara (sustituye al orden de pintado del original)
@@ -23,7 +23,7 @@ void main(){ vec4 w=W*vec4(p,1.); vn=mat3(W)*nrm; vuv=uv; vcol=col;
   gl_Position=VP*w; }`;
       const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec2 vuv; in vec3 vcol; in vec3 wp; in vec4 lp; in float vwat; in vec3 vn;
+in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec4 lp; in float vwat; in vec3 vn;
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
 uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
@@ -44,6 +44,8 @@ float shadow(vec3 n){
   float fade=smoothstep(.85,1.,max(abs(q.x-.5),abs(q.y-.5))*2.);
   return mix(s/9.,1.,fade); }
 void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) discard;
+  /* decoración de los coches del Grand Prix: el alfa dice lo que luce (0,75: tira RGB, que recorre los colores despacio; 0,88: faros y pilotos) */
+  float luz=0.; if(useTex==3){ luz=clamp((1.-c.a)*4.,0.,1.); float tr=smoothstep(.72,.95,luz); vec3 hs=clamp(abs(mod((vo-time*.22)*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); c.rgb=mix(c.rgb,hs*.95+.05,tr); c.a=1.; }
   bool wpx = useTex==2 && c.a<0.9985;   /* píxel de agua del terreno (alfa 254 o color animado) */
   // colores animados del original (palanim): el alfa guarda la posición en el ciclo
   if(useTex==2 && animN>0 && c.a<0.99){ int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
@@ -87,6 +89,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
   // tonemapping filmico (ACES aproximado) y algo de saturación
   rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
   float lu=dot(rgb,vec3(.299,.587,.114)); rgb=mix(vec3(lu),rgb,toon>0.?1.3:1.12);
+  if(luz>0.) rgb=mix(rgb,max(rgb,c.rgb),smoothstep(.1,.6,luz)*mix(1.,.55,clamp(lum3(sunC),0.,1.)));
   // niebla atmosférica + desvanecido al final de la distancia de dibujado
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
@@ -199,7 +202,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, (img.terrain ? 3 : 2) + Math.max(0, Math.round(Math.log2(w / (img.terrain ? 768 : 256)))));   /* texturas nítidas ×2/×4: más niveles de mipmap */
             if (img.wrap) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 8); }   // se repite (asfalto de los circuitos propios)
             gl.generateMipmap(gl.TEXTURE_2D);
-            if (img.smooth) t._smooth = true; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t);
+            if (img.smooth) t._smooth = true; if (img.led) t._led = true; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t);
           }
           tex = texs.get(name);
         }
@@ -377,7 +380,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);
       for (const b of batches) {
         if (!b.vao) continue;   // (malla ya liberada)
-        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : 1) : 0);
+        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : 1) : 0);
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
         gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n);
       }
