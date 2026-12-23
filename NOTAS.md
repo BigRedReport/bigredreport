@@ -7,6 +7,10 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.4.1**
+- Drift: conducción nueva desde cero, fácil de derrapar, equilibrada y sin ir muy rápido (45-65 km/h de lado). Las antiguas A y B siguen en el menú, en «Física del drift».
+- Drift: la cámara mira más hacia donde va el coche, humo blanco, y el combo en curso se cobra al salir.
+
 **Novedades de la 1.4**
 - Creador de mapas: puentes, ancho por tramos, salida a elegir, tamaño del circuito y circuitos al azar.
 - Objetos y temas con foto y nombre claro, por categorías; objetos en fila, elegir con recuadro y goma.

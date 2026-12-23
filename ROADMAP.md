@@ -259,4 +259,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Interiores mejorados con brazos, cabinas y manillares para todos los vehículos, decoraciones RGB en Grand Prix, faros y posturas (1.3)
 - [x] Logo con el color del equipo detrás y garaje sin número en las puertas (1.3.1)
 - [x] Creador de mapas: puentes, ancho por tramos, salida, azar, avisos, fotos, filas, recuadro, goma, probar desde aquí y publicar (1.4)
+- [x] Drift con conducción nueva, fácil y equilibrada (1.4.1)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
