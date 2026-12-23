@@ -238,6 +238,14 @@
       for (const o of [-1, 1]) { const A = [a[0] + nx * o, Math.max(H[i], H[j]) + 0.75, a[2] + nz * o], d = [b[0] - a[0], 0, b[2] - a[2]], L = Math.hypot(d[0], d[2]); if (L > 0.1 && L < 12 && BRR.objRay(lvl, A, [d[0] / L, 0, d[2] / L], L) < L) bad++; }
       if (bad) hit.push(i); }
     return hit; };
+  // saltos de barranco de una trazada: donde el suelo cae más de 4 m y vuelve a subir antes de 55 m. De cada uno: punto de despegue, anchura y velocidad que hace falta para llegar al otro lado
+  BRR.lineJumps = function (lvl, line) { if (line.jumps) return line.jumps; const P = line.pts, n = P.length, st = line.step || 3, J = [], G = 9.81;
+    const H = P.map(q => { const t = lvl.terrain(q.p[0], q.p[2]), h = BRR.raycast(lvl, [q.p[0], t + 8, q.p[2]], [0, -1, 0], 8.5); return h && h.t < 8 && Math.abs(h.n[1]) > 0.6 ? t + 8 - h.t : t; }), at = i => H[((i % n) + n) % n];
+    for (let i = 0; i < n; i++) { if (!(at(i + 2) < at(i) - 4 && at(i - 1) > at(i) - 2.5 && at(i + 1) < at(i) - 0.7)) continue;
+      let lo = 1e9, e = 0; for (let k = 1; k * st <= 55; k++) { const h = at(i + k); lo = Math.min(lo, h); if (h > lo + 3 && at(i + k + 1) - h < 1.6) { e = k; break; } } if (!e) continue;
+      const w = e * st, dy = at(i + e) - at(i), sl = Math.atan2(at(i) - at(i - 3), 3 * st); let v = 6; for (; v < 90; v++) { const vx = v * Math.cos(sl), t = w / vx; if (v * Math.sin(sl) * t - G * t * t / 2 >= dy) break; }
+      J.push({ i, w, dy: +dy.toFixed(1), v }); i += e; }
+    return line.jumps = J; };
   // sitio libre a cada lado de una trazada grabada (si a 1,5 o 3 m hay una valla, el piloto no se desplaza hacia ahí; se avisa 35 m antes: p. ej. las rampas de Australia, con el resto de la calle cortada)
   BRR.lineRoom = function (lvl, line) { const P = line.pts, n = P.length; for (const sg of [-1, 1]) { const room = new Float32Array(n).fill(2.5);
       for (const [o, rm] of [[3, 1.2], [1.6, 0.2]]) { const Q = P.map(q => ({ p: [q.p[0] - q.t[2] * o * sg, 0, q.p[2] + q.t[0] * o * sg], t: q.t })); for (const i of BRR.lineBlocked(lvl, { pts: Q }, 0.5)) for (let k = -12; k <= 1; k++) { const j = (i + k + n) % n; room[j] = Math.min(room[j], rm); } }
@@ -313,7 +321,7 @@
       this.reset();
     }
     reset() {
-      this.stuckT = 0; this.lastS = null; this.revT = 0; this.offT = 0; this.steerOut = 0; this.mistakeT = 0; this.mistake = null;
+      this.nitro0 = null; this.runT = 0; this.stuckT = 0; this.lastS = null; this.revT = 0; this.offT = 0; this.steerOut = 0; this.mistakeT = 0; this.mistake = null;
       this.laneT = 0; this.laneTarget = this.baseLane; this.rubber = 1; this.phase = Math.random() * 6.28; this.fails = 0;
     }
     // others: los demás coches (para adelantar o embestir); player: el coche del jugador (rubber banding)
@@ -486,10 +494,20 @@
       if (this.mistake && this.mistakeT <= 0) this.mistake = null;
       // velocidad objetivo: el perfil en este punto y un poco por delante (reacción), con rubber banding
       const i0 = Math.floor(s / line.step), N = line.N; let vp = 1e9; for (let k = 0; k <= 3; k++) vp = Math.min(vp, this.vprof[(i0 + k) % N]);
+      // saltos de barranco (Francia, Italia, Méjico): se guarda siempre un nitro para cada vez que haya que saltarlo en lo que queda de carrera y se gasta cogiendo carrerilla, a fondo
+      let jump = null, keep = 0; if (!car.K.fly && !car.K.floats && !car.gpMode && !car.kartMode && !(car.lvl.custom)) {
+        const jl = this.homeLine || line;   // homeLine: su trazada con salto, cuando va un rato por el rodeo
+        if (this.jLine !== jl) { this.jLine = jl; this.jHint = null; this.jumps = BRR.lineJumps(car.lvl, jl).filter(j => j.dy <= -8 && j.v >= 26 && j.v <= 45); const g0 = race.gates.find(g => g.num === 0); this.jFin = g0 && this.jumps.length ? BRR.aiProject(jl, g0.c, null).i : 0; }
+        if (this.jumps.length) { const NJ = jl.pts.length, pj = jl === line ? null : BRR.aiProject(jl, car.p, this.jHint), ij = pj ? (this.jHint = pj.i) : i0, md = q => ((q % NJ) + NJ) % NJ, me = md(ij - this.jFin), pos = race.passed < 1 && me > NJ * 0.85 ? 0 : me;
+          for (const j of this.jumps) { keep += Math.max(0, (race.laps || 1) - race.lap - 1) + (pos < md(j.i - this.jFin) ? 1 : 0); const dA = md(j.i - ij) * jl.step; if (jl === line && dA > 0 && dA < v * 1.75 + 10) jump = j; }
+          // pasado el sitio donde se atascó, vuelve a su trazada (con carrerilla de sobra para el siguiente salto)
+          if (pj && car.nitros > 0 && this.homeN < 5 && (this.runT || 0) - this.homeT > 12 && pj.d < 5 && Math.abs(car.p[1] - jl.pts[ij].p[1]) < 3 && V.dot(car.forward(), jl.pts[ij].t) > 0.9 && Math.hypot(car.p[0] - this.homeP[0], car.p[2] - this.homeP[2]) > 120 && !this.jumps.some(j => md(j.i - ij) * jl.step < 130 || md(ij - j.i) * jl.step < 60)) {
+            this.line = jl; this.homeLine = null; this.homeN++; this.vprof = null; this.li = null; this.recovers = 0; this.recStreak = 0; this.lastRecS = null; } } }
       let vt = vp * this.skill * this.rubber * (P.pace || 1) / BRR.AI_PROFILES.experto.pace * (this.draft && race.t > 6 ? (S ? (turn < 0.3 ? S.draft : 1.015) : 1.035) : 1);
       if (S && this.passing) vt *= (1.012 + 0.02 * (P.overtake || 0)) * (this.dive && vp < v ? S.diveK : 1);   // adelantando: empuja más y, si va por el interior, frena más tarde (a veces se pasa)
       if (this.kA) { if (race.lap !== this.kLap) { this.kLap = race.lap; this.kPh = [Math.random() * 7, Math.random() * 7]; }   // karting: en unas curvas entra pasado (y derrapa), en otras se queda corto; cambia cada vuelta
         vt *= 1 + this.kA * (0.6 * Math.sin(s / 37 + this.kPh[0]) + 0.4 * Math.sin(s / 91 + this.kPh[1])); }   // ritmo propio y rebufo
+      if (jump) { vt = 99; this.mistake = null; }
       // muy desviado (cruzado o mirando hacia atrás): frenar de verdad para poder girar; si no hay manera, maniobra
       const ae = Math.abs(err);
       if (ae > 0.45 && v > 8) vt = Math.min(vt, Math.max(6, v * (1.3 - ae)));   // no consigue seguir la curva: levantar y frenar ya
@@ -517,11 +535,12 @@
       if (this.hbT > 0) { this.hbT -= dt; inp.handbrake = true; inp.brake = Math.max(inp.brake, 0.5); }
       // nitro en las rectas
       // se reparten a lo largo de la carrera (no todos en la salida) y solo en rectas largas; en la última vuelta, los que queden
-      if (this.nitro0 == null && race.phase === 'race') this.nitro0 = car.nitroInf ? 0 : (car.nitros | 0);
+      if (this.nitro0 == null && race.phase === 'race') { this.nitro0 = car.nitroInf ? 0 : (car.nitros | 0); this.nitroX = Math.max(0, this.nitro0 - keep); }   // nitroX: los que le sobran después de guardar los de los saltos
+      if (jump && car.nitros > 0 && !(car.nitroT > 0) && race.phase === 'race' && v > 10 && ae < 0.35) inp.nitro = true;
       if (race.phase === 'race') this.runT = (this.runT || 0) + dt;
-      if (this.nitro0 > 0 && car.nitros > 0 && race.phase === 'race' && this.runT > 6 && turn < 0.1 && v > 14 && !this.mistake) {
-        const L = line.total || race.total || 1, pr = Math.min(1, (race.lap + ((s % L) + L) % L / L) / Math.max(1, race.laps || 1)), used = this.nitro0 - car.nitros;
-        const due = (used + 1) / (this.nitro0 + 1) - 0.05 * (1 + P.aggro), last = race.lap >= (race.laps || 1) - 1 && pr > 1 - 0.6 / Math.max(1, race.laps || 1);
+      if (this.nitro0 > 0 && car.nitros > keep && !jump && race.phase === 'race' && this.runT > 6 && turn < 0.1 && v > 14 && !this.mistake) {
+        const L = line.total || race.total || 1, pr = Math.min(1, (race.lap + ((s % L) + L) % L / L) / Math.max(1, race.laps || 1)), used = Math.max(0, this.nitroX - (car.nitros - keep));
+        const due = (used + 1) / (this.nitroX + 1) - 0.05 * (1 + P.aggro), last = race.lap >= (race.laps || 1) - 1 && pr > 1 - 0.6 / Math.max(1, race.laps || 1);
         const ahead = BRR.aiAt(line, s + 50 + v * 2.2), longStraight = Math.acos(Math.max(-1, Math.min(1, V.dot(near.t, ahead.t)))) < 0.18;
         if ((pr >= due || last) && longStraight && Math.random() < dt * 0.8) inp.nitro = true; }
       if (this.mistake === 'tarde') { inp.brake = 0; inp.throttle = 1; }
@@ -566,7 +585,7 @@
       this.steerOut = 0; this.mistake = null;
       // si la trazada grabada no le va bien a estas físicas (se atasca a menudo), pasa a la trazada calculada
       if (this.line.vrec && (this.recovers >= 3 || this.recStreak >= 1)) { const md = BRR.aiMode(this.car), L = (this.car.lvl.aiLines || {})[md];
-        if (L && L !== this.line && (L.total < this.line.total * 1.12 || this.recStreak >= 2)) { this.line = L; this.vprof = null; this.li = null; this.recStreak = 0; this.lastRecS = null;
+        if (L && L !== this.line && (L.total < this.line.total * 1.12 || this.recStreak >= 2)) { if (this.jLine === this.line && this.jumps && this.jumps.length) { this.homeLine = this.line; this.homeP = this.car.p.slice(); this.homeT = this.runT || 0; this.homeN = this.homeN || 0; } this.line = L; this.vprof = null; this.li = null; this.recStreak = 0; this.lastRecS = null;
           const q = BRR.aiProject(L, this.car.p, null); if (q.d > 36) { const c2 = L.pts[q.i]; this.car.reset(c2.p[0], c2.p[2], Math.atan2(-c2.t[0], -c2.t[2]), this.car.p[1]); this.race.prev = this.car.p.slice(); } } }   // (y se coloca ya en ella: p. ej. en Francia, si no le llega para saltar el cañón, lo rodea)
     }
   };
