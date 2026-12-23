@@ -1388,13 +1388,13 @@
   // (uno nuevo por cada color al azar de los rivales): tras muchas carreras seguidas los móviles se quedaban sin memoria de vídeo
   function freeCars() {
     for (const o of [...humans, ...rivals]) { R.free(o.draw); o.draw = []; } for (const m of driverCache.values()) R.free(m); driverCache.clear();
-    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); } vdCache.clear(); for (const I of cabUps) { R.free(I.body); if (I.steer) R.free(I.steer.draw); for (const n of I.needles || []) R.free(n.draw); if (I.fp) R.free(I.fp); I.def = null; } cabUps.length = 0;
+    for (const { v } of vdCache.values()) { R.free(v.brake); for (const w of v.wheels) R.free(w); for (const x of v.deco) R.free(x.draw); } vdCache.clear(); for (const I of cabUps) { R.free(I.body); if (I.front) R.free(I.front); if (I.steer) R.free(I.steer.draw); for (const n of I.needles || []) R.free(n.draw); if (I.fp) R.free(I.fp); I.def = null; } cabUps.length = 0;
     for (const [k, q] of rimCache) if (q.lvl !== lvl) rimCache.delete(k); if (fx && fx.dispose) fx.dispose(); carDraw = null; humans = []; rivals = [];
   }
   // cabina de un coche: se prepara y se sube a la gráfica la primera vez que se mira por dentro
   const cabUps = [];
   function cabOf(c) { const D = c.def.interior; if (!D) return null; if (c._cab && c._cab.def === D) return c._cab; const S = D.lazy ? D.lazy() : D;
-    const I = c._cab = { def: D, src: S, body: R.upload(S.mesh), needles: S.needles ? S.needles.map(n => ({ ...n, draw: R.upload(n.mesh) })) : null, steer: S.steer ? { ...S.steer, draw: R.upload(S.steer.mesh) } : null, fp: S.fp ? R.upload(S.fp) : null, disp: S.disp ? { ...S.disp } : null }; cabUps.push(I); return I; }
+    const I = c._cab = { def: D, src: S, body: R.upload(S.mesh), front: S.front ? R.upload(S.front) : null, needles: S.needles ? S.needles.map(n => ({ ...n, draw: R.upload(n.mesh) })) : null, steer: S.steer ? { ...S.steer, draw: R.upload(S.steer.mesh) } : null, fp: S.fp ? R.upload(S.fp) : null, disp: S.disp ? { ...S.disp } : null }; cabUps.push(I); return I; }
   // pantallas digitales de las cabinas (unas 15 veces por segundo)
   function dispFrame(c, I) { const D = I.disp; if (!D) return; const now = performance.now(); if (now - (D.t || 0) < 66) return; D.t = now; const b = [...I.body, ...(I.steer ? I.steer.draw : [])].find(q => q.key === 'tex:KITLCD'); if (!b || !b.tex) return;
     if (!D.cv) { D.cv = document.createElement('canvas'); D.cv.width = 256; D.cv.height = 128; D.g = D.cv.getContext('2d'); } const h = humans.find(q => q.car === c), rc = h && h.race, v = c.speed(), top = c.topSpeed || 40, laps = rc && rc.laps > 0 && rc.laps < 90 ? '/' + rc.laps : '';
@@ -3004,7 +3004,9 @@
     cam.look = mode === 'alta' ? V.add(car.p, [fwd[0] * 6, 0.5 * cs, fwd[2] * 6]) : V.add(car.p, [0, 1.2 * cs, 0]); cam.up = [0, 1, 0];
   }
   const EYE_Z = { QUAD: 0.45, DIRTBIKE: 0.4, KART: 0.3, F1: -0.1, SNOWBIKE: 0, JETSKI: 0, MOWER: 0 };
-  const eyeOf = d => d.openCab && d.headPos ? [d.headPos[0], d.headPos[1] + 0.02, d.headPos[2] + (EYE_Z[d.name] ?? 0.1)] : d.head;   // sitio de los ojos (en karts, fórmulas y motos, donde va el casco)
+  // primera persona de motos, karts y cortacésped: los ojos se ponen respecto al sitio real de su manillar o volante (alto, fondo), para que el nuevo quede encima de la moto y no flotando
+  const EYE = { AVISPA: [0.59, 0.37], DIRTBIKE: [0.69, 0.32], QUAD: [0.61, 0.35], SNOWBIKE: [0.78, 0.68], JETSKI: [0.99, 0.32], HOVERBIKE: [1.0, 0.55], KART: [0.08, 0.28], MOWER: [1.4, 0.83] };
+  const eyeOf = d => EYE[d.name] && d.openCab ? [0, EYE[d.name][0] - 0.25, EYE[d.name][1]] : d.openCab && d.headPos ? [d.headPos[0], d.headPos[1] + 0.02, d.headPos[2] + (EYE_Z[d.name] ?? 0.1)] : d.head;   // sitio de los ojos (en karts, fórmulas y motos, donde va el casco)
   function camShare() { BRR.aiCams = humans.map(h => { const f = V.sub(h.cam.look, h.cam.pos), L = V.len(f) || 1; return { p: h.cam.pos, f: V.mul(f, 1 / L) }; }); }
   const mm3 = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
   // interior original (cámara de cabina): el salpicadero y el volante, colocados en la cabeza del piloto
@@ -3028,9 +3030,10 @@
     dialsFrame(c, I); dispFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
     const rX = t => { const a = Math.cos(t), b = Math.sin(t); return [[1, 0, 0], [0, a, -b], [0, b, a]]; }, St = I.steer, SP = St && V.add(e, BRR.mv(Rm, St.pos.map(x => x * k))); let SM = null;
     if (St) { const a = St.bar ? -c.steerAng * St.bar * 1.5 : -c.steerAng * (St.gain || 2.5), ca = Math.cos(a), sa = Math.sin(a); SM = mm3(Rm, mm3(rX(St.tilt), St.bar ? [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]] : [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])); }   // manillar: gira sobre la tija; volante: sobre su eje
-    if (St) cab(I.needles ? 0.002 : 0, 0.004, St.draw, BRR.M4.fromRT(SM.map(r => r.map(x => x * k)), SP));   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
-    if (I.needles) for (const N of I.needles) { const fr = Math.max(0, Math.min(1.03, N.kind === 'rpm' ? c.rpm() / 255 : Math.abs(c.speed()) * 3.6 / N.max)); N.v = N.v == null ? fr : N.v + (fr - N.v) * 0.25;   // agujas de verdad
-      const on = N.on === 'steer' && SM, B = on ? SM : Rm, a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), Z = [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]], M = mm3(B, N.tilt ? mm3(rX(-N.tilt), Z) : Z).map(r => r.map(x => x * k)), P = V.add(on ? SP : e, BRR.mv(B, N.pos.map(x => x * k))); if (on) cab(0.0018, 0.0036, N.draw, BRR.M4.fromRT(M, P)); else cab(0.003, 0.0045, N.draw, BRR.M4.fromRT(M, P)); }
+    if (St) cab(I.front ? 0.0006 : I.needles ? 0.002 : 0, I.front ? 0.0022 : 0.004, St.draw, BRR.M4.fromRT(SM.map(r => r.map(x => x * k)), SP));   // el volante, siempre delante del salpicadero (el original lo pintaba el último)
+    if (I.front) cab(0.0023, 0.0036, I.front, BRR.M4.fromRT(Ks, e));   // palancas, brazos y retrovisor: delante de la malla original
+    if (I.needles) for (const N of I.needles) { const fr = Math.max(0, Math.min(1.03, N.kind === 'rpm' || N.kind === 'rpm0' ? c.rpm() / 255 : N.kind === 'speed0' ? Math.abs(c.speed()) / (BRR.SPEED_K || 1) / 45000 : Math.abs(c.speed()) * 3.6 / N.max)); N.v = N.v == null ? fr : N.v + (fr - N.v) * 0.25;   // agujas de verdad
+      const on = N.on === 'steer' && SM, B = on ? SM : Rm, a = N.a0 + N.ar * N.v, ca = Math.cos(a), sa = Math.sin(a), Z = [[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]], T0 = N.basis && [0, 1, 2].map(r => [0, 1, 2].map(q => N.basis[q][r])), M = mm3(B, T0 ? mm3(T0, Z) : N.tilt ? mm3(rX(-N.tilt), Z) : Z).map(r => r.map(x => x * k)), P = V.add(on ? SP : e, BRR.mv(B, N.pos.map(x => x * k))); if (on) cab(0.0018, 0.0036, N.draw, BRR.M4.fromRT(M, P)); else cab(I.front && !N.basis ? 0.00228 : I.front ? 0.0036 : 0.003, I.front && !N.basis ? 0.00355 : 0.0045, N.draw, BRR.M4.fromRT(M, P)); }
     R.gl.uniformMatrix4fv(R.U.VP, false, cabVP[1]);
   }
   function drawCar(c, body, hide, dd = carDraw) {
