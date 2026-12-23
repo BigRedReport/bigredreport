@@ -7,6 +7,14 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.3**
+- Cámara interior: los interiores originales, mejorados (relojes con agujas de verdad, volante en 3D, palancas) y con los brazos del piloto; la cámara queda más alta y se ve bien la pista.
+- Cabinas nuevas para los coches del Kanjo, los de drift, Grand Prix, F1 y karts.
+- Motos, quad, moto de agua, de nieve y aérea: manillar propio con las manos puestas.
+- Coches de Grand Prix: decoraciones nuevas con luces RGB; el color, los dos tonos y el dorsal del garaje les quedan bien.
+- Faros y luces de freno colocados en su sitio en todos los vehículos.
+- Pilotos bien sentados en motos y karts.
+
 **Novedades de la 1.2.17**
 - Rivales: guardan siempre un nitro para cada salto de barranco que les quede (Francia, Italia y Méjico) y lo gastan al coger carrerilla.
 - Rivales: acaban la carrera en todos los mapas; ya no se quedan contra vallas ni en callejones, y si se caen a un barranco se les sube al otro lado.

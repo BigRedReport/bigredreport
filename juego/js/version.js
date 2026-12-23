@@ -1,1 +1,1 @@
-window.BRR.VERSION = '1.2.17';
+window.BRR.VERSION = '1.3';
