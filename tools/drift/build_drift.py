@@ -250,13 +250,94 @@ def drift():
     n, ox, oz, oL, oh, X, Y, d = s.outerheights(6.5, farh, 170); hh = np.asarray(Image.fromarray(oh.astype(np.float32)).resize((1024, 1024), Image.BICUBIC)); gy, gx = np.gradient(hh, oL * s.c / 1024); f = noise(1024, 200, 6, 2); o = mix(np.ones((1024, 1024, 3)) * [40, 62, 28], [56, 78, 36], ss(.4, .6, f)); o = mix(o, [96, 104, 122], ss(90, 150, hh)); o = mix(o, [240, 244, 250], ss(165, 185, hh + (f - .5) * 40)); s.save(img, (n, ox, oz, oL, oh, o * np.clip(1 + (gx * .55 - gy * .5) * .5, .6, 1.25)[..., None]))
     return s, dict(name='Drift track', base='CITY1', laps=3, off='tierra', kerbs=1, skid=1, hora='dia', lon=140.4, lat=37.6, placeName='Drift track', desc='Estadio de drift: gradas llenas, pianos, cerezos y tres horquillas enlazadas')
 
-F = {'rr': redrock, 'km': kami, 'dt': drift}; CF = H + '/pistas.json'; T = json.load(open(CF)) if os.path.exists(CF) else {}
+# ---------- circuitos pequeños de exhibición (puntos dibujados a mano, en píxeles de un boceto; m: metros por píxel) ----------
+PQ = {
+  'ye': (.5, [(255, 575), (220, 583), (150, 577), (110, 555), (97, 523), (110, 490), (150, 470), (185, 483), (225, 500), (262, 487), (280, 447), (262, 407), (225, 393), (180, 393), (140, 363), (108, 320), (93, 270), (96, 220), (98, 190), (110, 158), (150, 140), (190, 155), (205, 195), (190, 232), (168, 260), (162, 290), (175, 322), (215, 338), (255, 320), (288, 275), (318, 232), (350, 208), (385, 207), (415, 228), (423, 260), (410, 292), (378, 315), (348, 345), (330, 390), (332, 430), (338, 465), (325, 510), (292, 553)]),
+  'poligono': (.265, [(600, 105), (800, 105), (960, 108), (1040, 135), (1062, 185), (1020, 236), (930, 248), (820, 244), (710, 250), (645, 295), (635, 375), (685, 445), (765, 462), (850, 425), (930, 374), (1010, 370), (1070, 420), (1080, 505), (1030, 575), (930, 592), (780, 592), (660, 575), (575, 510), (520, 420), (455, 365), (385, 375), (345, 440), (310, 525), (230, 583), (140, 570), (85, 500), (90, 410), (150, 310), (240, 210), (330, 135), (430, 108)]),
+  'mixto': (.27, [(520, 1547), (740, 1547), (950, 1547), (1060, 1525), (1115, 1465), (1068, 1406), (975, 1396), (895, 1362), (872, 1295), (925, 1235), (1020, 1190), (1095, 1125), (1092, 1045), (1010, 1015), (925, 1060), (850, 1145), (765, 1190), (675, 1165), (595, 1090), (500, 1042), (350, 1036), (220, 1042), (158, 1110), (210, 1183), (330, 1195), (445, 1207), (525, 1265), (535, 1345), (470, 1398), (380, 1390), (290, 1335), (200, 1325), (138, 1385), (138, 1475), (210, 1535), (340, 1548)]),
+  'espiral': (.3, [(430, 705), (340, 785), (230, 815), (135, 775), (92, 680), (98, 560), (108, 440), (145, 365), (215, 335), (285, 362), (320, 435), (340, 505), (395, 543), (460, 515), (520, 435), (590, 365), (680, 335), (770, 350), (838, 420), (858, 530), (858, 650), (835, 750), (760, 805), (650, 805), (570, 765), (548, 695), (595, 648), (680, 650), (745, 620), (752, 555), (705, 508), (635, 505), (565, 555), (500, 632)]),
+}
+def small(key, id, seed, th, w=20):
+    m, Q = PQ[key]; P = [(x * m, -y * m) for x, y in Q]
+    s = Map(id, P, [6] * len(P), 1.9, w, seed); half = w / 2; s.block = []; y, x = np.mgrid[0:N, 0:N] * s.c; c = (s.C.min(0) + s.C.max(0)) / 2; e = (s.C.max(0) - s.C.min(0)) / 2 + 21
+    box = lambda X, Y: np.maximum(np.abs(X - c[0]) - e[0], np.abs(Y - c[1]) - e[1]); b = box(x, y); s.A = np.where(b < 28, 6, 6 + ss(28, 80, b) * (th['amp'][0] + th['amp'][1] * noise(N, 7, 3)))
+    X, Y = np.meshgrid(np.arange(IM) * s.px - s.c / 2, np.arange(IM) * s.px - s.c / 2); B = box(X, Y); n4, n5, n6 = noise(IM, 40, seed), noise(IM, 420, 9, 2), noise(IM, 14, seed + 1)
+    img = mix(rgb(th['g'][0]), th['g'][1], ss(.4, .6, n4)); img = mix(img, th['g'][2], ss(.6, .72, n6) * .6)
+    pad = mix(rgb([96, 96, 95]), [78, 78, 79], ss(.35, .65, n6)); lo = th.get('pad', 2); on = (B > lo) & (B < 26); img = np.where(on[..., None], pad, img); jn = ((X % 8 < .22) | (Y % 8 < .22)) & on; img[jn] *= .8
+    img = mix(img, th['ar'], 1 - ss(half + 3, half + 4.5, s.Di + (n5 - .5) * 2)); img *= (.88 + .24 * n5)[..., None]
+    lens = np.arange(s.n) / s.n; dirt = np.zeros(s.n, bool)
+    for a, z in th.get('dirt', []): dirt |= (lens >= a) & (lens < z)
+    img = mix(img, [122, 92, 62], (dirt[s.Ii] & (s.Di < half + 9)) * (1 - ss(half + 4, half + 9, s.Di + (n4 - .5) * 6)))
+    for sg in (1, -1): s.line(th['bar'], sg * (half + 2.6), 2, lambda i: not dirt[i], .5); s.line('NEUMAT', sg * (half + 3), 2.4, lambda i: dirt[i], .5)
+    for a, b2, md, sg in s.curves(1 / 60, 14):
+        for q in range(a, b2, 5): p = s.side(q, sg * (half + 4)); s.dist(p) > half + 3.6 and s.put('PILAN', p)
+        for q in (md - 6, md + 6): s.put('CONO', s.side(q, -sg * (half + 1.2)))
+        dirt[(a - 14) % s.n] or s.put('FLECHAS', s.side(a - 14, 0), s.T[(a - 14) % s.n])
+        for q in range(a + 3, b2, 12): p = s.side(q, sg * (half + 4.8)); s.dist(p) > half + 4 and s.put(th['chev'] + ('D' if sg < 0 else 'I'), p, -s.T[q % s.n] - s.R[q % s.n] * sg * .8)
+    # edificios y público alrededor: (objeto, ancho que ocupa, separación de la valla), repartidos por cada lado
+    for side in range(4):
+        L = th['lados'][side]; f = np.array([[0, -1], [0, 1], [-1, 0], [1, 0]][side], float); H2 = e[0] if side < 2 else e[1]; u = -H2; j = 0
+        while L:
+            n, ww, dep = L[j % len(L)]; j += 1
+            if u + ww > H2: break
+            q = u + ww / 2; p = c + np.array([[q, e[1] + dep], [q, -e[1] - dep], [e[0] + dep, q], [-e[0] - dep, q]][side]); s.put(n, p, f); n.startswith('CONTEN') and [s.put(m, p, f, y=2.6 * (h + 1)) for h, m in enumerate(s.rnd.choice([['CONTEN_R'], ['CONTEN_V', 'CONTEN_A'], ['CONTEN_A', 'CONTEN_R']]))]; s.block.append((*p, ww * .55)); u += ww
+        for q in np.arange(-H2 + 3, H2 - 2, 9.5): s.put(th['ban'][int(q // 9.5) % len(th['ban'])], c + np.array([[q, e[1] + 1.5], [q, -e[1] - 1.5], [e[0] + 1.5, q], [-e[0] - 1.5, q]][side]), f)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p = c + np.array([sx * (e[0] + 7), sy * (e[1] + 7)]); s.put('FOCO', p, c - p, k=1.5)
+    # cosas en las islas (lejos del asfalto) y pórtico en la recta más despejada
+    for n, k in th['islas']:
+        best = None
+        for t in range(500):
+            p = np.array([s.rnd.uniform(c[0] - e[0] + 12, c[0] + e[0] - 12), s.rnd.uniform(c[1] - e[1] + 12, c[1] + e[1] - 12)]); d = min([s.dist(p)] + [math.hypot(p[0] - q[0], p[1] - q[1]) - q[2] + half for q in s.block])
+            if best is None or d > best[0]: best = (d, p)
+        if best[0] > half + k + 3.4: q = s.C[int(s.tree.query(best[1])[1])]; s.put(n, best[1], q - best[1]); s.block.append((*best[1], k + 1.5))
+    G0 = [i for i in range(90, s.n - 90, 5) if min(s.dist(s.side(i, 14)), s.dist(s.side(i, -14))) > 13.2 and not dirt[i]]
+    if G0: i = min(G0, key=lambda i: np.abs(s.k[np.arange(i - 8, i + 8) % s.n]).sum()); s.put('CELOSIA', s.C[i], s.T[i])
+    tree = lambda p, d: (lambda a: s.put(a[0] if a[1] == 0 else 'MXT_%s%d' % (a[0], s.rnd.randrange(a[1])), p, k=s.rnd.uniform(a[2], a[3])))(s.rnd.choice(th['arb']))
+    s.scatter(th['ni'], half + 5.5, lambda p, d: box(*p) < -2, lambda p, d: s.put(*(lambda a: (a[0], p, None, s.rnd.uniform(a[1], a[2])))(s.rnd.choice(th['ai']))), 4)
+    s.scatter(th['nt'], half + 6, lambda p, d: box(*p) > 30, tree, 5)
+    'extra' in th and th['extra'](s)
+    sh, sl = s.shade(s.A, .7); img *= sh[..., None]; hi, fl, nv = th['lejos']
+    n, ox, oz, oL, oh, X, Y, d = s.outerheights(6.5, lambda X, Y: 8 + hi * ss(.35, .85, noise(170, 9, seed)) * ss(60, 500, np.hypot(X - c[0], Y - c[1]) - 200), 170); hh = np.asarray(Image.fromarray(oh.astype(np.float32)).resize((1024, 1024), Image.BICUBIC)); gy, gx = np.gradient(hh, oL * s.c / 1024); f = noise(1024, 200, 6, 2)
+    o = mix(np.ones((1024, 1024, 3)) * fl[0], fl[1], ss(.4, .6, f)); o = mix(o, [104, 104, 104], ss(.55, .9, np.hypot(gx, gy)))
+    if nv: o = mix(o, [240, 244, 250], ss(nv, nv + 25, hh + (f - .5) * 40))
+    s.save(img, (n, ox, oz, oL, oh, o * np.clip(1 + (gx * .55 - gy * .5) * .5, .6, 1.25)[..., None])); return s
+GR, BX = ('GRADA', 29.2, 9), ('BOXES', 37, 14)
+def ye():
+    P = [('CARPA', 7, 4), ('PUBLICO_1', 6.4, 3), ('PUBLICO_2', 6.4, 3), ('CARPA', 7, 4), ('PUBLICO_3', 6.4, 3), ('CARAVANA', 10, 7)]
+    s = small('ye', 'brrdrift-ye', 41, dict(amp=(8, 34), g=([58, 88, 38], [44, 70, 30], [92, 110, 52]), ar=[112, 108, 98], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['NOBORI_R', 'NOBORI_M'], lados=[[GR], [('JUECES', 10, 6), BX, GR], P, P], islas=[], ai=[('PIEDRA_G1', .6, 1.4), ('MXT_PI3', 3, 5)], ni=60, arb=[('PI', 21, 7, 14), ('PI', 21, 7, 14), ('HO', 20, 6, 10)], nt=1100, lejos=(330, ([40, 64, 30], [58, 84, 40]), 190)))
+    return s, dict(name='La Ye', base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=11.4, lat=47.2, placeName='La Ye', place='Austria', desc='Circuito en forma de Y al pie de los Alpes: cinco horquillas seguidas, sin respiro')
+def patio(s):
+    # patio de contenedores: calles rectas, con pilas de una a tres alturas
+    c = (s.C.min(0) + s.C.max(0)) / 2; e = (s.C.max(0) - s.C.min(0)) / 2 + 21; R = s.rnd; keep = []
+    for bx in np.arange(8, s.L - 12, 34):
+        for by in np.arange(8, s.L - 12, 19):
+            if max(abs(bx + 10 - c[0]) - e[0], abs(by + 4 - c[1]) - e[1]) < 34 or R.random() < .3: continue
+            keep.append((bx + 10, by + 4)); m = R.randint(1, 3)
+            for i in range(4):
+                for j in range(3):
+                    for h in range(max(0, m - R.randint(0, 1))): s.put(R.choice(['CONTEN_R', 'CONTEN_A', 'CONTEN_V']), (bx + i * 6.3, by + j * 2.6), r=0, y=2.6 * h)
+    s.objs = [o for o in s.objs if not (o['n'].startswith('MXT') and any(abs(o['x'] * 8 - q[0]) < 17 and abs(o['z'] * 8 - q[1]) < 9 for q in keep))]
+def poligono():
+    K = [('CONTEN_R', 7, 5), ('CONTEN_A', 7, 5), ('PUBLICO_1', 7, 3), ('CONTEN_V', 7, 5), ('CONTEN_A', 7, 5), ('PUBLICO_2', 7, 3)]
+    s = small('poligono', 'brrdrift-poligono', 53, dict(extra=patio, pad=-400, amp=(0, 3), g=([104, 103, 98], [90, 89, 86], [112, 108, 92]), ar=[86, 86, 86], bar=['JERSEY_W', 'JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['NOBORI_A', 'NOBORI_M'], lados=[[BX, ('CONTEN_A', 7, 6), ('CONTEN_R', 7, 6)], [GR, ('CONTEN_V', 7, 6)], K, K], islas=[('CONTEN_R', 3.2), ('CONTEN_A', 3.2), ('JUECES', 3.5), ('CONTEN_V', 3.2)], ai=[('PILAN', 1, 1.2), ('CONO', 1, 1.3)], ni=70, arb=[('HO', 20, 6, 9), ('HO', 20, 6, 9), ('HO', 20, 5, 8)], nt=130, lejos=(26, ([96, 104, 74], [112, 116, 84]), 0)))
+    return s, dict(name='El Polígono', base='CITY1', laps=4, off='asfalto', kerbs=1, hora='dia', lon=4.4, lat=51.9, placeName='El Polígono', place='Países Bajos', desc='Entre contenedores del puerto: recta larga, espiral cerrada y mucho hormigón')
+def mixto():
+    P = [('PUBLICO_1', 6.4, 3), ('PUBLICO_3', 6.4, 3), ('CARPA', 7, 4), ('CARAVANA', 10, 7), ('PUBLICO_2', 6.4, 3)]; D = (.372, .86)
+    s = small('mixto', 'brrdrift-mixto', 67, dict(dirt=[D], amp=(3, 16), g=([82, 92, 44], [66, 78, 36], [128, 104, 66]), ar=[116, 100, 78], bar=['JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['NOBORI_R', 'NOBORI_A'], lados=[P, [GR, BX, ('JUECES', 10, 6)], P, P], islas=[('DEPOSITO', 3), ('CHATARRA', 2.4)], ai=[('PIEDRA_G1', .5, 1.2), ('MXT_HO4', 2.5, 4), ('PILAN', 1, 1.2)], ni=70, arb=[('PI', 21, 7, 13), ('HO', 20, 6, 11), ('OT', 8, 6, 10), ('AM', 3, 6, 10)], nt=1000, lejos=(90, ([52, 72, 34], [72, 90, 42]), 0)))
+    return s, dict(name='Mixto', dirt=[list(D)], base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=25.7, lat=62.2, placeName='Mixto', place='Finlandia', desc='Mitad asfalto y mitad tierra: sales del asfalto negro y sigues de lado entre polvo')
+def espiral():
+    P = [('CARPA', 7, 4), ('PUBLICO_2', 6.4, 3), ('NOBORI_M', 3, 3), ('PUBLICO_1', 6.4, 3), ('PUBLICO_3', 6.4, 3), ('MAQ_R', 3, 3)]
+    s = small('espiral', 'brrdrift-espiral', 79, dict(amp=(4, 18), g=([64, 100, 42], [50, 82, 34], [78, 112, 48]), ar=[120, 117, 110], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['NOBORI_R', 'NOBORI_A', 'NOBORI_M'], lados=[[GR, GR, ('PANTALLA', 14, 10)], [BX, GR, ('JUECES', 10, 6)], [GR, ('PUBLICO_1', 6.4, 3)], P], islas=[('MOLINO', 2)], ai=[('MXT_HO2', 2.5, 4.5), ('MXT_AM1', 2.5, 4), ('PIEDRA_G1', .5, 1)], ni=50, arb=[('HO', 20, 6, 11), ('PI', 21, 7, 12), ('AM', 3, 6, 9)], nt=800, lejos=(110, ([54, 82, 36], [74, 102, 48]), 0)))
+    return s, dict(name='La Espiral', base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=9.9, lat=51.3, placeName='La Espiral', place='Alemania', desc='Curvas largas que se van cerrando hacia el centro, con las gradas encima')
+
+F = {'rr': redrock, 'km': kami, 'dt': drift, 'ye': ye, 'pg': poligono, 'mx': mixto, 'es': espiral}; CF = H + '/pistas.json'; T = json.load(open(CF)) if os.path.exists(CF) else {}
 for k in (sys.argv[1:] or list(F)):
     if k not in F: continue
     s, m = F[k](); T[k] = {'v': 1, 'brr': 'track', 'id': s.id, 'map': s.id, 'author': '', 'pid': 'brr', 'hd': 1, 'kind': 'drift', 'w': s.w, 'cellK': s.c / 8, 'road': [[round(float(a / s.c), 2), round(float(b / s.c), 2)] for a, b in s.road], 'ground': 'mx/' + s.id + '.jpg', 'outer': s.outer, 'objs': [], 'nitros': 3, 'surf': 'asfalto', 'roadTile': 0, 'rev': 1, 'skid': 1, **m}
-json.dump(T, open(CF, 'w')); L = [T[k] for k in ('rr', 'km', 'dt') if k in T]
+json.dump(T, open(CF, 'w')); L = [T[k] for k in F if k in T]
 for t in L:
     f = H + '/portadas/' + t['id'] + '.jpg'
     if os.path.exists(f): t['cover'] = 'data:image/jpeg;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
 PL = {'brrdrift-redrock': 'EE. UU. (oeste)', 'brrdrift-kami': 'Japón', 'brrdrift-stadium': 'Japón'}
-open(G + '/js/drift_data.js', 'w').write('// Circuitos del modo drift (terreno, suelo pintado y objetos en mx/<mapa>.js). Generado con tools/drift/build_drift.py\n"use strict";\nwindow.BRR = window.BRR || {}; BRR.BUILTIN_TRACKS = ' + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + ';\nBRR.DRIFT_TRACKS = [' + ', '.join("{ id: '%s', name: '%s', place: '%s' }" % (t['id'], t['name'], PL[t['id']]) for t in L) + '];\n')
+open(G + '/js/drift_data.js', 'w').write('// Circuitos del modo drift (terreno, suelo pintado y objetos en mx/<mapa>.js). Generado con tools/drift/build_drift.py\n"use strict";\nwindow.BRR = window.BRR || {}; BRR.BUILTIN_TRACKS = ' + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + ';\nBRR.DRIFT_TRACKS = [' + ', '.join("{ id: '%s', name: '%s', place: '%s' }" % (t['id'], t['name'], PL.get(t['id']) or t['place']) for t in L) + '];\n')

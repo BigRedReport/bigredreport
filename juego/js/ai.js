@@ -175,8 +175,10 @@
     let cells = [], fails = 0;
     if (recWay) { way.length = 0; for (const w of recWay) { const c = cell(w.p[0], w.p[2]); if (c >= 0 && dist[c] >= 3) way.push(w); } }
     let wc = way.map(w => w.rec ? cell(w.p[0], w.p[2]) : snap(w.p));
+    // mapas de drift (terreno propio): la carretera se conoce entera, así que se va por ella punto a punto (en las horquillas juntas la búsqueda daba media vuelta)
+    const HD = mode !== 'fly' && lvl.custom && lvl.custom.hd && lvl.roadSS; if (HD) { const S = lvl.roadSS, k = lvl.size / 256, st = Math.max(1, Math.round(16 / (S.total / S.length))); wc = []; for (let i = 0; i + st / 2 < S.length; i += st) { const c = snapF(cell(S[i].x * k, -S[i].z * k)); if (c >= 0 && c !== wc[wc.length - 1]) wc.push(c); } }
     // fuera los puntos de paso en callejones sin salida: si para seguir hay que volver por donde se ha venido, ese punto sobra (los rivales se metían, tenían que dar la vuelta y se atascaban)
-    if (mode !== 'fly') { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
+    if (mode !== 'fly' && !HD) { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
       wc = wc.filter(c => c >= 0); const near = (a, b) => Math.abs(a % W - b % W) < 5 && Math.abs(((a / W) | 0) - ((b / W) | 0)) < 5;
       for (let round = 0; round < 12; round++) { let cut = 0;
         for (let k = 0; k < wc.length && wc.length > 4; k++) { const n = wc.length, a = wc[(k - 1 + n) % n], c = wc[k], b = wc[(k + 1) % n], i1 = go(a, c), o1 = go(c, b);

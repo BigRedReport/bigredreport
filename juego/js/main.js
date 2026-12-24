@@ -3054,12 +3054,17 @@
   }
   // modo drift: el coche se DIBUJA más de lado de lo que va (solo se ve: la conducción, los choques y los puntos usan el ángulo de verdad). Ruedas, sombra, humo, marcas y luces van con el dibujo
   const VIS_K = 0.6, VIS_MAX = 1.22;
-  function visAng(c) { if (!driftMode || !c || c.driftMode && !c.driftN || c.grounded === 0) return 0; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs); if (sp < 3 || vf < 0) return 0;
+  // lo que se ve: el ángulo del coche respecto a su marcha va con un muelle amortiguado, sin latigazos al cruzarse ni al cambiar de lado (la conducción no se entera)
+  function visAng(c) { const e = visAng0(c); if (!c || !driftMode || c.driftMode && !c.driftN) return e; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs), b = Math.atan2(vs, vf), t = performance.now() / 1000, use = c.grounded !== 0 && Math.abs(b) < 1.5 ? Math.max(0, Math.min(1, (sp - 3) / 5)) : 0;
+    if (c._vT === undefined || !use) { c._vT = t; c._vA = use ? b + e : Math.abs(b) < 1.5 ? b : 0; c._vW = 0; return 0; }
+    let d = Math.min(0.25, t - c._vT); if (d > 0) { c._vT = t; for (; d > 0; d -= 0.01) { const h = Math.min(0.01, d); c._vW += ((b + e - c._vA) * 17 - c._vW * 7.6) * h; c._vA += c._vW * h; } }
+    const x = Math.max(-1, Math.min(1, c._vA - b)) * use; return Math.abs(x) < 0.002 && Math.abs(c._vA) < 0.05 ? 0 : x || 0.0001; }
+  function visAng0(c) { if (!driftMode || !c || c.driftMode && !c.driftN || c.grounded === 0) return 0; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs); if (sp < 3 || vf < 0) return 0;
     const b = Math.atan2(vs, vf), ab = Math.abs(b), k = Math.max(0, Math.min(1, (ab - 0.06) / 0.14)) * Math.min(1, (sp - 3) / 5); return Math.sign(b) * Math.max(0, Math.min(ab * VIS_K, VIS_MAX - ab)) * k; }
   function visR(c) { const e = visAng(c); if (!e) return c.R; const ca = Math.cos(e), sa = Math.sin(e); return mm3(c.R, [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]]); }
   BRR.visR = visR;
   function drawCar(c, body, hide, dd = carDraw) {
-    let Rm = hide ? c.R : visR(c); if (c.out) return; const vA = hide ? 0 : visAng(c), M0 = c.R, vB = vA ? vA + Math.atan2(c.v[0] * M0[0][0] + c.v[1] * M0[1][0] + c.v[2] * M0[2][0], -(c.v[0] * M0[0][2] + c.v[1] * M0[1][2] + c.v[2] * M0[2][2])) : 0, stV = vA ? c.steerAng * 0.3 + Math.max(-0.66, Math.min(0.66, vB)) * Math.min(1, Math.abs(vA) * 6) : c.steerAng;   /* stV: de lado, las ruedas de delante miran hacia donde va el coche (contravolante) */
+    let Rm = hide ? c.R : visR(c); if (c.out) return; const vA = hide ? 0 : visAng(c), M0 = c.R, vB = vA ? vA + Math.atan2(c.v[0] * M0[0][0] + c.v[1] * M0[1][0] + c.v[2] * M0[2][0], -(c.v[0] * M0[0][2] + c.v[1] * M0[1][2] + c.v[2] * M0[2][2])) : 0, stV = vA ? c.steerAng * 0.3 + Math.max(-0.66, Math.min(0.66, vB)) * Math.min(1, Math.abs(vB) * 3) : c.steerAng;   /* stV: de lado, las ruedas de delante miran hacia donde va el coche (contravolante) */
     // escúter: se inclina hacia dentro en las curvas (gira la carrocería y el piloto sobre el suelo, alrededor del eje de la marcha)
     let leanP = null;
     if (c.def.lean) { const sp = Math.hypot(c.v[0], c.v[2]), tgt = Math.max(-0.42, Math.min(0.42, -(c.steerAng || 0) * Math.min(1, sp / 9) * (window.BRR_LEANK || 1.4) * (c.def.leanK || 1)));
