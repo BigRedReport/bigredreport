@@ -201,7 +201,7 @@
   // cinta de la carretera (curva suave encima del terreno) y línea de salida a cuadros
   // motocross: el suelo de la pista (su textura vista desde arriba) cubriendo todo el terreno, siguiendo sus alturas
   function mxGround(lvl, T, img) {
-    const mb = lvl.mesh; mb.textures.set('MXGROUND', img); const g = mb.group('tex:MXGROUND'), CS = CELL * BRR.S, N1 = 255;
+    const mb = lvl.mesh; img.gdet = true; mb.textures.set('MXGROUND', img); const g = mb.group('tex:MXGROUND'), CS = CELL * BRR.S, N1 = 255;
     const P = new Float32Array(256 * 256 * 3); for (let z = 0; z < 256; z++) for (let x = 0; x < 256; x++) { const k = (z * 256 + x) * 3, wx = x * CS, wz = -z * CS; P[k] = wx; P[k + 1] = lvl.terrain(wx, wz) + 0.03; P[k + 2] = wz; }
     const V = (x, z) => { const k = (z * 256 + x) * 3; return [P[k], P[k + 1], P[k + 2]]; };
     for (let z = 0; z < N1; z++) for (let x = 0; x < N1; x++) { const A = V(x, z), Bq = V(x + 1, z), C = V(x + 1, z + 1), D = V(x, z + 1), UV = [[(x + 0.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 1.5) / 256], [(x + 0.5) / 256, (z + 1.5) / 256]];

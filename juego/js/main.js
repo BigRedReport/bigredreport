@@ -2414,7 +2414,7 @@
     if (!maps.length) maps = [T[0].id];
     const subMx = m0 === 'mx' && ['elim_cp', 'bomba', 'zombie', 'polis'].includes($('n_crazy').value) ? $('n_crazy').value : null;   /* Motocross online con un modo extra */
     const crazy = subMx ? subMx : m0 === 'f1' ? 'f1' : m0 === 'kartgp' ? 'kartgp' : K !== 'normal' ? K : ($('n_crazy').value === 'gp' || $('n_crazy').value === 'drift' ? 'normal' : $('n_crazy').value);
-    const info = { mode, maps, idx: 0, level: maps[0], laps: +$('n_laps').value, crazy, ...(m0 === 'mx' ? { mx: 1 } : {}), ...(crazy === 'derby' ? { dbTime: +$('n_dbtime').value || 300 } : {}), ...(crazy === 'kanjo' ? { kjMode: $('n_kjtype').value, kjTraffic: $('n_kjtype').value === 'tt' ? 'mucho' : $('n_kjtraf').value } : {}), ai: +$('n_ai').value, diff: +$('n_diff').value, pts: {}, names: {}, race: 1 };
+    const info = { mode, maps, idx: 0, level: maps[0], laps: +$('n_laps').value, crazy, ...(m0 === 'mx' ? { mx: 1 } : {}), ...(crazy === 'derby' ? { dbTime: +$('n_dbtime').value || 300 } : {}), ...(crazy === 'kanjo' ? { kjMode: $('n_kjtype').value, kjTraffic: $('n_kjtype').value === 'tt' ? 'normal' : $('n_kjtraf').value } : {}), ai: +$('n_ai').value, diff: +$('n_diff').value, pts: {}, names: {}, race: 1 };
     BRR_net.create({ name: $('n_rname').value.trim() || (opt.netName || 'Piloto') + ' - partida', pub: $('n_pub').value === '1', pass: $('n_rpass').value, max: +$('n_max').value, info, data: myData() });
     $('n_new').hidden = true; $('n_home').hidden = false;
   };
@@ -2581,6 +2581,14 @@
   // tipo de cada circuito hecho con el editor: normal, Grand Prix o drift (los de serie del GP y del drift lo traen de fábrica)
   const kindOfId = id => (BRR.GP_TRACKS || []).some(g => g.id === id) ? 'gp' : (BRR.DRIFT_TRACKS || []).some(g => g.id === id) ? 'drift' : (BRR.KART_TRACKS || []).some(g => g.id === id) ? 'kart' : (BRR.KANJO_TRACKS || []).some(g => g.id === id) ? 'kanjo' : (BRR.MX_TRACKS || []).some(g => g.id === id) ? 'mx' : null;
   function isKartLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (kindOfId(id) === 'kart' || customKinds.some(c => c.id === id && c.kind === 'kart')); }
+  // Kanjo: rebufo. Pegado detrás de otro coche a más de 110 km/h se gana punta (hasta un 7 %, unos 15 km/h) y al salirse dura un par de segundos, lo justo para adelantar.
+  // La dificultad cambia además la punta de los rivales: en la autopista casi todo es ir a fondo y, si no, daba igual cuál se eligiera.
+  const KJ_TOP = [0, 0.93, 0.97, 1, 1.02];
+  function kjTow(cars, dt) { const ai = new Set(rivals.filter(r => r.ai && r.ai.kjCruise == null).map(r => r.car));
+    for (const c of cars) { const hv = Math.hypot(c.v[0], c.v[2]); let t = 0; if (hv > 30) { const fx = c.v[0] / hv, fz = c.v[2] / hv;
+        for (const o of cars) { if (o === c || !o.v) continue; const dx = o.p[0] - c.p[0], dz = o.p[2] - c.p[2], a = dx * fx + dz * fz, s = Math.abs(dz * fx - dx * fz); if (a < 3 || a > 45 || s > 2.1 || Math.abs(o.p[1] - c.p[1]) > 3 || Math.hypot(o.v[0], o.v[2]) < 25) continue; t = Math.max(t, Math.min(1, (45 - a) / 22) * Math.min(1, (2.1 - s) / 0.7)); } }
+      c.tow = (c.tow || 0) + (t - (c.tow || 0)) * Math.min(1, dt * (t > (c.tow || 0) ? 1.6 : 0.55)); c.vmul = (ai.has(c) ? KJ_TOP[opt.diff] || 0.97 : 1) * (1 + 0.07 * c.tow); } }
+  BRR.kjTow = kjTow;
   // Kanjo Loop, modo libre: puntos por adelantar al tráfico rozándolo. Cada roce seguido sube el multiplicador (hasta x8); un golpe lo devuelve a x1
   function kjScore(h) { const c = h.car, m = trackTraffic.miss; h.kjPts = h.kjPts || 0; h.kjChain = h.kjChain || 0;
     if ((c.kjHit || 0) !== (h.kjHit0 || 0) || c.lastHit > 5) { h.kjHit0 = c.kjHit || 0; if (h.kjChain) flash(h, 'Multiplicador perdido', 1.2, 'warn'); h.kjChain = 0; }
@@ -2932,7 +2940,7 @@
     if (cz === 'kartgp' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'KART'; ais.forEach(a => a.veh = 'KART'); }   // karting online: todos en go-kart   // Fórmula 1 online: todos en F1
     if (cz === 'gp') { const GC = gpCars(); players.forEach((p, i) => { const v = ((BRR_net.members[i] || {}).data || {}).veh; p.veh = GC.includes(v) ? v : GC[0]; }); ais.forEach((a, k) => a.veh = GC[k % GC.length]); }   // GP online: solo sus coches   // drift online: todos con el coche de drift y sin IA
     const kjM = cz === 'kanjo' ? (['carrera', 'tt', 'libre'].includes(info.kjMode) ? info.kjMode : 'carrera') : null; if (kjM && kjM !== 'carrera') ais.length = 0;   /* Kanjo contrarreloj y libre: solo personas */
-    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo|mx)$/.test(cz)) ? 99 : cz === 'mx' ? 1 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'mucho' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
+    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo|mx)$/.test(cz)) ? 99 : cz === 'mx' ? 1 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'normal' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
     netLastStart = d; BRR_net.info(info, 'racing'); BRR_net.game(d); netStart(d);
   }
   $('n_start').onclick = netLaunch;
@@ -3639,7 +3647,7 @@
     if (nx) { const dx = nx.c[0] - g.c[0], dz = nx.c[2] - g.c[2], a = Math.atan2(-dx, -dz), ca = Math.cos(a), sa = Math.sin(a);
       R.drawGlow(M.arrow, BRR.M4.fromRT([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], [g.c[0], y + 2.6 + Math.sin(t * 3) * 0.35, g.c[2]]), 1.1); }   /* (sin sombrear: se ve bien de lejos) */
     R.draw(fin ? M.ringF : M.ring, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y + 0.08, g.c[2]]));
-    R.drawBeam(fin ? M.cylF : M.cyl, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y, g.c[2]]), 0.32);
+    R.drawBeam(fin ? M.cylF : M.cyl, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y, g.c[2]]), h.cam && h.cam.pos ? 0.05 + 0.27 * Math.max(0, Math.min(1, (Math.hypot(h.cam.pos[0] - g.c[0], h.cam.pos[2] - g.c[2]) - 25) / 90)) : 0.32);   /* de cerca, casi transparente: no tapa a los rivales ni el terreno */
   }
   function ghostDraw(h) {
     if (!ghosts.length || h !== humans[0]) return;
@@ -4230,6 +4238,7 @@
     if (trackTraffic) trackTraffic.update(humans[0] ? humans[0].race.t || 0 : 0, realCars, dt);   // Kanjo Loop: el tráfico cercano cuenta como coches (se esquiva y se choca con él)
     const allCars = trackTraffic ? realCars.concat(trackTraffic.near) : realCars;
     if (lvl.kanjo) for (const c of realCars) c.kjTun = lvl.kanjo.near(c.p[0], c.p[2], 2) && BRR.kanjo.inTunnel(lvl.kanjo, lvl.kanjo.SS[lvl.kanjo.N.i]);
+    if (lvl.kanjo && state === 'race' && dt > 0) { kjTow(realCars, dt); const h = humans[0]; if (h && h.race.phase === 'race' && h.car.tow > 0.6 && performance.now() - (h.towT || 0) > 9000) flash(h, 'Rebufo', 0.9); if (h && h.car.tow > 0.6) h.towT = performance.now(); }
     if (kjLibre && trackTraffic && humans[0] && humans[0].race.phase === 'race') kjScore(humans[0]);
     if (netWait && state === 'race') { netFrame(dt); crazyNetSend(dt); for (const h of humans) { readInput(h, 0); h.race.phase = 'countdown'; h.race.cd = 3.6; } }
     else if (photo) { photoFrame(dt); }
