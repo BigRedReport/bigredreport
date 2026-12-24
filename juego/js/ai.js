@@ -41,7 +41,7 @@
     // karting: la trazada sale de la propia pista (el centro, tensado hacia el interior de las curvas sin salirse del asfalto), siempre en su orden:
     // buscando camino por el mapa se colaba entre tramos vecinos (en Oriokart los rivales no acababan ni una vuelta)
     if (mode === 'ground' && lvl.roadSS && lvl.custom && lvl.custom.kind === 'kart') {
-      const SS = lvl.roadSS, CS = 512 * BRR.S, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
+      const SS = lvl.roadSS, CS = lvl.size / 256, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
       for (let i = 0; i < m; i++) { const a = SS[i], b = SS[(i + 1) % m]; tot += Math.hypot(b.x - a.x, b.z - a.z) * CS; cum.push(tot); }
       const N = Math.max(8, Math.round(tot / step)), st = tot / N; let k = 0;
       for (let i = 0; i < N; i++) { const d = i * st; while (k < m - 1 && cum[k + 1] <= d) k++; const a = SS[k], b = SS[(k + 1) % m], u = (d - cum[k]) / Math.max(1e-6, cum[k + 1] - cum[k]); C0.push([(a.x + (b.x - a.x) * u) * CS, 0, -(a.z + (b.z - a.z) * u) * CS]); }

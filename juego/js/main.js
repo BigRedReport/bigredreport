@@ -2053,7 +2053,7 @@
       const hAt = ds => { const a = Math.abs(ds); if (a <= Lf) return H; if (a >= Lf + Lr) return 0; const u = 1 - (a - Lf) / Lr; return H * u * u * (3 - 2 * u); };
       const dist = (a, b) => { let d = a - b; if (d > TOT / 2) d -= TOT; if (d < -TOT / 2) d += TOT; return d; };
       const lowD = (x, z) => { let m = 1e9; for (let k = -40; k <= 40; k++) { const p = S[(li + k + n) % n], q = W(p); m = Math.min(m, Math.hypot(x - q[0], z - q[2])); } return m; };
-      const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], asph = [0.3, 0.3, 0.32], line = [0.92, 0.92, 0.9], conc = [0.7, 0.7, 0.68], dark = [0.45, 0.45, 0.47];
+      const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], asph = T.deck ? [0.135, 0.128, 0.128] : [0.3, 0.3, 0.32], line = [0.92, 0.92, 0.9], conc = [0.7, 0.7, 0.68], dark = [0.45, 0.45, 0.47];
       const quad = (a, b, c, d, col, solid) => { for (const [x, y, z] of [[a, b, c], [a, c, d]]) { for (const v of [x, y, z]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } for (const v of [x, z, y]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } if (solid) tris.push([x, y, z]); } };
       const box = (x0, y0, z0, x1, y1, z1, col) => { const V = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]) quad(...f.map(k => V[k]), col, true); };
       const pts = []; for (let k = 0; k < n; k++) { const p = S[k], d = dist(p.s, sc); if (Math.abs(d) <= Lf + Lr) pts.push({ p, d, w: HM[k] + 0.8 }); } pts.sort((a, b) => a.d - b.d);
@@ -2494,6 +2494,7 @@
     for (const g of L) if (!g.custom && BRR.editor) BRR.editor.builtinRefresh(g.id).then(() => BRR.editor.builtin(g.id)).then(t => { if (!t || !t.cover) return; const im = $('gp_tracks').querySelector(`[data-gp="${g.id}"] img`); if (im && im.src !== t.cover) im.src = t.cover; }).catch(() => { });
   }
   function gpChampRender() {
+    { const C0 = opt[chK()], OLD = { 'g5zetbp5-mvvjc981': 'suzuka', 'g5zetbp5-mvvjwczc': 'cartagena', 'g5zetbp5-mvvi8189': 'jerez', 'g5zetbp5-mvwbsydt': 'donington', 'g5zetbp5-mvwchmt1': 'brands', 'g5zetbp5-mvwd69ze': 'mugello', 'g5zetbp5-mvwdi3dx': 'fuentealamo', 'g5zetbp5-mvy32c83': 'indianapolis' }; if (C0 && C0.list) C0.list = C0.list.map(i => OLD[i] ? 'brrgp-' + OLD[i] : i); }   // campeonato a medias con los circuitos de antes: sigue en los rehechos
     const C = opt[chK()], L = gpTracks(chKind()), tab = C => '<table>' + Object.entries(C.pts).sort((a, b) => b[1] - a[1]).map(([k, p], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}. ${k === 'me' ? 'Tú' : esc(C.names[k] || k)}</td><td>${p}</td></tr>`).join('') + '</table>';
     if (C && C.list && !C.done && C.i < C.list.length) { const nx = L.find(g => g.id === C.list[C.i]); $('q_gpchamp').innerHTML = `<label class="row">Campeonato · carrera ${C.i + 1} de ${C.list.length}</label>` + (Object.keys(C.pts).length ? tab(C) : ''); $('q_cup').textContent = 'CAMPEONATO'; $('q_gpchamp').insertAdjacentHTML('afterbegin', `<p class="small" style="margin:0 0 4px">Siguiente: <b data-notr>${esc(nx ? nx.name : '?')}</b></p>`); $('q_quit').hidden = false; }
     else { $('q_gpchamp').innerHTML = C && C.done ? '<label class="row">Último campeonato</label>' + tab(C) : ''; $('q_cup').textContent = 'CAMPEONATO'; $('q_quit').hidden = true; } }
@@ -3591,12 +3592,16 @@
     const h = humans[0]; if (veh === h.car.def.name) { const c = new BRR.Car(h.car.def, lvl); c.headDraw = h.car.headDraw; return { car: c, draw: h.draw, dd: carDraw }; }
     const d = await BRR.loadVehicle(files, veh, lvl, 1); const c = new BRR.Car(d, lvl); return { car: c, draw: R.upload(d.mesh), dd: { body: null, ...vehDraw(d) } };
   }
+  // ¿es de este trazado? (los circuitos rehechos guardan las marcas de antes, pero su fantasma iría por la pista vieja o al revés)
+  function ghostFits(g) { const S = lvl && lvl.custom && lvl.custom.hd && lvl.roadSS; if (!S || !S.length) return true; const k = lvl.size / 256, f = g.f, m = f.length >> 3; let bad = 0, all = 0;
+    for (let q = 1; q < 40; q++) { const i = Math.floor(q * (m - 2) / 40) * 8, x = f[i + 1], z = f[i + 3], vx = f[i + 9] - x, vz = f[i + 11] - z; let d = 1e18, b = 0; for (let j = 0; j < S.length; j += 2) { const e = (S[j].x * k - x) ** 2 + (S[j].z * k + z) ** 2; if (e < d) { d = e; b = j; } } all++; if (d > (lvl.roadHalf + 6) ** 2 || Math.hypot(vx, vz) > .05 && vx * S[b].tx - vz * S[b].tz < 0) bad++; }
+    return bad < all * .2; }
   async function ghostLoad() {
     ghosts = []; const RT = reto && reto.level === curLevelId, mode = RT ? 'ambos' : opt.ghost || 'ambos'; if (!ttMode || !humans[0] || mode === 'no') return; const veh = humans[0].car.def.name, id = RT ? reto.id : lvl.name;   /* reto semanal: siempre contra tu fantasma y el del mejor tiempo online (de la carrera entera) */
-    if (mode === 'si' || mode === 'ambos') { try { const g = await idbGet(ghostKey(id, veh)); if (g && g.f && g.f.length >= 16) ghosts.push({ ...g, ...(await ghostCar(veh)), i: 0, mine: true }); } catch (e) { } }
+    if (mode === 'si' || mode === 'ambos') { try { const g = await idbGet(ghostKey(id, veh)); if (g && g.f && g.f.length >= 16 && ghostFits(g)) ghosts.push({ ...g, ...(await ghostCar(veh)), i: 0, mine: true }); } catch (e) { } }
     if ((mode === 'record' || mode === 'ambos') && BRR.cloud) {   // el del primero de la clasificación online (si no eres tú)
       (async () => { try { const L = await BRR.cloud.lbGet(id), top = (L.rows || [])[0]; if (!top || !top.pid || top.pid === BRR.cloud.id || !files.has((top.veh || '') + '.VHC')) return;
-        const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!g || (RT ? !(reto && reto.id === id) : lvl.name !== id) || !ttMode) return;
+        const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!g || (RT ? !(reto && reto.id === id) : lvl.name !== id) || !ttMode || !ghostFits(g)) return;
         ghosts.push({ ...g, ...(await ghostCar(g.veh)), i: 0, mine: false, name: top.name }); for (const h of humans) flash(h, (RT ? 'Fantasma del mejor del reto: ' : 'Fantasma del récord: ') + (top.name || 'Piloto') + ' · ' + fmt(g.t), 3, 'stunt'); } catch (e) { } })();
     }
   }
