@@ -354,7 +354,8 @@
       if (race.phase === 'countdown') { inp.handbrake = true; this.startLane = null; return inp; }
       if (race.phase === 'finished') { const sp = car.speed(); inp.brake = sp > 1.2 ? 0.5 : 0; inp.throttle = 0; inp.handbrake = sp <= 1.2; return inp; }   // al acabar: frena hasta pararse (el freno con el coche parado era marcha atrás)
       const line = this.line || (this.line = BRR.buildAILine(car.lvl, race, BRR.aiMode(car)));
-      let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) pj = BRR.aiProject(line, car.p, null); this.li = pj.i;
+      let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) { const hd = this.li != null && car.lvl.custom && car.lvl.custom.hd; pj = null; if (hd) { const N = line.N, w = Math.min(80, N >> 2); for (let k = -w; k <= w; k++) { const i = (this.li + k + N) % N, q = line.pts[i].p, d = (car.p[0] - q[0]) ** 2 + (car.p[2] - q[2]) ** 2; if (!pj || d < pj.d) pj = { d, i }; } if (pj.d > 14400) pj = null; }   // salido de pista: se vuelve al mismo tramo, no a otro que pase cerca
+        if (!pj) pj = BRR.aiProject(line, car.p, null); } this.li = pj.i;
       const v = Math.max(0, car.speed()), s = pj.i * line.step;
       car.ghost = line.corridorAt(car.p[0], car.p[2]) && this.hidden();   // vallas finas de su pasillo: solo las atraviesa si nadie lo ve (a la vista choca como todos)
       const here = BRR.aiAt(line, s), half = Math.max(0, Math.min(here.w / 2 - 3, 6));
@@ -583,13 +584,14 @@
       // motocross: ni a media cuesta ni pegado a la piedra que lo paró: se le deja donde la trazada vuelve a ser fácil
       if (this.car.def.agile && this.car.lvl.custom) { const T = this.car.lvl.terrain, y = k => { const q = BRR.aiAt(this.line, s + k).p; return T(q[0], q[2]); }; let k = 6; while (k < 60) { let mx = -9; for (let j = 0; j < 18; j += 3) mx = Math.max(mx, (y(k + j + 3) - y(k + j)) / 3); if (mx < 0.45) break; k += 3; } up = Math.max(up, k); }
       const s1 = s + Math.max(up, 1 + Math.min(3, this.recStreak) * 8),   // sin ganar terreno: casi donde estaba (solo avanza si se vuelve a atascar en el mismo sitio)
-        c = BRR.aiAt(this.line, s1), p = c.p; this.li = null;
+        c = BRR.aiAt(this.line, s1), p = c.p, hd = this.car.lvl.custom && this.car.lvl.custom.hd; this.li = hd ? Math.floor(((s1 / this.line.step) % this.line.N + this.line.N) % this.line.N) : null;
+      let py = this.car.p[1]; if (hd && this.car.lvl.custom.deck) { const D = this.car.lvl.custom.deck; for (let k = 0; k + 1 < D.length; k++) { const a = D[k], b = D[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (Math.hypot(a[0] - p[0], a[1] - p[2]) < 8 && Math.abs((b[0] - a[0]) * c.t[0] + (b[1] - a[1]) * c.t[2]) / l > .8) { py = a[2] + 1; break; } } }   // recolocado encima del puente, no debajo
       // los controles que quedan entre el punto de atasco y el de recolocación cuentan como pasados
       const race = this.race, rs0 = race.project(this.car.p).s, rs1 = race.project(p).s, span = ((rs1 - rs0) % race.total + race.total) % race.total;
       if (span < 200) for (const g of race.gates.slice().sort((a, b) => (((a.s - rs0) % race.total + race.total) % race.total) - (((b.s - rs0) % race.total + race.total) % race.total)))
         { const d = ((g.s - rs0) % race.total + race.total) % race.total; if (d <= span + 3 && g.num === race.expected) race.cross(g); }
       (this.recLog = this.recLog || []).push([+this.car.p[0].toFixed(0), +this.car.p[2].toFixed(0), +s.toFixed(0)]);
-      this.car.reset(p[0], p[2], Math.atan2(-c.t[0], -c.t[2]), this.car.p[1]); this.race.prev = this.car.p.slice(); this.recovers = (this.recovers || 0) + 1;
+      this.car.reset(p[0], p[2], Math.atan2(-c.t[0], -c.t[2]), py); this.race.prev = this.car.p.slice(); this.recovers = (this.recovers || 0) + 1;
       this.steerOut = 0; this.mistake = null;
       // si la trazada grabada no le va bien a estas físicas (se atasca a menudo), pasa a la trazada calculada
       if (this.line.vrec && (this.recovers >= 3 || this.recStreak >= 1)) { const md = BRR.aiMode(this.car), L = (this.car.lvl.aiLines || {})[md];

@@ -75,7 +75,7 @@ class Map:
         jp = lambda a, q: 'data:image/jpeg;base64,' + base64.b64encode((lambda b: (Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(b, 'JPEG', quality=q), b.getvalue())[1])(io.BytesIO())).decode()
         z = lambda a: base64.b64encode((lambda c: c.compress(a.tobytes()) + c.flush())(zlib.compressobj(9, zlib.DEFLATED, -15))).decode()
         hf = np.clip(s.A * 256, 0, 65535).astype('<u2'); n, ox, oz, oL, oh, oi = outer; m = s.id
-        js = 'window.BRR=window.BRR||{};BRR.MX_IMG=BRR.MX_IMG||{};BRR.MX_HF=BRR.MX_HF||{};BRR.MX_OBJS=BRR.MX_OBJS||{};' + ''.join('BRR.%s["%s"]=%s;' % (a, b, json.dumps(v, separators=(',', ':'))) for a, b, v in [('MX_IMG', m, jp(img, 82)), ('MX_IMG', m + '_o', jp(oi, 80)), ('MX_HF', m, z(hf)), ('MX_HF', m + '_o', z(np.clip(oh * 64, -32000, 32000).astype('<i2'))), ('MX_OBJS', m, s.objs)]) + '\n'
+        js = 'window.BRR=window.BRR||{};BRR.MX_IMG=BRR.MX_IMG||{};BRR.MX_HF=BRR.MX_HF||{};BRR.MX_OBJS=BRR.MX_OBJS||{};' + ''.join('BRR.%s["%s"]=%s;' % (a, b, json.dumps(v, separators=(',', ':'))) for a, b, v in [('MX_IMG', m, jp(img, 82)), ('MX_IMG', m + '_o', jp(oi, 80)), ('MX_HF', m, z(hf)), ('MX_HF', m + '_o', z(np.clip(oh * 64, -32000, 32000).astype('<i2'))), ('MX_OBJS', m, s.objs)]) + (('BRR.MX_DECK=BRR.MX_DECK||{};BRR.MX_DECK["%s"]=%s;' % (m, json.dumps(s.deck, separators=(',', ':')))) if getattr(s, 'deck', None) else '') + '\n'
         open(G + '/mx/' + m + '.js', 'w').write(js); print(m, len(js) // 1024, 'KB', len(s.objs), 'objetos'); s.outer = {'n': n, 'x': ox, 'z': oz, 'L': oL}
     def outerheights(s, k, f, n=160):   # terreno de alrededor: f(x, y en m) → alturas; se cose con el borde del mapa
         Lc = 255 * k; o = (255 - Lc) / 2; q = o + np.arange(n) / (n - 1) * Lc; X, Y = np.meshgrid(q * s.c, q * s.c); hh = f(X, Y); cx, cy = np.clip(X / s.c, 0, 254.9), np.clip(Y / s.c, 0, 254.9)
@@ -332,12 +332,14 @@ def espiral():
     return s, dict(name='La Espiral', base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=9.9, lat=51.3, placeName='La Espiral', place='Alemania', desc='Curvas largas que se van cerrando hacia el centro, con las gradas encima')
 
 F = {'rr': redrock, 'km': kami, 'dt': drift, 'ye': ye, 'pg': poligono, 'mx': mixto, 'es': espiral}; CF = H + '/pistas.json'; T = json.load(open(CF)) if os.path.exists(CF) else {}
-for k in (sys.argv[1:] or list(F)):
-    if k not in F: continue
-    s, m = F[k](); T[k] = {'v': 1, 'brr': 'track', 'id': s.id, 'map': s.id, 'author': '', 'pid': 'brr', 'hd': 1, 'kind': 'drift', 'w': s.w, 'cellK': s.c / 8, 'road': [[round(float(a / s.c), 2), round(float(b / s.c), 2)] for a, b in s.road], 'ground': 'mx/' + s.id + '.jpg', 'outer': s.outer, 'objs': [], 'nitros': 3, 'surf': 'asfalto', 'roadTile': 0, 'rev': 1, 'skid': 1, **m}
-json.dump(T, open(CF, 'w')); L = [T[k] for k in F if k in T]
-for t in L:
-    f = H + '/portadas/' + t['id'] + '.jpg'
-    if os.path.exists(f): t['cover'] = 'data:image/jpeg;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
-PL = {'brrdrift-redrock': 'EE. UU. (oeste)', 'brrdrift-kami': 'Japón', 'brrdrift-stadium': 'Japón'}
-open(G + '/js/drift_data.js', 'w').write('// Circuitos del modo drift (terreno, suelo pintado y objetos en mx/<mapa>.js). Generado con tools/drift/build_drift.py\n"use strict";\nwindow.BRR = window.BRR || {}; BRR.BUILTIN_TRACKS = ' + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + ';\nBRR.DRIFT_TRACKS = [' + ', '.join("{ id: '%s', name: '%s', place: '%s' }" % (t['id'], t['name'], PL.get(t['id']) or t['place']) for t in L) + '];\n')
+def main():
+    for k in (sys.argv[1:] or list(F)):
+        if k not in F: continue
+        s, m = F[k](); T[k] = {'v': 1, 'brr': 'track', 'id': s.id, 'map': s.id, 'author': '', 'pid': 'brr', 'hd': 1, 'kind': 'drift', 'w': s.w, 'cellK': s.c / 8, 'road': [[round(float(a / s.c), 2), round(float(b / s.c), 2)] for a, b in s.road], 'ground': 'mx/' + s.id + '.jpg', 'outer': s.outer, 'objs': [], 'nitros': 3, 'surf': 'asfalto', 'roadTile': 0, 'rev': 1, 'skid': 1, **m}
+    json.dump(T, open(CF, 'w')); L = [T[k] for k in F if k in T]
+    for t in L:
+        f = H + '/portadas/' + t['id'] + '.jpg'
+        if os.path.exists(f): t['cover'] = 'data:image/jpeg;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+    PL = {'brrdrift-redrock': 'EE. UU. (oeste)', 'brrdrift-kami': 'Japón', 'brrdrift-stadium': 'Japón'}
+    open(G + '/js/drift_data.js', 'w').write('// Circuitos del modo drift (terreno, suelo pintado y objetos en mx/<mapa>.js). Generado con tools/drift/build_drift.py\n"use strict";\nwindow.BRR = window.BRR || {}; BRR.BUILTIN_TRACKS = ' + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + ';\nBRR.DRIFT_TRACKS = [' + ', '.join("{ id: '%s', name: '%s', place: '%s' }" % (t['id'], t['name'], PL.get(t['id']) or t['place']) for t in L) + '];\n')
+if __name__ == '__main__': main()
