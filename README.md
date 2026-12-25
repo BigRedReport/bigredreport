@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **Official trailer** (5 Dec 2026): the 1995 tracks and vehicles with day, night, rain, fog and snow, the new menus and all the new modes. [Watch it on YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.8:** fences, billboards and arrows follow the slopes on the original maps, and new direction signs.
 - **1.7.2:** new trees, rocks, ground and water on the motocross maps.
 - **1.7.1:** smarter rivals, better karting, Grand Prix and F1 handling, animated lava, and fixes to mountains, pyramids and bridges.
 - **1.7:** the original maps renewed (ground, trees, trackside objects, buildings, scenery and atmosphere), new water, and a choice between new and 1995 for each part.

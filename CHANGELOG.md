@@ -8,6 +8,12 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8**
+- Original maps: wooden fences, billboards, arrow boards and guard rails form continuous rows that follow the slopes, with no steps or gaps, and their posts reach the ground.
+- New direction signs: white arrows and chevrons on red, and yellow and black diamonds. Billboards now look flat, as if printed.
+- Collisions and records stay the same. With "Trackside objects" set to 1995, everything looks as before.
+- Time trial, general free mode and split screen no longer list the old saved Grand Prix and F1 circuits.
+
 **What's new in 1.7.2**
 - Motocross: new trees, cacti, palms and rocks on all ten maps, with shadows.
 - Motocross: detailed grass, dirt, sand and rock ground, and water with waves and foam on the maps with a sea.

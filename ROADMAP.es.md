@@ -268,4 +268,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Mapas originales renovados: suelos, árboles, objetos, edificios, paisaje, ambiente y agua (1.7)
 - [x] Rivales y conducción de karting, Grand Prix y F1 mejorados, lava animada y arreglos de los mapas (1.7.1)
 - [x] Mapas de motocross con árboles, piedras, suelos y agua nuevos (1.7.2)
+- [x] Vallas, anuncios y señales de los mapas originales bien colocados y mejorados (1.8)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
