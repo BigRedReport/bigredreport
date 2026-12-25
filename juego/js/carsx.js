@@ -22,7 +22,7 @@
   const pair = (q, dz) => (q[0] ? [-1, 1] : [0]).map(s => [q[0] * s, q[1], q[2] + dz]);
   const orig = async (...a) => { const d = await orig0(...a), L = d && LAMPS[String(a[1]).toUpperCase()]; if (L) { d.headl = pair(L.h, -0.12); if (L.b) d.brakeSpots = pair(L.b, 0); } return d; }, orig0 = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
-    const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return orig(files, name, lvl, team, extra);
+    const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return clasico(files, name, lvl, team, extra);
     const cab = {}, r = await custom(files, name, lvl, team, { ...extra, _cab: cab }, C), NMU = String(name).toUpperCase();
     // cámara de cabina: los coches cerrados nuevos llevan el salpicadero, los relojes y el volante de su coche base (Mini o Jeep), con el capó de su color; en los abiertos se ve su propia carrocería
     if (r && OPEN_CARS.has(NMU)) r.openCab = true; else if (r && KJ_CAB[NMU] && typeof document !== 'undefined') r.interior = { lazy: () => kjCabin(KJ_CAB[NMU], r, (extra.paint || [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][(team + 5) % 6]).map(v => v / 255)) }; else if (r && !r.interior && cab.i) try { r.interior = cabinFor(cab.i, r.mesh); } catch (e) { console.warn(e); }
@@ -31,6 +31,12 @@
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
     try { addLogo(r, extra, team); } catch (e) { console.warn(e); } return r; };
   const logoCache = new Map();
+  // vehículos clásicos: con «Vehículos: Original» salen los modelos de 1995; si no, los propios de clasicos.js (misma física, caja y cabina)
+  const CLAS_RGB = [[200, 22, 18], [30, 140, 48], [232, 184, 14], [28, 72, 200], [232, 104, 12], [120, 44, 180]];   // los colores de las escuderías, con el tono vivo de los modelos de 1995
+  async function clasico(files, name, lvl, team, extra) { const NM = String(name).toUpperCase(), d = await orig(files, name, lvl, team, extra); if (!BRR.roundCars || !BRR.CLASICOS || !BRR.CLASICOS[NM]) return d;
+    try { const own = { mesh: d.mesh, brake: d.brake, wheelMeshes: d.wheelMeshes, decoParts: d.decoParts, brakeSpots: d.brakeSpots, teamLogo: d.teamLogo };
+      try { const rgb = extra.paint || CLAS_RGB[(team + 5) % 6]; BRR.clasico(d, NM, rgb, extra.glass); if (!extra.logo && !extra.logoHi) { if (!logoCache.has(team)) logoCache.set(team, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })()); d.teamLogo = (await logoCache.get(team)) || d.teamLogo; }   /* el hueco del logo de algunos (Mini descapotable, lancha) trae otro dibujo */ addLogo(d, { ...extra, paint: rgb }, team); } catch (e) { console.warn(e); Object.assign(d, own); d.clasico = false; } } catch (e) { console.warn(e); }
+    return d; }
   // ---------- cabinas de los coches del Kanjo Loop: volante a la derecha, como en Japón; cada coche con sus relojes, su volante y sus colores (metros, con los ojos en el origen) ----------
   const KJ_CAB = {
     CIVICO4: { face: '#15161a', ink: '#ffb14a', needle: [1, 0.35, 0.1], trim: [0.2, 0.2, 0.23], seat: [0.3, 0.31, 0.36], lcd: '#ff9a2e', red: 0.8, max: 220, spokes: 2 },
@@ -133,6 +139,7 @@
     const bg = extra.paint || TEAM_RGB[(team + 5) % 6], data = new Uint8Array(src.w * src.h * 4), img = { w: src.w, h: src.h, data };
     for (let i = 0; i < data.length; i += 4) { const a = src.data[i + 3] / 255; for (let c = 0; c < 3; c++) data[i + c] = Math.round(src.data[i + c] * a + bg[c] * (1 - a)); data[i + 3] = 255; }
     if (d.rrLogo) { const g = d.mesh.group('tex:LOGOHI'), UV = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(...d.rrLogo[j]); g.uv.push(...UV[j]); g.lay.push(4); } d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true }); return; }   // Grand Prix: en el capó
+    if (d.logoAt) { const g = d.mesh.group('tex:LOGOHI'), UV = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const [c0, n, up0, size] of d.logoAt) { const k = up0[0] * n[0] + up0[1] * n[1] + up0[2] * n[2]; let up = up0.map((v, i) => v - n[i] * k); const l = Math.hypot(...up) || 1; up = up.map(v => v / l); const rt = [up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]], c = c0.map((v, i) => v + n[i] * 0.008), V4 = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => c.map((v, i) => v + rt[i] * a * size / 2 + up[i] * b * size / 2)); for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(...V4[j]); g.uv.push(...UV[j]); g.lay.push(4); } } d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true }); return; }   // vehículos clásicos: sitios fijos
     const P = g0.pos, nT = P.length / 9; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], P[i + a]); mx[a] = Math.max(mx[a], P[i + a]); }
     const H = mx[1] - mn[1], Lz = mx[2] - mn[2];
