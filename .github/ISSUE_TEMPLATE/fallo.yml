@@ -1,43 +1,43 @@
-name: Reportar un fallo
-description: Algo del juego no funciona como debería
+name: Report a bug / Reportar un fallo
+description: Something in the game doesn't work as it should · Algo del juego no funciona como debería
 labels: ["fallo", "por revisar"]
 body:
   - type: dropdown
     id: donde
     attributes:
-      label: Dónde
+      label: Where / Dónde
       options:
-        - En carrera
-        - Un circuito concreto
-        - Menú nuevo
-        - Menú original
+        - In a race / En carrera
+        - A specific track / Un circuito concreto
+        - New menu / Menú nuevo
+        - Original menu / Menú original
         - Online
-        - Pantalla partida
-        - Mandos
-        - Sonido o música
-        - Gráficos
-        - Otro
+        - Split screen / Pantalla partida
+        - Gamepads / Mandos
+        - Sound or music / Sonido o música
+        - Graphics / Gráficos
+        - Other / Otro
     validations:
       required: true
   - type: input
     id: circuito
     attributes:
-      label: Circuito / vehículo
-      placeholder: p. ej. CITY4 · Mini
+      label: Track / vehicle · Circuito / vehículo
+      placeholder: e.g. CITY4 · Mini
   - type: textarea
     id: descripcion
     attributes:
-      label: Descripción
-      description: Qué esperabas que pasara y qué pasó en realidad. Puedes pegar capturas de pantalla aquí.
+      label: Description / Descripción
+      description: What you expected to happen and what actually happened. You can paste screenshots here. · Qué esperabas que pasara y qué pasó en realidad.
     validations:
       required: true
   - type: textarea
     id: pasos
     attributes:
-      label: Cómo reproducirlo
-      placeholder: "1. Elige… 2. Ve a… 3. …"
+      label: Steps to reproduce / Cómo reproducirlo
+      placeholder: "1. Choose… 2. Go to… 3. …"
   - type: input
     id: navegador
     attributes:
-      label: Navegador y sistema
-      placeholder: p. ej. Chrome 130 · Windows 11
+      label: Browser and system / Navegador y sistema
+      placeholder: e.g. Chrome 130 · Windows 11

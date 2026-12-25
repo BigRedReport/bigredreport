@@ -25,11 +25,12 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **Official trailer** (5 Dec 2026): the 1995 tracks and vehicles with day, night, rain, fog and snow, the new menus and all the new modes. [Watch it on YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
-- **1.2.12:** the Mínimo 50 is now the size of the game's Mini, and the Avispa rider sits properly on the scooter.
-- **1.2.11:** Kanjo Loop renewed (Osaka with full, medium and short routes; Tokyo C1 with real heights, trench and inner route), new cars Cívico, Cívico 9 and Vilsia 13, forests, cacti and rocks in Baja, and a Destruction Derby announcer.
-- **1.2.9:** 3D map editor with terrain brushes, objects, shapes, and Motocross, Kanjo and Destruction Derby maps.
+- **1.5:** three new Drift maps: Red Rock Canyon, Kami Road (a Japanese mountain pass) and Drift track rebuilt as a stadium.
+- **1.4.1 and 1.4.2:** Drift handling rebuilt from scratch: easy, balanced and more spectacular; tidier main menu.
+- **1.4:** map maker with bridges, width per section, random tracks, photos of every object and testing from where you're looking.
+- **1.3:** renewed interior camera in every vehicle, with the driver's arms, and new liveries for the Grand Prix cars.
 
-All release notes: [NOTAS.md](NOTAS.md)
+All release notes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 
@@ -39,7 +40,7 @@ All release notes: [NOTAS.md](NOTAS.md)
 - **12 game modes:** quick race, championship, time trial with ghost and online leaderboards, free mode with ramps and stunts, weekly challenge, and the new **Grand Prix**, **Formula 1**, **Karting**, **Drift**, **Kanjo Loop** (Osaka and Tokyo C1 at night, with traffic), **Motocross & Baja** and **Destruction Derby**.
 - **Crazy modes:** elimination, hot bomb, zombie infection and cops & robbers.
 - **About 30 new vehicles:** Kanjo and drift cars (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand Prix cars (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formula car, go-kart, dirt bike, jet ski, the Avispa scooter, the Mínimo 50 and more.
-- **Garage:** rims, neons, window tint, light and turbo colours, ride height, camber, matte/metallic/pearl paint, two-tone, stripes and race number.
+- **Garage:** rims, neons, window tint, light and turbo colours, ride height, camber, matte/metallic/pearl paint, two-tone, stripes.
 - **Multiplayer:** split-screen for 2 to 8 players, serverless online play for up to 12 (also in Grand Prix, Formula 1, Karting, Drift, Kanjo Loop and Motocross), LAN, friends list, text and voice chat.
 - **3D map editor:** terrain, road, objects and shapes, for normal tracks, Grand Prix, Drift, Karting, Motocross, Kanjo and Destruction Derby arenas; publish your maps and play the community's.
 - **Your team:** driver head and body, team name, more than 40 logos or your own, RGB colours and more than 35 horns.

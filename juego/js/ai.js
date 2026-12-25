@@ -41,7 +41,7 @@
     // karting: la trazada sale de la propia pista (el centro, tensado hacia el interior de las curvas sin salirse del asfalto), siempre en su orden:
     // buscando camino por el mapa se colaba entre tramos vecinos (en Oriokart los rivales no acababan ni una vuelta)
     if (mode === 'ground' && lvl.roadSS && lvl.custom && lvl.custom.kind === 'kart') {
-      const SS = lvl.roadSS, CS = 512 * BRR.S, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
+      const SS = lvl.roadSS, CS = lvl.size / 256, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
       for (let i = 0; i < m; i++) { const a = SS[i], b = SS[(i + 1) % m]; tot += Math.hypot(b.x - a.x, b.z - a.z) * CS; cum.push(tot); }
       const N = Math.max(8, Math.round(tot / step)), st = tot / N; let k = 0;
       for (let i = 0; i < N; i++) { const d = i * st; while (k < m - 1 && cum[k + 1] <= d) k++; const a = SS[k], b = SS[(k + 1) % m], u = (d - cum[k]) / Math.max(1e-6, cum[k + 1] - cum[k]); C0.push([(a.x + (b.x - a.x) * u) * CS, 0, -(a.z + (b.z - a.z) * u) * CS]); }
@@ -147,6 +147,7 @@
       const x = c % W, z = (c / W) | 0; for (let r = 1; r < 40; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X; if (good(j)) return mode === 'fly' ? j : centerUp(j); } return free(c) ? c : snapF(c); };
     const snapF = c => { const x = c % W, z = (c / W) | 0; for (let r = 1; r < 20; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X; if (free(j)) return j; } return c; };
     // A* entre puntos de paso (coste extra cerca de las paredes para ir por el centro)
+    const HT = mode !== 'fly' && mode !== 'boat' && lvl.custom && lvl.custom.mx ? new Float32Array(W * H).fill(NaN) : null;
     const gS = new Float32Array(W * H), seen = new Int32Array(W * H), par = new Int32Array(W * H); let stamp = 0;
     const heap = [], push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p2 = (k - 1) >> 1; if (heap[p2][0] <= heap[k][0]) break; [heap[p2], heap[k]] = [heap[k], heap[p2]]; k = p2; } },
       pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
@@ -165,7 +166,8 @@
         for (const [dx, dz, c] of N8) {
           const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= W || Z >= H) continue; const j = Z * W + X;
           if (!free(j)) continue;
-          const g = gi + c * (1 + Math.max(0, 6 - dist[j]) * 0.5 + (dist[j] < 2 ? 4 : 0) + (landCost && !wet[j] ? landCost : 0) + (wet[j] && tdist[j] < 5 ? (5 - tdist[j]) * 0.4 : 0));
+          let up = 0; if (HT) { if (HT[i] !== HT[i]) HT[i] = lvl.terrain(x0 + x + 0.5, z0 + z + 0.5); if (HT[j] !== HT[j]) HT[j] = lvl.terrain(x0 + X + 0.5, z0 + Z + 0.5); const sl = (HT[j] - HT[i]) / c; if (sl > 0.42) up = Math.min(30, (sl - 0.42) * 45); }   // motocross: rodea las cuestas que la moto no sube
+          const g = gi + c * (1 + up + Math.max(0, 6 - dist[j]) * 0.5 + (dist[j] < 2 ? 4 : 0) + (landCost && !wet[j] ? landCost : 0) + (wet[j] && tdist[j] < 5 ? (5 - tdist[j]) * 0.4 : 0));
           if (seen[j] !== stamp || g < gS[j]) { seen[j] = stamp; gS[j] = g; par[j] = i; push(g + h(j), j); }
         }
       }
@@ -175,8 +177,10 @@
     let cells = [], fails = 0;
     if (recWay) { way.length = 0; for (const w of recWay) { const c = cell(w.p[0], w.p[2]); if (c >= 0 && dist[c] >= 3) way.push(w); } }
     let wc = way.map(w => w.rec ? cell(w.p[0], w.p[2]) : snap(w.p));
+    // mapas de drift (terreno propio): la carretera se conoce entera, así que se va por ella punto a punto (en las horquillas juntas la búsqueda daba media vuelta)
+    const HD = mode !== 'fly' && lvl.custom && lvl.custom.hd && lvl.roadSS; if (HD) { const S = lvl.roadSS, k = lvl.size / 256, st = Math.max(1, Math.round(16 / (S.total / S.length))); wc = []; for (let i = 0; i + st / 2 < S.length; i += st) { const c = snapF(cell(S[i].x * k, -S[i].z * k)); if (c >= 0 && c !== wc[wc.length - 1]) wc.push(c); } }
     // fuera los puntos de paso en callejones sin salida: si para seguir hay que volver por donde se ha venido, ese punto sobra (los rivales se metían, tenían que dar la vuelta y se atascaban)
-    if (mode !== 'fly') { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
+    if (mode !== 'fly' && !HD) { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
       wc = wc.filter(c => c >= 0); const near = (a, b) => Math.abs(a % W - b % W) < 5 && Math.abs(((a / W) | 0) - ((b / W) | 0)) < 5;
       for (let round = 0; round < 12; round++) { let cut = 0;
         for (let k = 0; k < wc.length && wc.length > 4; k++) { const n = wc.length, a = wc[(k - 1 + n) % n], c = wc[k], b = wc[(k + 1) % n], i1 = go(a, c), o1 = go(c, b);
@@ -350,7 +354,8 @@
       if (race.phase === 'countdown') { inp.handbrake = true; this.startLane = null; return inp; }
       if (race.phase === 'finished') { const sp = car.speed(); inp.brake = sp > 1.2 ? 0.5 : 0; inp.throttle = 0; inp.handbrake = sp <= 1.2; return inp; }   // al acabar: frena hasta pararse (el freno con el coche parado era marcha atrás)
       const line = this.line || (this.line = BRR.buildAILine(car.lvl, race, BRR.aiMode(car)));
-      let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) pj = BRR.aiProject(line, car.p, null); this.li = pj.i;
+      let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) { const hd = this.li != null && car.lvl.custom && car.lvl.custom.hd; pj = null; if (hd) { const N = line.N, w = Math.min(80, N >> 2); for (let k = -w; k <= w; k++) { const i = (this.li + k + N) % N, q = line.pts[i].p, d = (car.p[0] - q[0]) ** 2 + (car.p[2] - q[2]) ** 2; if (!pj || d < pj.d) pj = { d, i }; } if (pj.d > 14400) pj = null; }   // salido de pista: se vuelve al mismo tramo, no a otro que pase cerca
+        if (!pj) pj = BRR.aiProject(line, car.p, null); } this.li = pj.i;
       const v = Math.max(0, car.speed()), s = pj.i * line.step;
       car.ghost = line.corridorAt(car.p[0], car.p[2]) && this.hidden();   // vallas finas de su pasillo: solo las atraviesa si nadie lo ve (a la vista choca como todos)
       const here = BRR.aiAt(line, s), half = Math.max(0, Math.min(here.w / 2 - 3, 6));
@@ -546,6 +551,8 @@
       if (this.mistake === 'tarde') { inp.brake = 0; inp.throttle = 1; }
       if (this.mistake === 'volantazo') inp.steer = Math.max(-1, Math.min(1, inp.steer + this.mistakeDir * 0.6));
       if (this.mistake === 'duda') { inp.throttle = 0.2; inp.brake = 0; }
+      // motocross: si al esquivar algo pasa por fuera del haz (a menos de 28 m), le vale: antes se lo saltaba y tenía que dar otra vuelta entera al mapa
+      if (car.def.agile && car.lvl.custom && car.lvl.custom.mx && race.phase === 'race') { const g = race.gates.find(q => q.num === race.expected); if (g) { const dg = Math.hypot(car.p[0] - g.c[0], car.p[2] - g.c[2]); if (this.gN !== g.num) { this.gN = g.num; this.gD = 1e9; } if (dg < this.gD) this.gD = dg; else if (this.gD < 28 && dg > this.gD + 5) { this.gN = null; race.cross(g); } } }
       // atascos: marcha atrás; si sigue, recolocar
       if (this.revT > 0) { this.revT -= dt; inp.throttle = 0; inp.brake = 1; inp.steer = -(this.revSteer || Math.sign(err) || 1); if (this.revT <= 0) this.revSteer = 0; return inp; }
       this.stuckT += dt;
@@ -553,7 +560,7 @@
       const hidden = this.hidden();
       if (this.stuckT > (hidden ? 1.4 : 2.5)) {
         const prog = this.lastS == null ? 99 : ((s - this.lastS) % line.total + line.total) % line.total;
-        if (prog < 4) { this.fails++; if (this.fails >= (hidden ? 2 : 4)) { this.recover(s); this.fails = 0; } else { this.revT = 1.2; this.revSteer = this.fails % 2 ? 1 : -1; } }   // a la vista intenta salir solo mucho más tiempo antes de recolocarse
+        if (prog < 4) { this.fails++; if (this.fails >= (car.def.agile && car.lvl.custom ? (hidden ? 1 : 2) : hidden ? 2 : 4)) { this.recover(s); this.fails = 0; } else { this.revT = 1.2; this.revSteer = this.fails % 2 ? 1 : -1; } }   // a la vista intenta salir solo mucho más tiempo antes de recolocarse
         else this.fails = 0;
         this.stuckT = 0; this.lastS = s;
       }
@@ -574,14 +581,17 @@
       const tot = this.line.total, near = this.lastRecS != null && ((s - this.lastRecS) % tot + tot) % tot < 30;
       this.recStreak = near ? (this.recStreak || 0) + 1 : 0; this.lastRecS = s;
       let up = 0; { const y0 = this.car.lvl.terrain(this.car.p[0], this.car.p[2]); if (!this.car.K.fly) for (let k = 3; k <= 36 && !up; k += 3) { const q = BRR.aiAt(this.line, s + k).p; if (this.car.lvl.terrain(q[0], q[2]) > y0 + 3.5) up = k + 4; } }   // caído en un barranco que había que saltar: se le sube al otro lado (desde abajo no hay manera)
+      // motocross: ni a media cuesta ni pegado a la piedra que lo paró: se le deja donde la trazada vuelve a ser fácil
+      if (this.car.def.agile && this.car.lvl.custom) { const T = this.car.lvl.terrain, y = k => { const q = BRR.aiAt(this.line, s + k).p; return T(q[0], q[2]); }; let k = 6; while (k < 60) { let mx = -9; for (let j = 0; j < 18; j += 3) mx = Math.max(mx, (y(k + j + 3) - y(k + j)) / 3); if (mx < 0.45) break; k += 3; } up = Math.max(up, k); }
       const s1 = s + Math.max(up, 1 + Math.min(3, this.recStreak) * 8),   // sin ganar terreno: casi donde estaba (solo avanza si se vuelve a atascar en el mismo sitio)
-        c = BRR.aiAt(this.line, s1), p = c.p; this.li = null;
+        c = BRR.aiAt(this.line, s1), p = c.p, hd = this.car.lvl.custom && this.car.lvl.custom.hd; this.li = hd ? Math.floor(((s1 / this.line.step) % this.line.N + this.line.N) % this.line.N) : null;
+      let py = this.car.p[1]; if (hd && this.car.lvl.custom.deck) { const D = this.car.lvl.custom.deck; for (let k = 0; k + 1 < D.length; k++) { const a = D[k], b = D[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (Math.hypot(a[0] - p[0], a[1] - p[2]) < 8 && Math.abs((b[0] - a[0]) * c.t[0] + (b[1] - a[1]) * c.t[2]) / l > .8) { py = a[2] + 1; break; } } }   // recolocado encima del puente, no debajo
       // los controles que quedan entre el punto de atasco y el de recolocación cuentan como pasados
       const race = this.race, rs0 = race.project(this.car.p).s, rs1 = race.project(p).s, span = ((rs1 - rs0) % race.total + race.total) % race.total;
       if (span < 200) for (const g of race.gates.slice().sort((a, b) => (((a.s - rs0) % race.total + race.total) % race.total) - (((b.s - rs0) % race.total + race.total) % race.total)))
         { const d = ((g.s - rs0) % race.total + race.total) % race.total; if (d <= span + 3 && g.num === race.expected) race.cross(g); }
       (this.recLog = this.recLog || []).push([+this.car.p[0].toFixed(0), +this.car.p[2].toFixed(0), +s.toFixed(0)]);
-      this.car.reset(p[0], p[2], Math.atan2(-c.t[0], -c.t[2]), this.car.p[1]); this.race.prev = this.car.p.slice(); this.recovers = (this.recovers || 0) + 1;
+      this.car.reset(p[0], p[2], Math.atan2(-c.t[0], -c.t[2]), py); this.race.prev = this.car.p.slice(); this.recovers = (this.recovers || 0) + 1;
       this.steerOut = 0; this.mistake = null;
       // si la trazada grabada no le va bien a estas físicas (se atasca a menudo), pasa a la trazada calculada
       if (this.line.vrec && (this.recovers >= 3 || this.recStreak >= 1)) { const md = BRR.aiMode(this.car), L = (this.car.lvl.aiLines || {})[md];

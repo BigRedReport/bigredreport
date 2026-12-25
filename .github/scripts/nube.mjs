@@ -80,12 +80,12 @@ if (errs.size && TOKEN) {
   let CUR = ''; try { CUR = fs.readFileSync('VERSION', 'utf8').trim(); } catch (e) { }
   for (const [hash, e] of errs) {
     const I = e.info || {}, clean = s => String(s || '').replace(/[`<>]/g, '').slice(0, 2000);
-    const detail = `- **Versión:** ${clean(I.ver)}\n- **Dónde:** ${clean(I.where)}${I.track ? ' · ' + clean(I.track) : ''}\n- **Navegador:** ${clean(I.ua)}${I.native ? ' (programa de escritorio)' : ''}\n- **Idioma:** ${clean(I.lang)}\n- **Jugadores afectados en esta hora:** ${e.users.size}\n\n\`\`\`\n${clean(I.msg)}\n${clean(I.stack)}\n\`\`\``;
+    const detail = `- **Version:** ${clean(I.ver)}\n- **Where:** ${clean(I.where)}${I.track ? ' · ' + clean(I.track) : ''}\n- **Browser:** ${clean(I.ua)}${I.native ? ' (desktop app)' : ''}\n- **Language:** ${clean(I.lang)}\n- **Players affected this hour:** ${e.users.size}\n\n\`\`\`\n${clean(I.msg)}\n${clean(I.stack)}\n\`\`\``;
     const ex = open.find(x => x.title.includes('[' + hash + ']'));
     if (ex && ex.state === 'closed' && CUR && older(I.ver, CUR)) { console.log('aviso', hash, 'ya arreglado (#' + ex.number + '), viene de la ' + I.ver); continue; }   // de una versión vieja: ya está arreglado, no se vuelve a abrir
     if (ex && ex.state === 'closed') await gh('/issues/' + ex.number, { method: 'PATCH', body: JSON.stringify({ state: 'open' }) });   // pasa también en la versión actual: se reabre
-    if (ex) await gh('/issues/' + ex.number + '/comments', { method: 'POST', body: JSON.stringify({ body: 'Ha vuelto a pasar:\n\n' + detail }) });
-    else await gh('/issues', { method: 'POST', body: JSON.stringify({ title: 'Fallo automático: ' + clean(I.msg).slice(0, 80) + ' [' + hash + ']', body: 'Aviso enviado automáticamente por el juego.\n\n' + detail, labels: ['automático', 'fallo'] }) });
+    if (ex) await gh('/issues/' + ex.number + '/comments', { method: 'POST', body: JSON.stringify({ body: 'It happened again:\n\n' + detail }) });
+    else await gh('/issues', { method: 'POST', body: JSON.stringify({ title: 'Automatic report: ' + clean(I.msg).slice(0, 80) + ' [' + hash + ']', body: 'Report sent automatically by the game.\n\n' + detail, labels: ['automático', 'fallo'] }) });
     console.log('aviso', hash, ex ? 'comentado #' + ex.number : 'nuevo');
   }
   // fuera del buzón (un mensaje retenido vacío lo borra)

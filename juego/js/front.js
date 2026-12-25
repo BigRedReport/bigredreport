@@ -107,27 +107,13 @@
     return F;
   };
 })();
-// ---------- globo terráqueo del original (GLOBESCN: texturas en husos + paleta GLOBE.COL) ----------
+// ---------- bolas del mundo, Marte, Venus y la Luna: mapas propios de una pieza (globos_data.js) ----------
 (function () {
   const BRR = window.BRR;
-  // reconstruye un mapa equirectangular 512×256 a partir de los 12 husos (6 por textura, hemisferio sur arriba y norte abajo, intercalados)
-  // which: tierra (GLOBE.COL) · marte / luna (las mismas texturas con MARSPAL / MOONPAL) · venus (VENUSTEX + VENUSPAL)
   BRR.buildWorldMap = async function (files, which = 'tierra') {
-    if (!files.has('GLOBESCN.SCN')) return null;
-    const A = await files.archive('GLOBESCN.SCN'), ven = which === 'venus';
-    const t1 = A.get(ven ? 'VENUSTEX.TM' : 'WORLDTX1.TM'), t2 = A.get(ven ? 'VENUSTEX.TM' : 'WORLDTX2.TM'), cp = A.get({ tierra: 'GLOBE.COL', marte: 'MARSPAL.COL', luna: 'MOONPAL.COL', venus: 'VENUSPAL.COL' }[which]);
-    if (!t1 || !t2 || !cp) return null;
-    const pal = BRR.pal6(cp.subarray(0, 768)), T = [t1, t2], W = 512, H = 256, img = new Uint8ClampedArray(W * H * 4);
-    const sample = (lat, lon) => {
-      lon = ((lon + 180) % 360 + 360) % 360 - 180;
-      let ti = lon < 0 ? 0 : 1, base = ti ? 0 : -180, loc = lon - base, k, lc, cx, y, half;
-      if (lat >= 0) { k = Math.min(5, Math.floor(loc / 30)); lc = base + 15 + 30 * k; cx = 39 + 39 * k; y = 172 - lat / 90 * 104; half = 19 * (y - 68) / 104; }
-      else { k = Math.floor((loc + 15) / 30); if (k >= 6) { ti = 1 - ti; base = ti ? 0 : -180; k = 0; if (lon > 0) lon -= 360; else lon += 360; lon = ((lon + 180) % 360 + 360) % 360 - 180; }
-        lc = base + 30 * k; let d = lon - lc; if (d > 180) d -= 360; if (d < -180) d += 360; cx = 20 + 39 * k; y = 12 + (-lat) / 90 * 106; half = 19 * (118 - y) / 106; return T[ti][Math.min(191, Math.max(0, Math.round(y))) * 256 + ((Math.round(cx + d / 15 * half) % 256) + 256) % 256]; }
-      let d = lon - lc; return T[ti][Math.min(191, Math.max(0, Math.round(y))) * 256 + ((Math.round(cx + d / 15 * half) % 256) + 256) % 256];
-    };
-    for (let j = 0; j < H; j++) { const lat = 90 - (j + .5) * 180 / H; for (let i = 0; i < W; i++) { const c = sample(lat, -180 + (i + .5) * 360 / W), o = (j * W + i) * 4; img[o] = pal[c * 3]; img[o + 1] = pal[c * 3 + 1]; img[o + 2] = pal[c * 3 + 2]; img[o + 3] = 255; } }
-    return { W, H, img };
+    const src = BRR.GLOBOS && BRR.GLOBOS[which]; if (!src) return null;
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('globo ' + which)); im.src = src; });
+    const c = document.createElement('canvas'), W = c.width = im.naturalWidth, H = c.height = im.naturalHeight, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return { W, H, img: g.getImageData(0, 0, W, H).data };
   };
   // globo que gira hasta un punto (lon/lat en grados) y marca los circuitos
   BRR.Globe = class {
@@ -143,9 +129,11 @@
         const x = (px - N / 2) / r, y = (N / 2 - py) / r, q = x * x + y * y; if (q > 1) continue;
         const z = Math.sqrt(1 - q), y2 = y * ca + z * sa, z2 = -y * sa + z * ca;   // inclinar
         const lat = Math.asin(Math.max(-1, Math.min(1, y2))) * 180 / Math.PI, lon = Math.atan2(x, z2) * 180 / Math.PI + lo0;
-        const u = ((Math.floor((lon + 180) / 360 * M.W) % M.W) + M.W) % M.W, v = Math.min(M.H - 1, Math.floor((90 - lat) / 180 * M.H)), s = (v * M.W + u) * 4, o = (py * N + px) * 4;
+        // el color, mezclando los cuatro puntos de alrededor (sin escalones)
+        const fu = (lon + 180) / 360 * M.W - 0.5, fv = Math.max(0, Math.min(M.H - 1.001, (90 - lat) / 180 * M.H - 0.5)), u0 = Math.floor(fu), v0 = Math.floor(fv), a = fu - u0, b = fv - v0, U0 = ((u0 % M.W) + M.W) % M.W, U1 = (U0 + 1) % M.W, o = (py * N + px) * 4;
+        const p0 = (v0 * M.W + U0) * 4, p1 = (v0 * M.W + U1) * 4, p2 = p0 + M.W * 4, p3 = p1 + M.W * 4, w0 = (1 - a) * (1 - b), w1 = a * (1 - b), w2 = (1 - a) * b, w3 = a * b, I = M.img;
         const sh = 0.45 + 0.55 * Math.max(0, x * -0.4 + y * 0.45 + z * 0.8);
-        im.data[o] = M.img[s] * sh; im.data[o + 1] = M.img[s + 1] * sh; im.data[o + 2] = M.img[s + 2] * sh; im.data[o + 3] = 255;
+        im.data[o] = (I[p0] * w0 + I[p1] * w1 + I[p2] * w2 + I[p3] * w3) * sh; im.data[o + 1] = (I[p0 + 1] * w0 + I[p1 + 1] * w1 + I[p2 + 1] * w2 + I[p3 + 1] * w3) * sh; im.data[o + 2] = (I[p0 + 2] * w0 + I[p1 + 2] * w1 + I[p2 + 2] * w2 + I[p3 + 2] * w3) * sh; im.data[o + 3] = 255;
       }
       g.clearRect(0, 0, N, N); g.putImageData(im, 0, 0);
       // marcas de circuitos (por delante del globo)

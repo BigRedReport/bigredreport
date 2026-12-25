@@ -29,7 +29,7 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 - **1.2.11 :** Kanjo Loop rénové (Osaka avec parcours complet, moyen et court ; Tokyo C1 avec dénivelés réels, tranchée et parcours intérieur), nouvelles voitures Cívico, Cívico 9 et Vilsia 13, forêts, cactus et rochers en Baja, et un commentateur en Destruction Derby.
 - **1.2.9 :** éditeur de cartes en 3D avec pinceaux de terrain, objets, formes et cartes de Motocross, Kanjo et Destruction Derby.
 
-Toutes les nouveautés : [NOTAS.md](NOTAS.md)
+Toutes les nouveautés : [CHANGELOG.md](CHANGELOG.md)
 
 ## Fonctionnalités
 

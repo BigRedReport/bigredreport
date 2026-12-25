@@ -6,7 +6,7 @@
   try { R = new BRR.Renderer(canvas); } catch (e) { $('err').textContent = e.message; return; }
 
   // ---------- opciones ----------
-  const DEF = { autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
+  const DEF = { autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
   let opt = { ...DEF };
   // perfiles: cada uno guarda sus ajustes, récords, campeonato y estadísticas aparte (claves con @perfil)
   let PROF = ''; try { PROF = localStorage.getItem('brr_profile') || ''; } catch (e) { }
@@ -26,6 +26,7 @@
   if (typeof opt.logo === 'string' && opt.logo.startsWith('x:') && !(BRR.LOGOS_EXTRA || []).some(l => 'x:' + l.id === opt.logo)) opt.logo = 0;
   opt.damage = '1';   // los daños son parte del juego (ya no es una opción)
   opt.menu = 'moderno';   // el menú clásico se retiró: siempre el menú moderno (el juego original sigue en «Juego original (1995)»)
+  if (!opt.pers) opt.pers = opt.vround === 'original' ? 'original' : 'nuevos'; if (opt.body === 2) { opt.body = 0; opt.alto = -100; } else if (opt.body === 3) { opt.body = 0; opt.gordo = 100; }   // (cuerpos de niño y grandullón de antes: ahora son la talla)
   setTimeout(() => applyAccess(), 0); BRR.texHD = opt.filter !== 'nearest'; BRR.flatGround = opt.ground === 'original'; BRR.roundCars = opt.vround !== 'original'; BRR.newClouds = opt.clouds !== 'originales';   BRR.menuImg = opt.menuImg || 'hd'; document.body.classList.toggle('img-pixel', BRR.menuImg === 'pixel');
   const save = () => ST.set('brr_opt', JSON.stringify(opt));
   function bindOptions() {
@@ -38,7 +39,7 @@
     for (const k of ['vsfx', 'vmusic', 'vvoice', 'vmaster', 'vengine', 'vui', 'vamb']) { const el = $('o_' + k); el.value = opt[k]; const sv = () => { const v = $('o_' + k + '_v'); if (v) v.textContent = opt[k] + '%'; }; sv(); el.oninput = () => { opt[k] = +el.value; sv(); applyVol(); save(); }; }
     // ajustes nuevos: listas y casillas que solo se guardan (se leen donde se usan)
     { const el = $('o_lang'); el.innerHTML = Object.entries(BRR.LANGS).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); el.value = BRR.lang(); el.onchange = () => BRR.setLang(el.value); }
-    for (const k of ['ssao', 'relief', 'bloom', 'gloss', 'engSnd', 'fxs', 'aa', 'parts', 'fpslim', 'hudw', 'hudstyle', 'aiPack', 'touch', 'speedo', 'rumble', 'msrc', 'rivLook', 'menuImg', 'cb', 'uiz', 'assist', 'ground', 'vround', 'clouds', 'modeMusic']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; save(); applyHud(); applyVol(); if (k === 'clouds') BRR.newClouds = opt.clouds !== 'originales'; if (k === 'fxs' && fx) fx.orig = opt.fxs !== 'moderno'; if (k === 'ssao') R.ssao = opt.ssao === 'no' ? 0 : 1; if (k === 'relief') R.relief = opt.relief === 'no' ? 0 : 1; if (k === 'bloom') R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9; if (k === 'vround') { BRR.roundCars = opt.vround !== 'original'; if (typeof qvLoad === 'function') qvLoad(); } if (k === 'ground') { BRR.flatGround = opt.ground === 'original'; if (BRR.lvlCache) BRR.lvlCache.clear && BRR.lvlCache.clear(); } if (k === 'cb' || k === 'uiz') { applyAccess(); showTeamHead(); renderHomeProf(); } if (k === 'menuImg') { document.body.classList.toggle('img-pixel', opt.menuImg === 'pixel'); $('o_menuImg_n').hidden = false; } if (k === 'aa') R.fxaa = opt.aa === '1'; if (k === 'msrc' && state === 'menu') { if (audio) audio.stopMusic(); menuMusic(); } }; }
+    for (const k of ['ssao', 'relief', 'bloom', 'gloss', 'engSnd', 'fxs', 'aa', 'parts', 'fpslim', 'hudw', 'hudstyle', 'aiPack', 'touch', 'speedo', 'rumble', 'msrc', 'rivLook', 'menuImg', 'cb', 'uiz', 'assist', 'ground', 'vround', 'pers', 'clouds', 'modeMusic']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; save(); applyHud(); applyVol(); if (k === 'clouds') BRR.newClouds = opt.clouds !== 'originales'; if (k === 'fxs' && fx) fx.orig = opt.fxs !== 'moderno'; if (k === 'ssao') R.ssao = opt.ssao === 'no' ? 0 : 1; if (k === 'relief') R.relief = opt.relief === 'no' ? 0 : 1; if (k === 'bloom') R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9; if (k === 'vround') { BRR.roundCars = opt.vround !== 'original'; if (typeof qvLoad === 'function') qvLoad(); } if (k === 'pers') { for (const q in front || {}) if (/^(hd|ch)[{\[]/.test(q)) delete front[q]; if (front) makeHeads().then(() => { showTeamHead(); renderHomeProf(); }); } if (k === 'ground') { BRR.flatGround = opt.ground === 'original'; if (BRR.lvlCache) BRR.lvlCache.clear && BRR.lvlCache.clear(); } if (k === 'cb' || k === 'uiz') { applyAccess(); showTeamHead(); renderHomeProf(); } if (k === 'menuImg') { document.body.classList.toggle('img-pixel', opt.menuImg === 'pixel'); $('o_menuImg_n').hidden = false; } if (k === 'aa') R.fxaa = opt.aa === '1'; if (k === 'msrc' && state === 'menu') { if (audio) audio.stopMusic(); menuMusic(); } }; }
     { const el = $('o_modeVol'); el.value = opt.modeVol ?? 80; const sv = () => $('o_modeVol_v').textContent = (opt.modeVol ?? 80) + '%'; sv(); el.oninput = () => { opt.modeVol = +el.value; sv(); save(); if (audio && audio.stream) { audio.streamK = opt.modeVol / 100; audio.setVolumes({}); } }; }
     $('o_modeMusic').addEventListener('change', () => { if (!audio || !(state === 'race' || state === 'pause') || !modeKind(curLevelId)) return; audio.stopMusic(); if (!modeMusic(curLevelId)) audio.playMusic(Math.abs([...String(curLevelId)].reduce((a, c) => a * 31 + c.charCodeAt(0), 0))); });   // se cambia al momento, también en pausa
     { const el = $('o_kjToon'); el.checked = !opt.kjNoToon; el.onchange = () => { opt.kjNoToon = !el.checked; save(); if (R && state === 'race') R.toon = !opt.kjNoToon && isKanjoLevel(curLevelId); }; }   /* cel shading en el Kanjo Loop: activado de serie */
@@ -57,7 +58,7 @@
     const clUI = () => { $('o_classic').textContent = opt.classicPrev ? 'Volver a mis ajustes' : 'Verlo como en 1995'; };
     $('o_classic').onclick = () => { if (opt.classicPrev) { Object.assign(opt, opt.classicPrev); opt.classicPrev = null; } else { const prev = {}; for (const k in CLASSIC) prev[k] = opt[k]; opt.classicPrev = prev; Object.assign(opt, CLASSIC); }
       save(); location.reload(); };
-    clUI();
+    clUI(); BRR.classicMode = on => { const V = on ? CLASSIC : opt.classicPrev; if (on) { const prev = {}; for (const k in CLASSIC) prev[k] = opt[k]; opt.classicPrev = prev; } else opt.classicPrev = null; for (const k in V) setOpt(k, V[k]); clUI(); save(); };   // sin recargar (preguntas de la primera vez)
     $('o_full').onclick = () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => { }); } catch (e) { } };   // (aviso #12: hay móviles sin pantalla completa)
     if (!document.fullscreenEnabled) $('o_full').hidden = true;
     sync();
@@ -267,9 +268,9 @@
   }
   // ---------- caras de los pilotos de cada equipo (TEAMS.TEA), renderizadas a imagen ----------
   // personajes: cuerpo (BLOKE/WOMAN + color del equipo) y cabeza (HEAD1x, 2, 3, 4x, 5, 6) de CHARSCN con su paleta (DRIVER.RAW)
-  const CHARS = [{ b: 'BLOKE', h: 'HEAD1', v: 1 }, { b: 'BLOKE', h: 'HEAD2' }, { b: 'BLOKE', h: 'HEAD3' }, { b: 'WOMAN', h: 'HEAD4', v: 1 }, { b: 'WOMAN', h: 'HEAD5' }, { b: 'BLOKE', h: 'HEAD6' },
+  const CHARS = [{ b: 'BLOKE', h: 'HEAD1', v: 1 }, { b: 'WOMAN', h: 'HEAD2' }, { b: 'BLOKE', h: 'HEAD3' }, { b: 'BLOKE', h: 'HEAD4', v: 1 }, { b: 'BLOKE', h: 'HEAD5' }, { b: 'WOMAN', h: 'HEAD6' },
     // cabezas nuevas de mujer hechas con las del original cambiando colores: pelo rubio (los amarillos del rubio) · piel clara y melena castaña (sin el color del equipo)
-    { b: 'WOMAN', h: 'HEAD5', r: { 47: 84 } }, { b: 'WOMAN', h: 'HEAD4', v: 1, hide: 1, r: {48: 146, 49: 146, 50: 146, 51: 146, 52: 146, 53: 146, 54: 156, 55: 156, 56: 156, 57: 156, 58: 156, 59: 156, 60: 166, 61: 166, 62: 166, 63: 166, 11: 241, 12: 242, 13: 243, 14: 244, 15: 245} },
+    { b: 'BLOKE', h: 'HEAD5', r: { 47: 84 } }, { b: 'BLOKE', h: 'HEAD4', v: 1, hide: 1, r: {48: 146, 49: 146, 50: 146, 51: 146, 52: 146, 53: 146, 54: 156, 55: 156, 56: 156, 57: 156, 58: 156, 59: 156, 60: 166, 61: 166, 62: 166, 63: 166, 11: 241, 12: 242, 13: 243, 14: 244, 15: 245} },
     { b: 'BLOKE', h: 'HELMET' }, { b: 'BLOKE', h: 'MXHELMET' }];   /* casco de motocross con gafas (modelo de mxhelmet_data.js) */   // casco de piloto integral, hecho aquí con caras planas como las cabezas del original
   // casco integral (hecho aquí con caras planas, como las cabezas del original): del color del equipo, con más polígonos y detalles:
   // visera oscura con reflejo y marco que sobresale, mentonera con rejillas, franjas por arriba, alerón trasero y cuello cerrado (sin agujeros)
@@ -316,10 +317,11 @@
   const headModel = (A, c, team) => c.h === 'HELMET' ? helmetModel(team | 0) : c.h === 'MXHELMET' && BRR.MXHELMET_MESH ? mxHelmetModel(team | 0) : smoothBody(remapFaces(BRR.parse3DW(A.get(c.h + (c.v ? team : '') + '.3DW')), c.r), 1, 0.6);   /* cabezas con más polígonos (redondeadas, sin perder el pelo ni la gorra) */
   const remapFaces = (m, r) => r ? { ...m, faces: m.faces.map(f => f.color != null && !f.tex && r[f.color] != null ? { ...f, color: r[f.color] } : f) } : m;
   // cabeza y cuerpo por separado: cualquier cabeza con cualquier cuerpo
-  const BODIES = ['BLOKE', 'WOMAN', 'BLOKE:kid', 'BLOKE:fat'];
+  const BODIES = ['BLOKE', 'WOMAN'];   // la talla va aparte: al (−1 niño … 1 alto) y go (−1 delgado … 1 grandullón)
   // cuerpos nuevos con el estilo del original: se sacan del cuerpo de hombre deformándolo (niño: bajito y cabezón; grande: ancho y con barriga)
   function morphBody(m, mod) {
-    if (!mod) return m; const V0 = m.verts.filter(Boolean), y0 = Math.min(...V0.map(v => v[1])), y1 = Math.max(...V0.map(v => v[1])), H = y1 - y0 || 1, hip = y0 + H * 0.5, legH = y1 - hip;
+    if (!mod) return m; if (mod.k != null) { const K = morphBody(m, 'kid').verts, F = morphBody(m, 'fat').verts, k = Math.max(-0.4, mod.k), g = Math.max(-0.35, mod.g); return { ...m, verts: m.verts.map((v, i) => v && v.map((x, a) => x + (K[i][a] - x) * k + (F[i][a] - x) * g)) }; }   // talla a medida
+    const V0 = m.verts.filter(Boolean), y0 = Math.min(...V0.map(v => v[1])), y1 = Math.max(...V0.map(v => v[1])), H = y1 - y0 || 1, hip = y0 + H * 0.5, legH = y1 - hip;
     const verts = m.verts.map(v => { if (!v) return v; const d = y1 - v[1], t = (v[1] - y0) / H;
       if (mod === 'kid') { const dn = d <= legH ? d * 0.62 : legH * 0.62 + (d - legH) * 0.8; return [v[0] * 0.86, y1 - dn, v[2] * 0.86]; }
       if (mod === 'fat') { const k = t < 0.12 ? 1.2 : t < 0.55 ? 1.5 : 1.25, kz = t < 0.12 ? 1.15 : t < 0.25 ? 1.6 : t < 0.58 ? 2.3 : 1.25; return [v[0] * k, v[1] + (t < 0.55 ? H * 0.02 : 0), v[2] * kz]; }
@@ -345,9 +347,11 @@
     const base = P.length, verts = P.concat(m.verts), faces = F.concat(extra.map(f => ({ ...f, idx: f.idx.map(i => i + base) })));
     return { ...m, verts, faces };
   }
-  const headScale = mod => mod === 'kid' ? 1.08 : mod === 'fat' ? 1.06 : 1;
+  const headScale = mod => mod && mod.k != null ? 1 + 0.08 * Math.max(0, mod.k) + 0.06 * Math.max(0, mod.g) : mod === 'kid' ? 1.08 : mod === 'fat' ? 1.06 : 1;
   const charOf = ci => ci && typeof ci === 'object' ? ci : CHARS[(ci | 0) % CHARS.length];
-  const specOf = (head, body, sk, hat, gl) => { const H = CHARS[(head | 0) % CHARS.length], o = { h: H.h, v: H.v, r: H.r, b: BODIES[(body | 0) % BODIES.length] }; if (sk != null && sk >= 0) o.sk = sk | 0; if (hat && accOf(hat)) o.hat = hat; if (gl && accOf(gl)) o.gl = gl; return o; };
+  const specOf = (head, body, sk, hat, gl, al, go) => { if (body === 2) { body = 0; al = -100; } if (body === 3) { body = 0; go = 100; }   /* los cuerpos sueltos de niño y grandullón de las versiones anteriores */
+    const H = CHARS[(head | 0) % CHARS.length], o = { h: H.h, v: H.v, r: H.r, b: BODIES[(body | 0) % BODIES.length] }; if (sk != null && sk >= 0) o.sk = sk | 0; if (hat && accOf(hat)) o.hat = hat; if (gl && accOf(gl)) o.gl = gl; if (al) o.al = Math.max(-1, Math.min(1, al / 100)); if (go) o.go = Math.max(-1, Math.min(1, go / 100)); return o; };
+  const modOf = c => c.al || c.go ? { k: -(c.al || 0), g: c.go || 0 } : undefined;
   // complementos (gorros, cascos y gafas): mallas de accessories_data.js colocadas sobre la cabeza, con un color por triángulo
   const accOf = id => (BRR.ACCESSORIES || []).find(a => a.id === id) || null, ACC_FIT = window.BRR_ACCFIT || {};
   const accMesh = id => { const A = accOf(id); if (!A) return null; if (A._m) return A._m; const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
@@ -370,7 +374,9 @@
     const sh = sk - mn[1], cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2 + fz * hd * (P.dz || 0), y0 = P.eye != null ? mn[1] + hw * P.eye - (A.h || 0) * k / 2 : P.top != null ? sk + sh * P.top - (A.h || 0) * k : sk - sh * (P.dy || 0);   // «top»: se coloca por arriba (cascos con correas o con orejeras que cuelgan)
     const g = mb.group('COLOR'), V = i => [cx + fz * M.v[i * 3] / M.sc * k, y0 + M.v[i * 3 + 1] / M.sc * k, cz + fz * M.v[i * 3 + 2] / M.sc * k];
     for (let t = 0; t < M.f.length / 3; t++) { const a = V(M.f[t * 3]), b = V(M.f[t * 3 + 1]), c = V(M.f[t * 3 + 2]), rgb = [M.c[t * 3] / 255, M.c[t * 3 + 1] / 255, M.c[t * 3 + 2] / 255];
-      for (const q of [a, b, c, a, c, b]) { g.pos.push(...q); g.lay.push(0); g.col.push(...rgb); } } }   // (por las dos caras)
+      const e = V3s(b, a), h = V3s(c, a), n = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]], l = Math.hypot(...n) || 1;
+      [a, b, c, a, c, b].forEach((q, i) => { g.pos.push(...q); g.lay.push(0); g.col.push(...rgb); if (g.nrm) g.nrm.push(...n.map(v => (i < 3 ? v : -v) / l)); }); } }   // (por las dos caras)
+  const V3s = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const addAccs = (mb, c, H) => { if (c.hat) addAcc(mb, c.hat, H); if (c.gl) addAcc(mb, c.gl, H); };
   // tonos de piel (cara, brazos y manos): cambia las dos gamas de piel de la paleta de los pilotos (240-245 clara, 10-15 oscura)
   const SKINS = [[250, 192, 140], [228, 150, 88], [176, 106, 56], [108, 62, 32]], SKIN_N = ['Clara', 'Media', 'Morena', 'Oscura'];
@@ -379,16 +385,27 @@
   const mySkin = () => opt.skin != null && opt.skin >= 0 ? opt.skin : -1;
   const myHead = () => opt.head != null ? opt.head : (opt.char || 0), myBody = () => opt.body != null ? opt.body : Math.max(0, BODIES.indexOf(CHARS[(opt.char || 0) % 6].b));
   const myHat = () => opt.hat || '', myGl = () => '';   /* (las gafas se quitaron: solo gorros) */
-  const mySpec = () => specOf(myHead(), myBody(), mySkin(), myHat(), myGl());
-  const specFrom = e => e.head != null || e.body != null ? specOf(e.head != null ? e.head : e.char || 0, e.body != null ? e.body : BODIES.indexOf(CHARS[(e.char || 0) % 6].b), e.skin, e.hat, e.gl) : null;
+  const mySpec = () => specOf(myHead(), myBody(), mySkin(), myHat(), myGl(), opt.alto, opt.gordo);
+  const specFrom = e => e.head != null || e.body != null ? specOf(e.head != null ? e.head : e.char || 0, e.body != null ? e.body : BODIES.indexOf(CHARS[(e.char || 0) % 6].b), e.skin, e.hat, e.gl, e.al, e.go) : null;
   let charArc = null, charPal = null; const charCache = new Map();
   // el color del equipo en los pilotos es la gama 32 + 16·equipo de su paleta: con color propio se cambia esa gama
   const charPalFor = (team, paint) => { if (!paint) return charPal; const P = BRR.paintPal(charPal, [], paint, 32 + 16 * team); for (let i = 32 + 16 * team; i < 48 + 16 * team; i++) if (BRR.isKey(P, i)) P[i * 3 + 1] = 12; return P; };   /* un color propio morado/rosa podía caer en el magenta «de recorte» y esa parte (la parte de arriba del casco) no se pintaba */
+  // pilotos con modelo propio (personajes.js); con «Personajes: Originales» salen los del juego de 1995
+  const nuevos = () => !!BRR.persona && opt.pers !== 'original';
+  const EQ_RGB = [[200, 22, 18], [30, 140, 48], [232, 184, 14], [28, 72, 200], [232, 104, 12], [120, 44, 180]];
+  const persOf = (c, team, paint, dirty, q) => ({ h: c.h, rubio: c.h === 'HEAD5' && !!c.r, clara: c.h === 'HEAD4' && !!c.r, sk: c.sk != null ? SKINS[c.sk] : null, eq: (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), gorro: c.hat, sucio: !!dirty, q,
+    mx: BRR.MXHELMET_MESH ? T => { const m = mxHelmetModel(team | 0), C = (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), T0 = 32 + 16 * team, V = m.verts, lo = Math.max(...V.map(v => v[1])), k = 0.31 / (lo - Math.min(...V.map(v => v[1]))), Q = V.map(v => [v[0] * k, (lo - v[1]) * k - 0.02, -v[2] * k]), N = Q.map(() => [0, 0, 0]);
+      const n3 = (a, b, c) => { const u = V3(b, a), w = V3(c, a); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; }, V3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      for (const f of m.faces) { const n = n3(...f.idx.map(i => Q[i])), l = Math.hypot(...n) || 1, g = f.idx.reduce((s, i) => [s[0] + Q[i][0] / 3, s[1] + Q[i][1] / 3 - 0.045, s[2] + Q[i][2] / 3], [0, 0, 0]), sg = n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0 ? -1 / l : 1 / l; f._n = n.map(v => v * sg); }
+      for (const f of m.faces) { const c = f.color === 44 ? [0.05, 0.05, 0.07] : C.map(v => Math.min(1, v * (f.color === T0 + 10 ? 0.45 : f.color === T0 + 1 ? 1.12 : f.color === T0 + 3 ? 0.98 : 0.8))); const w = f.idx.map(i => Q[i]), o = f._n.map(v => -v); T.tri(...w, f._n, f._n, f._n, c, c, c); T.tri(...w, o, o, o, c, c, c); } } : null });
   async function charMesh(ci, color, dirty, headOnly, paint) {
-    const key = [JSON.stringify(ci), color, dirty, headOnly, paint || ''].join(); if (charCache.has(key)) return charCache.get(key);
+    const key = [JSON.stringify(ci), color, dirty, headOnly, paint || '', nuevos()].join(); if (charCache.has(key)) return charCache.get(key);
     if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
+    if (nuevos()) { const c = charOf(ci), mb = new BRR.MeshBuilder(null), { H } = BRR.persona(mb, persOf(c, color, paint, dirty, 1), headOnly ? null : BRR.personaPie(BRR.personaTalla(c.b === 'WOMAN', c.al, c.go))), P = mb.group('COLOR').pos; addAccs(mb, c, H);
+      if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); let a = 1e9, b = -1e9, w = 0; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); w = Math.max(w, Math.abs(P[i])); }
+      const out = { up: R.upload(mb), size: headOnly ? Math.max(b - a, w * 2) * 0.7 : Math.max(1.66, b - a) * 1.03, cy: headOnly ? (a + b) / 2 : Math.max(1.6, b - a) / 2 }; charCache.set(key, out); return out; }
     const c = charOf(ci), A = charArc, mb = new BRR.MeshBuilder(skinPal(charPalFor(color, paint), c.sk)), tm = n => A.get(n + '.TM');
-    const head = headModel(A, c, color), [bf, mod] = c.b.split(':'), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
+    const head = headModel(A, c, color), bf = c.b, mod = modOf(c), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
     let top = 0;
     if (!headOnly) { const body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + (dirty ? 'B' : '') + color + '.3DW')), mod)); top = Math.min(...body.verts.filter(Boolean).map(v => v[1])); mb.addModel(body, v => BRR.toGL(v[0], v[1], v[2]), tm); }
     const hb = Math.max(...head.verts.filter(Boolean).map(v => v[1]));
@@ -398,7 +415,7 @@
     let hsz = head.radius * 1.2 * BRR.S, hcy = 0;
     if (headOnly) { const G = head.verts.filter(Boolean).map(v => BRR.toGL(v[0] * hs, (v[1] - hb) * hs + top + 1, v[2] * hs)), ys = G.map(g => g[1]), xs = G.map(g => g[0]), zs = G.map(g => g[2]);   // encuadre por el contorno real de la cabeza (las de mujer salían pequeñas)
       for (let i = 0; i < AP.length; i += 9) ys.push(AP[i + 1]); hcy = (Math.max(...ys) + Math.min(...ys)) / 2;   /* (con el gorro dentro) */ hsz = Math.max(Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs)) * 0.7; }   // por la altura de la cara, no por la coleta o la melena
-    const out = { up: R.upload(mb), size: headOnly ? hsz : (Math.abs(top) + 18) * BRR.S, cy: headOnly ? hcy : (Math.abs(top) + 14) * 0.5 * BRR.S };
+    const out = { up: R.upload(mb), size: headOnly ? hsz : (Math.max(56, Math.abs(top)) + 18) * BRR.S, cy: headOnly ? hcy : (Math.max(56, Math.abs(top)) + 14) * 0.5 * BRR.S };
     charCache.set(key, out); return out;
   }
   // cabeza del piloto elegido para llevarla en el coche (en el sitio "head" del vehículo), a tamaño real (~30 cm)
@@ -412,17 +429,32 @@
     JETSKI: { seat: [0.4, 0.17], grip: [0.27, 0.6, -0.26], foot: [0.32, 0.13, 0.1], lean: 0.2, knee: 0.45 },
     QUAD: { seat: [0.07, 0.12], grip: [0.23, 0.23, -0.24], foot: [0.21, -0.26, -0.04], lean: 0.2, knee: 0.45, elbow: 0.7 },
     HOVERBIKE: { seat: [0.5, 0.38], grip: [0.23, 0.6, 0.02], foot: [0.21, 0.2, 0.42], lean: 0.5, knee: 0.4, toe: -0.35 },
-    KART: { seat: [-0.55, 0.14], grip: [0.115, -0.33, -0.19], foot: [0.1, -0.56, -0.62], lean: -0.12, knee: 0.25, elbow: 0.7, toe: 0.7 },
+    KART: { seat: [-0.585, 0.19], grip: [0.118, -0.345, -0.18], foot: [0.12, -0.56, -0.62], lean: -0.2, knee: 0.25, elbow: 0.7, toe: 0.7 },
+    F1: { seat: [-0.555, 0.02], grip: [0.12, -0.2, -0.56], foot: [0.09, -0.4, -1.0], lean: -0.25, knee: 0.15, elbow: 0.5, toe: 0.7 },
     MOWER: { seat: [0.86, 0.8], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
   // articulaciones de los dos cuerpos del juego (hombro, codo, puño, cadera, rodilla y tobillo), en las unidades del modelo y contando la altura desde arriba
   const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };
+  function pilotoNuevo(c, team, paint, def) {
+    const C = BRR.personaTalla(c.b === 'WOMAN', c.al, c.go), T = def && RIDER[def.name], mb = new BRR.MeshBuilder(null); let J;
+    if (T) { const hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), grip = s => loc([T.grip[0] * s, T.grip[1], T.grip[2]]), cad = loc([0, T.seat[0], T.seat[1]]); cad[1] += 0.085; let inc = T.lean || 0;
+      const lejos = i => { const y = C.sy - C.cy, S = [C.sx, cad[1] + y * Math.cos(i), cad[2] - y * Math.sin(i)], g = grip(1); return Math.hypot(S[0] - g[0], S[1] - g[1], S[2] - g[2]) > (C.b1 + C.b2) * 0.96; }; while (inc < 0.95 && lejos(inc)) inc += 0.03;   // si no llega con los brazos, se echa hacia delante
+      const vol = /KART|F1|MOWER/.test(def.name), toe = T.toe || 0;
+      J = BRR.personaJ(C, { cadera: cad, inc, mano: s => grip(s), polo: s => [s * (T.elbow || 0.45), -1, 0.35], eje: vol ? s => [-s * 0.25, 0.9, 0.35] : s => [-s, 0.05, -0.12], pie: s => { const f = loc([T.foot[0] * s, T.foot[1], T.foot[2]]); f[1] += 0.074 * Math.cos(toe); f[2] += 0.074 * Math.sin(toe); return f; }, rod: s => [s * (T.knee || 0.3), 0.55, -1], punta: s => [s * 0.08, Math.sin(toe), -Math.cos(toe)], arriba: [0, Math.cos(toe), Math.sin(toe)] });
+      for (const L of J.lados) L.palma = vol ? [-L.s, 0, 0.2] : [0, -1, 0.2];
+    } else { const cad = [0, -0.2 - (C.ny - C.cy), 0.02], V = def && def.vol, cw = V && V.c.map((v, a) => (v - def.headPos[a]) / (def.riderK || 1)), mano = V ? s => [cw[0] + s * V.r * 0.95, cw[1] + 0.02, cw[2] + 0.012] : s => [s * 0.13, cad[1] + (C.sy - C.cy) - 0.13, -0.43 * (1 - 0.25 * C.nin)];
+      let inc = 0; if (V) { const y = C.sy - C.cy; while (inc < 0.32 && Math.hypot(C.sx - Math.abs(mano(1)[0]), cad[1] + y * Math.cos(inc) - mano(1)[1], cad[2] - y * Math.sin(inc) - mano(1)[2]) > (C.b1 + C.b2) * 0.97) inc += 0.03; }   // con las manos en el volante del coche
+      // sentado al volante, con las piernas estiradas hacia delante
+      J = BRR.personaJ(C, { cadera: cad, inc, mano, polo: s => [s * 0.6, -1, 0.2], eje: s => [-s * 0.25, 0.9, 0.35], pie: s => [s * 0.1, cad[1] - 0.05, cad[2] - (C.m1 + C.m2) * 0.93], rod: s => [s * 0.15, 1, 0], punta: s => [s * 0.1, 0.75, -0.65], arriba: [0, 0.65, 0.75] }); for (const L of J.lados) L.palma = [-L.s, 0, 0.2]; }
+    const { H } = BRR.persona(mb, persOf(c, team, paint, false, 0.55), J); addAccs(mb, c, H); return R.upload(mb);
+  }
   async function driverHead(ci, team, paint, def) {
-    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : 'sit';
-    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose; if (driverCache.has(key)) return driverCache.get(key);
+    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : def && def.vol && nuevos() ? 'sit:' + def.name : 'sit';
+    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose + '_' + nuevos(); if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
+    if (nuevos()) { try { out = pilotoNuevo(charOf(ci), team, paint, def); } catch (e) { console.warn('piloto', e); } driverCache.set(key, out); return out; }
     try {
       if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
-      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, raw = BRR.parse3DW(A.get(bf + team + '.3DW')), JN = pose === 'sit' ? null : JOINTS[bf] || JOINTS.BLOKE, rTop = Math.min(...raw.verts.filter(Boolean).map(v => v[1]));
+      const c = charOf(ci), A = charArc, head = headModel(A, c, team), bf = c.b, mod = modOf(c), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, raw = BRR.parse3DW(A.get(bf + team + '.3DW')), JN = pose.startsWith('sit') ? null : JOINTS[bf] || JOINTS.BLOKE, rTop = Math.min(...raw.verts.filter(Boolean).map(v => v[1]));
       if (JN) raw.verts = raw.verts.concat(JN.map(q => [q[0], rTop + q[1], q[2]]));   // (las articulaciones se deforman con el cuerpo: niño, grande)
       const body = smoothBody(morphBody(raw, mod)), body0 = mod && JN ? smoothBody(raw) : body;   // body0: el cuerpo sin deformar, para saber qué es brazo y qué es pierna
       // como en el menú: la cabeza encima del cuerpo; en el coche solo se ve de cintura para arriba
@@ -516,7 +548,7 @@
           for (const x of d.decoParts) parts.push({ b: R.upload(x.mesh), W: BRR.M4.fromRT(x.R, x.p) });
           // tamaño: lo que ocupa el modelo entero (carrocería + ruedas), no solo la caja de choque (el buggy lunar lleva las ruedas muy fuera)
           let ext = Math.max(d.box.h[0], d.box.h[2]); const grow = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i] + o[0]), Math.abs(g.pos[i + 2] + o[2]), Math.abs(g.pos[i + 1] + o[1]) * 0.8); };
-          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c); });
+          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c); });
           up = { body: R.upload(d.mesh), parts, len: ext * 2 };
           vehCache.set(key, up);
         }
@@ -549,7 +581,7 @@
   const routeGroup = id => { id = String(id || ''); if (/~brrbaja-/.test(id)) return id.replace(/-r\d+$/, ''); const k = id.split('~')[1]; return k && KJ_ROUTES[k] ? id.split('~')[0] + '~' + KJ_ROUTES[k][0] : null; };
   const routeName = t => { const k = String(t.id).split('~')[1]; return KJ_ROUTES[k] ? (BRR.t ? BRR.t(KJ_ROUTES[k][1]) : KJ_ROUTES[k][1]) : (t.place.split(' · ')[1] || t.place); };
   function card(t, extra = '') {
-    return `<div class="tcard" data-id="${t.id}">${t.view ? `<img src="${t.view}" alt="">` : `<div style="padding:30px 10px">${t.id}</div>`}<div class="tag"><b${t.custom ? ' data-notr' : ''}>${t.custom ? esc(tname(t)) : tname(t)}</b><span${t.custom ? ' data-notr' : ''}>${t.custom ? esc(t.comment || t.desc.split(' · ').pop()) : t.id}</span></div>${extra}</div>`;
+    return `<div class="tcard" data-id="${t.id}">${t.view ? `<img src="${t.view}" alt="">` : `<div style="padding:30px 10px">${t.id}</div>`}<div class="tag"><b${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(tname(t)) : tname(t)}</b><span${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(t.comment || t.desc.split(' · ').pop()) : t.id}</span></div>${extra}</div>`;
   }
   function selectTrack(id, narrate) {
     const t = front.tracks.find(x => x.id === id); if (!t) return;
@@ -558,7 +590,7 @@
     { const bm = routeGroup(id), KJr = bm && !/~brrbaja-/.test(id), R = bm ? front.tracks.filter(x => routeGroup(x.id) === bm) : [];   /* baja y loop de Osaka: elegir la ruta de este mapa */
       $('q_bjr').hidden = R.length < 2 || (qmode === 'free' && !KJr); if (R.length > 1) { const sel = $('m_bjroute'); sel.innerHTML = R.map(x => '<option value="' + x.id + '">' + routeName(x) + '</option>').join(''); sel.value = id; opt.bjRoute = { ...(opt.bjRoute || {}), [bm]: id }; save();
         for (const c of document.querySelectorAll('#tracks .tcard, #tracks_kj .tcard, #tracks_bj .tcard')) if (routeGroup(c.dataset.id)) c.classList.toggle('on', routeGroup(c.dataset.id) === bm); } }
-    $('d_img').src = t.view || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
+    $('d_img').src = t.view || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
     let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
@@ -601,7 +633,7 @@
     renderTourn(); menuMusic(); showTeamHead(); renderHomeProf(); if (state === 'menu') go(view || 'home', true);
   }
   // al cambiar de idioma: nombres y descripciones originales de los circuitos en ese idioma, sin reiniciar
-  BRR.onLang = l => { if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
+  BRR.onLang = l => { loadNews(); if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
     for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
   function menuBeep() { if (audio) { audio.init(); audio.play('SAMPLES/BEEP3.WAV', { vol: 0.5, bus: 'ui' }); menuMusic(); } }
   // el navegador no deja sonar nada hasta que el jugador toca algo: a la primera tecla/clic/botón del mando, arranca la música del menú
@@ -628,14 +660,22 @@
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
   function askName() {
+    if (opt.netName && opt.bienv !== BIENV) welcome();   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
     const d = document.createElement('div'); d.id = 'namedlg'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     d.innerHTML = '<div style="background:#16181d;border:1px solid #3a3f4a;border-radius:12px;padding:22px;max-width:380px;width:100%;color:#eee;font-family:inherit"><h3 style="margin:0 0 8px">¿Cómo te llamas?</h3><p class="small" style="margin:0 0 14px;opacity:.8">Tu nombre de piloto sale en el chat, en las partidas online y en las clasificaciones. Lo puedes cambiar luego en tu perfil.</p><input id="namedlg_i" class="inp" maxlength="20" style="width:100%;box-sizing:border-box;font-size:18px"><div style="text-align:right;margin-top:14px"><button id="namedlg_ok" class="hbtn small2" style="width:auto">Aceptar</button></div></div>';
     document.body.appendChild(d); const i = $('namedlg_i'), ok = $('namedlg_ok'); i.value = sug; setTimeout(() => { i.focus(); i.select(); }, 50);
-    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; save(); d.remove(); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
+    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
     ok.onclick = done; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); };
   }
+  // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
+  const BIENV = '1.6';   // versión de las preguntas: al subirla, vuelven a salir una vez a todo el mundo
+  function welcome() { if (!BRR.bienvenida || state !== 'menu' || document.getElementById('bienv')) return;
+    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', pers: opt.pers === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = BIENV; save(); if (!r) return;
+      if ((r.graf === '0') !== !!opt.classicPrev && BRR.classicMode) BRR.classicMode(r.graf === '0');
+      setOpt('vround', r.veh === '0' ? 'original' : 'suave'); setOpt('pers', r.pers === '0' ? 'original' : 'nuevos'); setOpt('noNew', r.coches === '0'); setOpt('hudstyle', r.marc === '0' ? 'original' : 'moderno'); setOpt('assist', r.ayuda); save(); navFocusFirst(navRoot()); }, navFocus); }
+  function setOpt(k, v) { const e = $('o_' + k); if (e) { if (e.type === 'checkbox') e.checked = !!v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } opt[k] = v; }
   // «Un jugador»: cada modo es una tarjeta con la imagen de uno de sus circuitos
   function modeCards() { if (!front || !front.tracks) return; const O = front.tracks.filter(t => !t.custom && t.view), K = k => front.tracks.filter(t => t.kind === k && t.view), pick = (L, i) => L.length ? L[i % L.length].view : null;
     const IMG = { quick: pick(O, 0), tourn: pick(O, 6), tt: pick(O, 11), free: pick(O, 3), drift: pick(K('drift'), 0), gp: pick(K('gp'), 0), f1: pick(K('gp'), 4), kart: pick(K('kart'), 0), kanjo: pick(K('kanjo'), 0), mx: pick(K('mx'), 0), derby: pick(K('derby'), 0), reto: pick(O, 16) };
@@ -684,7 +724,7 @@
   async function headURL(ci, team) { const pt = hexRGB(opt.paint), k = 'hd' + JSON.stringify(ci) + '_' + team + '_' + (opt.paint || ''); if (front[k]) return front[k]; const m = await charMesh(ci, team, false, true, pt);
     return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.4, pitch: -0.12, dist: m.size * 3.4, target: [0, m.cy || 0, 0] }); }
   async function charURL(ci, team) { const pt = hexRGB(opt.paint), k = 'ch' + JSON.stringify(ci) + '_' + team + '_' + (opt.paint || ''); if (front[k]) return front[k]; const m = await charMesh(ci, team, false, false, pt);
-    return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.35, pitch: -0.1, dist: m.size * 2.0, target: [0, m.cy, 0] }); }
+    return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.35, pitch: -0.1, dist: m.size * 1.75, target: [0, m.cy, 0] }); }
   async function renderProfile() {
     if (!front) return; const team = opt.team || 1; $('pf_name').value = opt.netName || '';
     $('pf_title').textContent = myTeamName() || (opt.paint ? 'Tu escudería' : 'Escudería ' + TEAM[team].n); $('pf_tname').value = opt.teamName || ''; $('pf_tname').placeholder = 'Equipo ' + TEAM[team].n; $('pf_title').style.color = carColOpt();
@@ -695,8 +735,9 @@
     for (const [kind, box, cur] of [['hat', 'pf_hats', myHat()]]) { const L = ['', ...(BRR.ACCESSORIES || []).filter(a => a.kind === kind).map(a => a.id)], cells = [];
       for (const id of L) cells.push(`<div class="pitem${cur === id ? ' on' : ''}" tabindex="0" data-acc="${kind}" data-id="${id}" title="${id ? esc(accOf(id).name) : 'Ninguno'}"><img src="${await headURL(specOf(myHead(), myBody(), mySkin(), kind === 'hat' ? id : myHat(), kind === 'glasses' ? id : myGl()), team).catch(() => '')}"><div>${id ? esc(accOf(id).name) : 'Ninguno'}</div></div>`);
       $(box).innerHTML = cells.join(''); }
-    const chars = []; for (let i = 0; i < BODIES.length; i++) chars.push(`<div class="pitem${myBody() === i ? ' on' : ''}" tabindex="0" data-bd="${i}"><img src="${await charURL(specOf(myHead(), i, mySkin()), team).catch(() => '')}"><div>${['Hombre', 'Mujer', 'Niño', 'Grandullón'][i] || 'Cuerpo ' + (i + 1)}</div></div>`);
+    const chars = []; for (let i = 0; i < BODIES.length; i++) chars.push(`<div class="pitem${myBody() === i ? ' on' : ''}" tabindex="0" data-bd="${i}"><img src="${await charURL(specOf(myHead(), i, mySkin(), null, null, opt.alto, opt.gordo), team).catch(() => '')}"><div>${['Hombre', 'Mujer'][i]}</div></div>`);
     $('pf_chars').innerHTML = chars.join('');
+    for (const [id, k] of [['pf_alto', 'alto'], ['pf_gordo', 'gordo']]) { const el = $(id); el.value = opt[k] || 0; el.oninput = () => { opt[k] = +el.value; clearTimeout(tallaT); tallaT = setTimeout(() => profSpin(opt.team || 1), 60); }; el.onchange = () => { opt[k] = +el.value; save(); showTeamHead(); renderHomeProf(); renderProfile(); }; }   // talla del piloto
     const logos = []; for (let i = 0; i < BRR.NLOGOS(); i++) logos.push(`<div class="pitem${(opt.logo || 0) === i ? ' on' : ''}" tabindex="0" data-l="${i}"><img src="${orig ? await orig.logoURL(i, team, hexRGB(opt.paint)).catch(() => '') : ''}"></div>`);
     const framed = async src => (orig && orig.frameURL ? await orig.frameURL(src, team, hexRGB(opt.paint)).catch(() => null) : null);   /* los logos añadidos y el propio, con el mismo recuadro que los originales */
     for (const L of BRR.LOGOS_EXTRA || []) { const fu = await framed(L.src); logos.push(`<div class="pitem${opt.logo === 'x:' + L.id ? ' on' : ''}" tabindex="0" data-x="${L.id}" title="${esc(L.n)}"><img src="${fu || L.src}" style="${fu ? '' : 'background:' + carColOpt() + ';'}image-rendering:auto"></div>`); }
@@ -826,11 +867,11 @@
   function addVisitAch() { if (!front || !front.tracks || ACH.some(a => a[0].startsWith('v_'))) return;
     for (const t of front.tracks.filter(t => !t.custom)) ACH.push(['v_' + t.id, t.view ? { img: t.view } : '📍', 'Visita ' + (t.place || t.id), 'Corre en ' + t.id]); }
   // novedades: las últimas versiones (de las notas del proyecto en GitHub), en un recuadro discreto arriba a la derecha del menú
-  async function loadNews() { const el = $('h_news'); if (!el) return;
-    try { const r = await fetch('https://raw.githubusercontent.com/BigRedReport/bigredreport/main/NOTAS.md', { cache: 'no-cache' }); if (!r.ok) return; const md = await r.text(), out = [];
-      const re = /\*\*Novedades de la ([\d.]+)\*\*\n((?:- .*\n?)+)/g; let m; while ((m = re.exec(md)) && out.length < 4) { const first = m[2].split('\n')[0].replace(/^- /, ''), tit = (first.match(/^\*\*(.+?)\*\*/) || [])[1], txt = first.replace(/\*\*/g, '');
+  async function loadNews() { const el = $('h_news'); if (!el) return; const NF = BRR.lang() === 'es' ? 'NOTAS.md' : 'CHANGELOG.md';   // (en inglés para el resto de idiomas)
+    try { const r = await fetch('https://raw.githubusercontent.com/BigRedReport/bigredreport/main/' + NF, { cache: 'no-cache' }); if (!r.ok) return; const md = await r.text(), out = [];
+      const re = /\*\*(?:Novedades de la|What's new in) ([\d.]+)\*\*\n((?:- .*\n?)+)/g; let m; while ((m = re.exec(md)) && out.length < 4) { const first = m[2].split('\n')[0].replace(/^- /, ''), tit = (first.match(/^\*\*(.+?)\*\*/) || [])[1], txt = first.replace(/\*\*/g, '');
         out.push(`<div class="nv"><b>${esc(m[1])}</b> · <span>${esc(tit ? tit.replace(/:$/, '') : txt.length > 90 ? txt.slice(0, 88) + '…' : txt)}</span></div>`); }
-      if (!out.length) return; el.innerHTML = '<h4>📰 Novedades</h4>' + out.join('') + '<a href="https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md" target="_blank" rel="noopener">Ver todas las novedades</a>'; el.setAttribute('data-notr', ''); el.hidden = false; } catch (e) { } }
+      if (!out.length) return; el.innerHTML = '<h4>📰 ' + BRR.t('Novedades') + '</h4>' + out.join('') + '<a href="https://github.com/BigRedReport/bigredreport/blob/main/' + NF + '" target="_blank" rel="noopener">' + BRR.t('Ver todas las novedades') + '</a>'; el.setAttribute('data-notr', ''); el.hidden = false; } catch (e) { } }
   setTimeout(loadNews, 2500);
   // ---------- chat general (menú principal) ----------
   // por los buzones públicos de siempre (sin servidor propio). Sin HTML (solo texto), 200 letras, un mensaje cada 3 s,
@@ -906,8 +947,9 @@
   $('pf_tname').onchange = () => { opt.teamName = cleanTeamName($('pf_tname').value); save(); renderProfile(); renderHomeProf(); if (BRR_net.room) BRR_net.data(myData()); };
   $('pf_name').onchange = () => { opt.netName = $('pf_name').value.trim().slice(0, 20); BRR_net.p2p && (BRR_net.p2p.name = opt.netName || 'Piloto'); save(); renderHomeProf(); };
   let spinT = 0;
+  let tallaT = 0;
   async function profSpin(team) { const tok = ++spinT; let m; try { m = await charMesh(mySpec(), team, false, false, hexRGB(opt.paint)); } catch (e) { return; } const cv = $('pf_view'), g = cv.getContext('2d'); let a = 0;
-    const step = () => { if (tok !== spinT || view !== 'profile' || state !== 'menu') return; a += 0.03; const im = R.thumb(m.up, { size: 192, yaw: Math.PI + a, pitch: -0.1, dist: m.size * 2.2, target: [0, m.cy, 0], canvas: document.createElement('canvas') });
+    const step = () => { if (tok !== spinT || view !== 'profile' || state !== 'menu') return; a += 0.03; const im = R.thumb(m.up, { size: 192, yaw: Math.PI + a, pitch: -0.1, dist: m.size * 1.85, target: [0, m.cy, 0], canvas: document.createElement('canvas') });
       g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); setTimeout(step, 50); }; step(); }
   // logo propio (PNG/JPG del jugador), guardado en el navegador como imagen de 40×40
   async function logoRGBAOf(v) {
@@ -982,7 +1024,7 @@
   const NAV_CLOSE = { picker: 'pk_cancel', gpm: 'gp_close', comm: 'cm_close', rplist: 'rpl_close', friends: 'fr_close', garage: 'gr_close', reto: 'rt_close', donate: 'dn_close' };   // ventanas encima del menú y el botón que las cierra
   const navOver = () => Object.keys(NAV_CLOSE).find(id => $(id) && !$(id).hidden);
   function navRoot() {
-    for (const id of ['askdlg', 'padkb', 'namedlg']) if (document.getElementById(id)) return document.getElementById(id);
+    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv']) if (document.getElementById(id)) return document.getElementById(id);
     if (photo && !$('photo').hidden) return null;
     if (!$('optpanel').hidden) return $('optpanel');
     { const id = navOver(); if (id) return $(id); }
@@ -1032,7 +1074,7 @@
   function ask(q) { return new Promise(ok => { const d = document.createElement('div'); d.id = 'askdlg'; d.innerHTML = '<div class="card"><p style="margin:0 0 16px;font-size:17px"></p><div class="grid2"><button class="main" data-r="1">Sí</button><button data-r="0">No</button></div></div>'; d.querySelector('p').textContent = q;
     const back = document.activeElement; d.end = r => { d.remove(); if (back && back.isConnected) navFocus(back); ok(r); }; d.onclick = e => { const b = e.target.closest('button'); if (b) d.end(b.dataset.r === '1'); }; document.body.appendChild(d); navFocus(d.querySelector('[data-r="0"]')); }); }
   function navBack() {
-    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } }
+    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } }
     if (!$('optpanel').hidden) { $('optpanel').hidden = true; sfx('BEEP2'); navFocusFirst(navRoot()); return; }
     { const id = navOver(); if (id) { $(NAV_CLOSE[id]).click(); return; } }
     if (!$('vehpick').hidden) { $('vp_back').click(); return; }
@@ -1157,7 +1199,7 @@
       const fake = { pal: BRR.pal6((colk && !/^RIG/i.test(String(level)) ? A.get(colk) : (await files.archive('ALWAYS.WAP')).get('DEFAULT.COL')).subarray(0, 768)), find: n => A.get(n) || null };
       const gar = { ...garCfg(veh), rim, paint }, d = await BRR.loadVehicle(files, veh, fake, team, { paint: hexRGB(paint), gar }), rw = rimWheels(d, gar);
       if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
-      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c) } : null).filter(Boolean);
+      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c) } : null).filter(Boolean);
       let ext = Math.max(d.box.h[0], d.box.h[2]); for (const g of d.mesh.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i]), Math.abs(g.pos[i + 2]));
       up = { body: R.upload(d.mesh), parts, len: ext * 2 }; splThumbCache.set(key, up); if (splThumbCache.size > 40) splThumbCache.delete(splThumbCache.keys().next().value); }
     return up; }
@@ -1249,6 +1291,7 @@
       if (cT) lvl.title = cT.name; if (dbyMap) { BRR.derby.install(lvl, dbyMap); lvl.title = dbyMap.name; }
       trackPipes = []; if (cT) for (const o of cT.objs || []) if (o.n === 'HALFPIPE') { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // half pipes puestos en el editor
         trackPipes.push({ p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]] }); }
+      if (cT && BRR.vallasReady) await BRR.vallasReady;
       trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { if (o.n === 'SHAPE' && BRR.SHAPES) { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, K = BRR.SHAPES.mesh(R, o.sh, o.col); trackProcs.push({ n: o.sh === 'ramp' ? 'RAMP' : 'FORMA', p: [x, lvl.terrain(x, z) + (+o.y || 0), z], R: BRR.SHAPES.mat(o), up: K.up, tris: o.solid === false ? [] : K.tris }); continue; }   /* formas del editor 3D (sólidas o de adorno) */
         const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
         if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1, y: +o.y || 0 }); continue; }   // vallas: se unen en bloques (abajo)
@@ -2031,9 +2074,9 @@
     for (const o of list) { const k = Math.floor(o.x / BS) + ',' + Math.floor(o.z / BS); let b = blocks.get(k); if (!b) blocks.set(k, b = []); b.push(o); }
     const out = [];
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
-      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA' || !!BRR.PROC_OBJS[o.n].drape, y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
+      for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), tx = K.mb.groups.get('tex:VALLAS'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA' || !!BRR.PROC_OBJS[o.n].drape, y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
         for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]]));
-        g.col.push(...src.col); g.lay.push(...src.lay); for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
+        g.col.push(...src.col); g.lay.push(...src.lay); if (tx) { mb.textures.set('VALLAS', K.mb.textures.get('VALLAS')); const gt = mb.group('tex:VALLAS'); for (let i = 0; i < tx.pos.length; i += 3) gt.pos.push(...at([tx.pos[i], tx.pos[i + 1], tx.pos[i + 2]])); gt.uv.push(...tx.uv); gt.lay.push(...tx.lay); } for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
       out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }
     return out;
   }
@@ -2042,7 +2085,7 @@
   // en un puente (rampas suaves, tablero de 6,5 m de alto, muretes y pilares fuera de la carretera de abajo)
   function buildBridges(T) {
     const S = BRR.editor.spline(T.road), n = S.length, HM = BRR.editor.halfs(T, S), out = []; if (n < 20) return out;
-    const W = p => [p.x * 8, 0, -p.z * 8], used = [];
+    const CK = 8 * (T.cellK || 1), W = p => [p.x * CK, 0, -p.z * CK], used = [];
     const X = (a, b, c, d) => { const r = (o, p, q) => (p.x - o.x) * (q.z - o.z) - (p.z - o.z) * (q.x - o.x), d1 = r(c, d, a), d2 = r(c, d, b), d3 = r(a, b, c), d4 = r(a, b, d); return d1 * d2 < 0 && d3 * d4 < 0 ? d1 / (d1 - d2) : null; };
     for (let i = 0; i < n; i++) for (let j = i + 12; j < n; j++) { if (i < 6 && j > n - 6) continue; if (used.some(u => Math.abs(u - j) < 60)) continue;
       const t0 = X(S[j], S[(j + 1) % n], S[i], S[(i + 1) % n]); if (t0 == null) continue; used.push(j);
@@ -2053,11 +2096,12 @@
       const hAt = ds => { const a = Math.abs(ds); if (a <= Lf) return H; if (a >= Lf + Lr) return 0; const u = 1 - (a - Lf) / Lr; return H * u * u * (3 - 2 * u); };
       const dist = (a, b) => { let d = a - b; if (d > TOT / 2) d -= TOT; if (d < -TOT / 2) d += TOT; return d; };
       const lowD = (x, z) => { let m = 1e9; for (let k = -40; k <= 40; k++) { const p = S[(li + k + n) % n], q = W(p); m = Math.min(m, Math.hypot(x - q[0], z - q[2])); } return m; };
-      const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], asph = [0.3, 0.3, 0.32], line = [0.92, 0.92, 0.9], conc = [0.7, 0.7, 0.68], dark = [0.45, 0.45, 0.47];
+      const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], asph = T.deck ? [0.135, 0.128, 0.128] : [0.3, 0.3, 0.32], line = [0.92, 0.92, 0.9], conc = [0.7, 0.7, 0.68], dark = [0.45, 0.45, 0.47];
       const quad = (a, b, c, d, col, solid) => { for (const [x, y, z] of [[a, b, c], [a, c, d]]) { for (const v of [x, y, z]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } for (const v of [x, z, y]) { g.pos.push(...v); g.col.push(...col); g.lay.push(0); } if (solid) tris.push([x, y, z]); } };
       const box = (x0, y0, z0, x1, y1, z1, col) => { const V = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]) quad(...f.map(k => V[k]), col, true); };
       const pts = []; for (let k = 0; k < n; k++) { const p = S[k], d = dist(p.s, sc); if (Math.abs(d) <= Lf + Lr) pts.push({ p, d, w: HM[k] + 0.8 }); } pts.sort((a, b) => a.d - b.d);
-      const sec = pts.map(({ p, d, w }) => { const c = W(p), nx = p.tz, nz = p.tx, h = hAt(d), y = lvl.terrain(c[0], c[2]) + 0.06 + h; return { c, nx, nz, h, y, d, w, at: (o, dy = 0) => [c[0] + nx * o, y + dy, c[2] + nz * o] }; });
+      const dkY = (x, z, y0) => { let m = 1e9, r = y0, D = T.deck; for (let k = 0; k + 1 < D.length; k++) { const a = D[k], b = D[k + 1], ux = b[0] - a[0], uz = b[1] - a[1], l2 = ux * ux + uz * uz || 1; if (l2 > 900) continue; const u = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / l2)), e = (a[0] + ux * u - x) ** 2 + (a[1] + uz * u - z) ** 2; if (e < m) { m = e; r = a[2] + (b[2] - a[2]) * u; } } return m < 64 ? r + 0.06 : y0; };   // circuitos «hd»: la rasante del puente viene dibujada (lisa), no depende del terreno de debajo
+      const sec = pts.map(({ p, d, w }) => { const c = W(p), nx = p.tz, nz = p.tx, h = hAt(d), t0 = lvl.terrain(c[0], c[2]) + 0.06, y = T.deck ? Math.max(t0, dkY(c[0], c[2], t0 + h)) : t0 + h; return { c, nx, nz, h, y, d, w, at: (o, dy = 0) => [c[0] + nx * o, y + dy, c[2] + nz * o] }; });
       for (let k = 0; k + 1 < sec.length; k++) { const A = sec[k], B = sec[k + 1];
         quad(A.at(-A.w), A.at(A.w), B.at(B.w), B.at(-B.w), asph, true);   // tablero (se conduce encima)
         for (const f of [q => -q.w + 1.2, q => q.w - 1.4]) quad(A.at(f(A), 0.02), A.at(f(A) + 0.2, 0.02), B.at(f(B) + 0.2, 0.02), B.at(f(B), 0.02), line, false);   // líneas blancas
@@ -2201,7 +2245,7 @@
   // «Probar desde aquí» (editor): tu coche empieza en el punto de la pista más cercano a donde estaba la cámara; no cuenta para los récords
   function testFrom([x, z]) { const h = humans[0], c = h.car, rc = h.race; if (lvl.derby) return; const q = lvl.kanjo || !lvl.roadNear ? null : lvl.roadNear(x, z), pr = rc.project([x, 0, z], {}), n = rc.P.length, a = rc.P[pr.i], u = pr.s - rc.cum[pr.i];
     const px = q && q.d < 1e8 ? q.x : a[0] + pr.t[0] * u, pz = q && q.d < 1e8 ? q.z : a[2] + pr.t[2] * u, ED = BRR.editor, T = lvl.custom; let y = lvl.terrain(px, pz);
-    if (T && T.bridge && ED.lifts) { const S = ED.spline(T.road), LF = ED.lifts(T, S, ED.halfs(T, S)); let b = 0, m = 1e9; S.forEach((p, i) => { const d = Math.hypot(p.x * 8 - px, p.z * 8 + pz); if (d < m) { m = d; b = i; } }); y += LF[b]; }
+    if (T && T.bridge && ED.lifts) { const S = ED.spline(T.road), LF = ED.lifts(T, S, ED.halfs(T, S)); let b = 0, m = 1e9; S.forEach((p, i) => { const d = Math.hypot(p.x * 8 * (T.cellK || 1) - px, p.z * 8 * (T.cellK || 1) + pz); if (d < m) { m = d; b = i; } }); y += LF[b]; }
     c.reset(px, pz, Math.atan2(-pr.t[0], -pr.t[2]), y + 1); rc.seg = pr.i; rc.prev = c.p.slice(); let best = null; for (const g of rc.gates) { let d = g.s - pr.s; if (d < 0) d += rc.total; if (!best || d < best.d) best = { d, num: g.num }; }
     if (best) rc.expected = best.num; rc.armed = rc.expected !== 0; h.testRun = true; h.cam.init = false; for (const r of [h, ...rivals]) if (r.race && r.race.phase === 'countdown') r.race.cd = Math.min(r.race.cd, 1.1); }
   function recoverHuman(h) {
@@ -2320,7 +2364,7 @@
   function netTracks(k) { const L = front ? front.tracks.filter(t => !FREE_ONLY.has(t.id)) : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myLogo = () => myLogoData() || (typeof opt.logo === 'number' ? opt.logo : null);
-  const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
+  const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, al: opt.alto || 0, go: opt.gordo || 0, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
   const tById = id => netTracks().find(x => x.id === id);
   const tLabel = id => { const t = tById(id); return t ? (t.place || t.id) + ' · ' + t.id : id || '?'; };
   $('n_url').value = opt.netUrl && /^wss?:/.test(opt.netUrl) ? opt.netUrl : '';
@@ -2414,7 +2458,7 @@
     if (!maps.length) maps = [T[0].id];
     const subMx = m0 === 'mx' && ['elim_cp', 'bomba', 'zombie', 'polis'].includes($('n_crazy').value) ? $('n_crazy').value : null;   /* Motocross online con un modo extra */
     const crazy = subMx ? subMx : m0 === 'f1' ? 'f1' : m0 === 'kartgp' ? 'kartgp' : K !== 'normal' ? K : ($('n_crazy').value === 'gp' || $('n_crazy').value === 'drift' ? 'normal' : $('n_crazy').value);
-    const info = { mode, maps, idx: 0, level: maps[0], laps: +$('n_laps').value, crazy, ...(m0 === 'mx' ? { mx: 1 } : {}), ...(crazy === 'derby' ? { dbTime: +$('n_dbtime').value || 300 } : {}), ...(crazy === 'kanjo' ? { kjMode: $('n_kjtype').value, kjTraffic: $('n_kjtype').value === 'tt' ? 'mucho' : $('n_kjtraf').value } : {}), ai: +$('n_ai').value, diff: +$('n_diff').value, pts: {}, names: {}, race: 1 };
+    const info = { mode, maps, idx: 0, level: maps[0], laps: +$('n_laps').value, crazy, ...(m0 === 'mx' ? { mx: 1 } : {}), ...(crazy === 'derby' ? { dbTime: +$('n_dbtime').value || 300 } : {}), ...(crazy === 'kanjo' ? { kjMode: $('n_kjtype').value, kjTraffic: $('n_kjtype').value === 'tt' ? 'normal' : $('n_kjtraf').value } : {}), ai: +$('n_ai').value, diff: +$('n_diff').value, pts: {}, names: {}, race: 1 };
     BRR_net.create({ name: $('n_rname').value.trim() || (opt.netName || 'Piloto') + ' - partida', pub: $('n_pub').value === '1', pass: $('n_rpass').value, max: +$('n_max').value, info, data: myData() });
     $('n_new').hidden = true; $('n_home').hidden = false;
   };
@@ -2493,6 +2537,7 @@
     for (const g of L) if (!g.custom && BRR.editor) BRR.editor.builtinRefresh(g.id).then(() => BRR.editor.builtin(g.id)).then(t => { if (!t || !t.cover) return; const im = $('gp_tracks').querySelector(`[data-gp="${g.id}"] img`); if (im && im.src !== t.cover) im.src = t.cover; }).catch(() => { });
   }
   function gpChampRender() {
+    { const C0 = opt[chK()], OLD = { 'g5zetbp5-mvvjc981': 'suzuka', 'g5zetbp5-mvvjwczc': 'cartagena', 'g5zetbp5-mvvi8189': 'jerez', 'g5zetbp5-mvwbsydt': 'donington', 'g5zetbp5-mvwchmt1': 'brands', 'g5zetbp5-mvwd69ze': 'mugello', 'g5zetbp5-mvwdi3dx': 'fuentealamo', 'g5zetbp5-mvy32c83': 'indianapolis' }; if (C0 && C0.list) C0.list = C0.list.map(i => OLD[i] ? 'brrgp-' + OLD[i] : i); }   // campeonato a medias con los circuitos de antes: sigue en los rehechos
     const C = opt[chK()], L = gpTracks(chKind()), tab = C => '<table>' + Object.entries(C.pts).sort((a, b) => b[1] - a[1]).map(([k, p], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}. ${k === 'me' ? 'Tú' : esc(C.names[k] || k)}</td><td>${p}</td></tr>`).join('') + '</table>';
     if (C && C.list && !C.done && C.i < C.list.length) { const nx = L.find(g => g.id === C.list[C.i]); $('q_gpchamp').innerHTML = `<label class="row">Campeonato · carrera ${C.i + 1} de ${C.list.length}</label>` + (Object.keys(C.pts).length ? tab(C) : ''); $('q_cup').textContent = 'CAMPEONATO'; $('q_gpchamp').insertAdjacentHTML('afterbegin', `<p class="small" style="margin:0 0 4px">Siguiente: <b data-notr>${esc(nx ? nx.name : '?')}</b></p>`); $('q_quit').hidden = false; }
     else { $('q_gpchamp').innerHTML = C && C.done ? '<label class="row">Último campeonato</label>' + tab(C) : ''; $('q_cup').textContent = 'CAMPEONATO'; $('q_quit').hidden = true; } }
@@ -2581,6 +2626,14 @@
   // tipo de cada circuito hecho con el editor: normal, Grand Prix o drift (los de serie del GP y del drift lo traen de fábrica)
   const kindOfId = id => (BRR.GP_TRACKS || []).some(g => g.id === id) ? 'gp' : (BRR.DRIFT_TRACKS || []).some(g => g.id === id) ? 'drift' : (BRR.KART_TRACKS || []).some(g => g.id === id) ? 'kart' : (BRR.KANJO_TRACKS || []).some(g => g.id === id) ? 'kanjo' : (BRR.MX_TRACKS || []).some(g => g.id === id) ? 'mx' : null;
   function isKartLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (kindOfId(id) === 'kart' || customKinds.some(c => c.id === id && c.kind === 'kart')); }
+  // Kanjo: rebufo. Pegado detrás de otro coche a más de 110 km/h se gana punta (hasta un 7 %, unos 15 km/h) y al salirse dura un par de segundos, lo justo para adelantar.
+  // La dificultad cambia además la punta de los rivales: en la autopista casi todo es ir a fondo y, si no, daba igual cuál se eligiera.
+  const KJ_TOP = [0, 0.93, 0.97, 1, 1.02];
+  function kjTow(cars, dt) { const ai = new Set(rivals.filter(r => r.ai && r.ai.kjCruise == null).map(r => r.car));
+    for (const c of cars) { const hv = Math.hypot(c.v[0], c.v[2]); let t = 0; if (hv > 30) { const fx = c.v[0] / hv, fz = c.v[2] / hv;
+        for (const o of cars) { if (o === c || !o.v) continue; const dx = o.p[0] - c.p[0], dz = o.p[2] - c.p[2], a = dx * fx + dz * fz, s = Math.abs(dz * fx - dx * fz); if (a < 3 || a > 45 || s > 2.1 || Math.abs(o.p[1] - c.p[1]) > 3 || Math.hypot(o.v[0], o.v[2]) < 25) continue; t = Math.max(t, Math.min(1, (45 - a) / 22) * Math.min(1, (2.1 - s) / 0.7)); } }
+      c.tow = (c.tow || 0) + (t - (c.tow || 0)) * Math.min(1, dt * (t > (c.tow || 0) ? 1.6 : 0.55)); c.vmul = (ai.has(c) ? KJ_TOP[opt.diff] || 0.97 : 1) * (1 + 0.07 * c.tow); } }
+  BRR.kjTow = kjTow;
   // Kanjo Loop, modo libre: puntos por adelantar al tráfico rozándolo. Cada roce seguido sube el multiplicador (hasta x8); un golpe lo devuelve a x1
   function kjScore(h) { const c = h.car, m = trackTraffic.miss; h.kjPts = h.kjPts || 0; h.kjChain = h.kjChain || 0;
     if ((c.kjHit || 0) !== (h.kjHit0 || 0) || c.lastHit > 5) { h.kjHit0 = c.kjHit || 0; if (h.kjChain) flash(h, 'Multiplicador perdido', 1.2, 'warn'); h.kjChain = 0; }
@@ -2916,7 +2969,7 @@
   }
   function netLaunch() {
     const r = BRR_net.room; if (!r || !BRR_net.isHost) return; const info = r.info || {};
-    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null, head: m.data.head ?? null, body: m.data.body ?? null, skin: m.data.skin ?? null, hat: m.data.hat || null, teamName: m.data.teamName || null }));
+    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null, head: m.data.head ?? null, body: m.data.body ?? null, skin: m.data.skin ?? null, hat: m.data.hat || null, al: m.data.al || 0, go: m.data.go || 0, teamName: m.data.teamName || null }));
     { const K = kindOfRoom(info); if (mpKindOf(tById(info.level)) !== K) { const f = netTracks(K)[0]; if (f) info.level = f.id; } }   // nunca un circuito de otro modo
     const t = tById(info.level), cars = (t && t.cars && t.cars.length) ? t.cars : ['JEEP'];
     const freeR = info.mode === 'free'; for (const p of players) if (!freeR && !cars.includes(p.veh) || !p.veh) p.veh = cars[0];
@@ -2932,7 +2985,7 @@
     if (cz === 'kartgp' && files.has('MINI.VHC')) { for (const p of players) p.veh = 'KART'; ais.forEach(a => a.veh = 'KART'); }   // karting online: todos en go-kart   // Fórmula 1 online: todos en F1
     if (cz === 'gp') { const GC = gpCars(); players.forEach((p, i) => { const v = ((BRR_net.members[i] || {}).data || {}).veh; p.veh = GC.includes(v) ? v : GC[0]; }); ais.forEach((a, k) => a.veh = GC[k % GC.length]); }   // GP online: solo sus coches   // drift online: todos con el coche de drift y sin IA
     const kjM = cz === 'kanjo' ? (['carrera', 'tt', 'libre'].includes(info.kjMode) ? info.kjMode : 'carrera') : null; if (kjM && kjM !== 'carrera') ais.length = 0;   /* Kanjo contrarreloj y libre: solo personas */
-    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo|mx)$/.test(cz)) ? 99 : cz === 'mx' ? 1 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'mucho' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
+    const d = { k: 'start', level: info.level, laps: freeR || kjM === 'libre' || (cz && !/^(kart|kartgp|gp|f1|kanjo|mx)$/.test(cz)) ? 99 : cz === 'mx' ? 1 : info.laps || 0,   /* los modos locos y el drift, sin vueltas; Grand Prix, F1 y karting, sus vueltas */ diff: info.diff || 2, free: freeR ? 1 : 0, crazy: cz, ...(cz === 'derby' ? { dbt: info.dbTime || 300 } : {}), ...(cz === 'kanjo' ? { kjt: kjM === 'tt' ? 'normal' : info.kjTraffic || 'normal', kjm: kjM } : {}), order: [...ais, ...players.reverse()] };
     netLastStart = d; BRR_net.info(info, 'racing'); BRR_net.game(d); netStart(d);
   }
   $('n_start').onclick = netLaunch;
@@ -3040,8 +3093,8 @@
     const gl = R.gl; gl.bindTexture(gl.TEXTURE_2D, bt.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); gl.generateMipmap(gl.TEXTURE_2D);
   }
   let cabVP = null;   // proyección de la cabina y la del mundo (se ponen en cada vista)
-  function drawInterior(c, I, Rm = c.R) {
-    const hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
+  function drawInterior(c, I, Rm = c.R, P0 = c.p) {   // (P0: sitio del vehículo ya inclinado, en las motos)
+    const hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(P0, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
     const cab = (z0, z1, d, W) => R.cabin(cabVP[0], z0, z1, () => R.drawGlow(d, W, 10));
     dialsFrame(c, I); dispFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
     const rX = t => { const a = Math.cos(t), b = Math.sin(t); return [[1, 0, 0], [0, a, -b], [0, b, a]]; }, St = I.steer, SP = St && V.add(e, BRR.mv(Rm, St.pos.map(x => x * k))); let SM = null;
@@ -3054,19 +3107,24 @@
   }
   // modo drift: el coche se DIBUJA más de lado de lo que va (solo se ve: la conducción, los choques y los puntos usan el ángulo de verdad). Ruedas, sombra, humo, marcas y luces van con el dibujo
   const VIS_K = 0.6, VIS_MAX = 1.22;
-  function visAng(c) { if (!driftMode || !c || c.driftMode && !c.driftN || c.grounded === 0) return 0; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs); if (sp < 3 || vf < 0) return 0;
+  // lo que se ve: el ángulo del coche respecto a su marcha va con un muelle amortiguado, sin latigazos al cruzarse ni al cambiar de lado (la conducción no se entera)
+  function visAng(c) { const e = visAng0(c); if (!c || !driftMode || c.driftMode && !c.driftN) return e; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs), b = Math.atan2(vs, vf), t = performance.now() / 1000, use = c.grounded !== 0 && Math.abs(b) < 1.5 ? Math.max(0, Math.min(1, (sp - 3) / 5)) : 0;
+    if (c._vT === undefined || !use) { c._vT = t; c._vA = use ? b + e : Math.abs(b) < 1.5 ? b : 0; c._vW = 0; return 0; }
+    let d = Math.min(0.25, t - c._vT); if (d > 0) { c._vT = t; for (; d > 0; d -= 0.01) { const h = Math.min(0.01, d); c._vW += ((b + e - c._vA) * 17 - c._vW * 7.6) * h; c._vA += c._vW * h; } }
+    const x = Math.max(-1, Math.min(1, c._vA - b)) * use; return Math.abs(x) < 0.002 && Math.abs(c._vA) < 0.05 ? 0 : x || 0.0001; }
+  function visAng0(c) { if (!driftMode || !c || c.driftMode && !c.driftN || c.grounded === 0) return 0; const M = c.R, vf = -(c.v[0] * M[0][2] + c.v[1] * M[1][2] + c.v[2] * M[2][2]), vs = c.v[0] * M[0][0] + c.v[1] * M[1][0] + c.v[2] * M[2][0], sp = Math.hypot(vf, vs); if (sp < 3 || vf < 0) return 0;
     const b = Math.atan2(vs, vf), ab = Math.abs(b), k = Math.max(0, Math.min(1, (ab - 0.06) / 0.14)) * Math.min(1, (sp - 3) / 5); return Math.sign(b) * Math.max(0, Math.min(ab * VIS_K, VIS_MAX - ab)) * k; }
   function visR(c) { const e = visAng(c); if (!e) return c.R; const ca = Math.cos(e), sa = Math.sin(e); return mm3(c.R, [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]]); }
   BRR.visR = visR;
   function drawCar(c, body, hide, dd = carDraw) {
-    let Rm = hide ? c.R : visR(c); if (c.out) return; const vA = hide ? 0 : visAng(c), M0 = c.R, vB = vA ? vA + Math.atan2(c.v[0] * M0[0][0] + c.v[1] * M0[1][0] + c.v[2] * M0[2][0], -(c.v[0] * M0[0][2] + c.v[1] * M0[1][2] + c.v[2] * M0[2][2])) : 0, stV = vA ? c.steerAng * 0.3 + Math.max(-0.66, Math.min(0.66, vB)) * Math.min(1, Math.abs(vA) * 6) : c.steerAng;   /* stV: de lado, las ruedas de delante miran hacia donde va el coche (contravolante) */
+    let Rm = hide ? c.R : visR(c); if (c.out) return; const vA = hide ? 0 : visAng(c), M0 = c.R, vB = vA ? vA + Math.atan2(c.v[0] * M0[0][0] + c.v[1] * M0[1][0] + c.v[2] * M0[2][0], -(c.v[0] * M0[0][2] + c.v[1] * M0[1][2] + c.v[2] * M0[2][2])) : 0, stV = vA ? c.steerAng * 0.3 + Math.max(-0.66, Math.min(0.66, vB)) * Math.min(1, Math.abs(vB) * 3) : c.steerAng;   /* stV: de lado, las ruedas de delante miran hacia donde va el coche (contravolante) */
     // escúter: se inclina hacia dentro en las curvas (gira la carrocería y el piloto sobre el suelo, alrededor del eje de la marcha)
     let leanP = null;
     if (c.def.lean) { const sp = Math.hypot(c.v[0], c.v[2]), tgt = Math.max(-0.42, Math.min(0.42, -(c.steerAng || 0) * Math.min(1, sp / 9) * (window.BRR_LEANK || 1.4) * (c.def.leanK || 1)));
-      c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g = c.def.groundY || 0;
+      c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g0 = c.def.groundY || 0, g = hide === 'capo' ? g0 + (eyeOf(c.def)[1] + 0.25 - g0) * 0.65 : g0;   // (desde dentro gira más arriba, para que el manillar no se vaya de delante)
       Rm = mm3(Rm, [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]); leanP = V.add(c.p, V.sub(BRR.mv(c.R, [0, g, 0]), BRR.mv(Rm, [0, g, 0]))); }
     const cp = leanP || c.p;
-    if (hide) { const I = hide === 'capo' && opt.cabin !== false ? cabOf(c) : null; if (I) drawInterior(c, I, c.def.lean ? mm3(c.R, [[Math.cos(c.leanA * 0.5), -Math.sin(c.leanA * 0.5), 0], [Math.sin(c.leanA * 0.5), Math.cos(c.leanA * 0.5), 0], [0, 0, 1]]) : c.R); if (hide !== 'capo' || !c.def.openCab) return; if (I && I.fp) body = I.fp; }
+    if (hide) { const I = hide === 'capo' && opt.cabin !== false ? cabOf(c) : null; if (I) drawInterior(c, I, Rm, cp); /* en las motos, el manillar y los brazos se inclinan con la moto, en una pieza; la cámara no se mueve */ if (hide !== 'capo' || !c.def.openCab) return; if (I && I.fp) body = I.fp; }
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos && !hide) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
@@ -3079,8 +3137,8 @@
     }
     c.W.forEach((w, i) => {
       const wd = dd.wheels[i]; if (!wd) return;
-      const cc = [w.dx != null ? w.dx : w.c[0], w.c[1] + 0.3 - w.len, w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
-      const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
+      const cc = [w.dx != null ? w.dx : w.c[0], w.dy != null ? w.dy : w.c[1] + 0.3 - w.len, w.dz != null ? w.dz : w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
+      const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin * (w.dk || 1)), sx = Math.sin(w.spin * (w.dk || 1));
       const WK = c.def.wheelK || 1, Ry = [[cs * WK, 0, sn * WK], [0, WK, 0], [-sn * WK, 0, cs * WK]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];   // (wheelK: ruedas dibujadas más grandes en los coches que lo piden)
       if (camb) { const a = Math.sign(w.c[0]) * camb, ca = Math.cos(a), sa2 = Math.sin(a); R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, mm3([[ca, -sa2, 0], [sa2, ca, 0], [0, 0, 1]], Rx))), V.add(cp, BRR.mv(Rm, cc)))); return; }
       R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, Rx)), V.add(cp, BRR.mv(Rm, cc))));
@@ -3577,12 +3635,16 @@
     const h = humans[0]; if (veh === h.car.def.name) { const c = new BRR.Car(h.car.def, lvl); c.headDraw = h.car.headDraw; return { car: c, draw: h.draw, dd: carDraw }; }
     const d = await BRR.loadVehicle(files, veh, lvl, 1); const c = new BRR.Car(d, lvl); return { car: c, draw: R.upload(d.mesh), dd: { body: null, ...vehDraw(d) } };
   }
+  // ¿es de este trazado? (los circuitos rehechos guardan las marcas de antes, pero su fantasma iría por la pista vieja o al revés)
+  function ghostFits(g) { const S = lvl && lvl.custom && lvl.custom.hd && lvl.roadSS; if (!S || !S.length) return true; const k = lvl.size / 256, f = g.f, m = f.length >> 3; let bad = 0, all = 0;
+    for (let q = 1; q < 40; q++) { const i = Math.floor(q * (m - 2) / 40) * 8, x = f[i + 1], z = f[i + 3], vx = f[i + 9] - x, vz = f[i + 11] - z; let d = 1e18, b = 0; for (let j = 0; j < S.length; j += 2) { const e = (S[j].x * k - x) ** 2 + (S[j].z * k + z) ** 2; if (e < d) { d = e; b = j; } } all++; if (d > (lvl.roadHalf + 6) ** 2 || Math.hypot(vx, vz) > .05 && vx * S[b].tx - vz * S[b].tz < 0) bad++; }
+    return bad < all * .2; }
   async function ghostLoad() {
     ghosts = []; const RT = reto && reto.level === curLevelId, mode = RT ? 'ambos' : opt.ghost || 'ambos'; if (!ttMode || !humans[0] || mode === 'no') return; const veh = humans[0].car.def.name, id = RT ? reto.id : lvl.name;   /* reto semanal: siempre contra tu fantasma y el del mejor tiempo online (de la carrera entera) */
-    if (mode === 'si' || mode === 'ambos') { try { const g = await idbGet(ghostKey(id, veh)); if (g && g.f && g.f.length >= 16) ghosts.push({ ...g, ...(await ghostCar(veh)), i: 0, mine: true }); } catch (e) { } }
+    if (mode === 'si' || mode === 'ambos') { try { const g = await idbGet(ghostKey(id, veh)); if (g && g.f && g.f.length >= 16 && ghostFits(g)) ghosts.push({ ...g, ...(await ghostCar(veh)), i: 0, mine: true }); } catch (e) { } }
     if ((mode === 'record' || mode === 'ambos') && BRR.cloud) {   // el del primero de la clasificación online (si no eres tú)
       (async () => { try { const L = await BRR.cloud.lbGet(id), top = (L.rows || [])[0]; if (!top || !top.pid || top.pid === BRR.cloud.id || !files.has((top.veh || '') + '.VHC')) return;
-        const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!g || (RT ? !(reto && reto.id === id) : lvl.name !== id) || !ttMode) return;
+        const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!g || (RT ? !(reto && reto.id === id) : lvl.name !== id) || !ttMode || !ghostFits(g)) return;
         ghosts.push({ ...g, ...(await ghostCar(g.veh)), i: 0, mine: false, name: top.name }); for (const h of humans) flash(h, (RT ? 'Fantasma del mejor del reto: ' : 'Fantasma del récord: ') + (top.name || 'Piloto') + ' · ' + fmt(g.t), 3, 'stunt'); } catch (e) { } })();
     }
   }
@@ -3634,7 +3696,7 @@
     if (nx) { const dx = nx.c[0] - g.c[0], dz = nx.c[2] - g.c[2], a = Math.atan2(-dx, -dz), ca = Math.cos(a), sa = Math.sin(a);
       R.drawGlow(M.arrow, BRR.M4.fromRT([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], [g.c[0], y + 2.6 + Math.sin(t * 3) * 0.35, g.c[2]]), 1.1); }   /* (sin sombrear: se ve bien de lejos) */
     R.draw(fin ? M.ringF : M.ring, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y + 0.08, g.c[2]]));
-    R.drawBeam(fin ? M.cylF : M.cyl, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y, g.c[2]]), 0.32);
+    R.drawBeam(fin ? M.cylF : M.cyl, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [g.c[0], y, g.c[2]]), h.cam && h.cam.pos ? 0.05 + 0.27 * Math.max(0, Math.min(1, (Math.hypot(h.cam.pos[0] - g.c[0], h.cam.pos[2] - g.c[2]) - 25) / 90)) : 0.32);   /* de cerca, casi transparente: no tapa a los rivales ni el terreno */
   }
   function ghostDraw(h) {
     if (!ghosts.length || h !== humans[0]) return;
@@ -3784,18 +3846,18 @@
     const MON = Date.UTC(2024, 0, 1), W = 7 * 864e5, k = Math.floor((now - MON) / W);   // 1-ene-2024 fue lunes
     let x = (k * 2654435761) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
-    const T = (front && front.tracks || []).filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp'); if (!T.length) return null;
+    const T = (front && front.tracks || []).filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
     let t = T[Math.floor(rnd() * T.length)]; while (FREE_ONLY.has(t.id)) t = T[Math.floor(rnd() * T.length)];   // (CITY3 solo en el modo libre)
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const g = t.kind === 'gp' ? gpTracks('gp').find(x => gpLv(x) === t.id) : null, laps = g ? Math.min(2, Math.max(1, g.laps || 2)) : 1 + (k % 2);   // 1 o 2 vueltas (en los normales, una semana 1 y la siguiente 2; igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];
-    return { k, id: 'RETOL' + k,   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
+    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n' : ''),   /* (n: circuitos del Grand Prix rehechos) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
   }
   const HORA_N = { original: 'Original', manana: 'Amanecer', dia: 'Mediodía', tarde: 'Atardecer', noche: 'Noche' }, CLIMA_N = { despejado: 'Despejado', nublado: 'Nublado', niebla: 'Niebla', lluvia: 'Lluvia', nieve: 'Nieve' };
   async function retoPodium() {   // al acabar cada reto: si quedaste entre los tres primeros, logro
     try { const w = retoWeek(); if (!w || !BRR.cloud) return; const done = JSON.parse(ST.get('brr_retopod') || '{}'); let ch = false;
-      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k; if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
+      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
         const by = new Map(); for (const r of (L.rows || [])) { const kk = r.pid || r.name; const o = by.get(kk); if (!o || r.lap < o.lap) by.set(kk, r); }
         const rank = [...by.values()].sort((a, b) => a.lap - b.lap).findIndex(r => r.pid === BRR.cloud.id); done[id] = rank >= 0 ? rank + 1 : 99; ch = true; if (rank >= 0 && rank < 3) achUnlock('reto_top3'); }
       if (ch) ST.set('brr_retopod', JSON.stringify(done)); } catch (e) { } }
@@ -3882,22 +3944,12 @@
     $('gr_glass').value = GC().glass || 'normal'; $('gr_glasscol').value = GC().glassCol || '#46607a'; $('gr_glasscol').hidden = (GC().glass || 'normal') !== 'color'; $('gr_neoncol').hidden = GC().neon !== 'si';
   }
   for (const id of ['gr_rim', 'gr_rimsize', 'gr_rimcol']) $(id).onchange = () => { GC().rim = $('gr_rim').value; GC().rimSize = +$('gr_rimsize').value; GC().rimCol = $('gr_rimcol').value; garSave(); garRender(); if (GC().rim && GC().rim !== 'orig') achUnlock('t_llantas'); };
-  // vista previa de la llanta (dibujo 2D de frente)
+  // vista previa de la llanta: la misma rueda en 3D, un poco de lado
+  let rimPv = null;
   function rimPreview() {
-    const cv = $('gr_rimcv'), g = cv.getContext('2d'), W = cv.width, c = W / 2, R0 = W * 0.46, st = GC().rim || 'orig'; g.clearRect(0, 0, W, W); if (st === 'orig') { cv.hidden = true; return; } cv.hidden = false;
-    const col = GC().rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]) : (RIM_COLS[GC().rimCol] || RIM_COLS.plata).map(x => x * 255), css = a => `rgb(${col.map(x => Math.round(x * a)).join(',')})`, rr = R0 * (RIM_SIZES[GC().rimSize] || 0.7);
-    g.fillStyle = '#121214'; g.beginPath(); g.arc(c, c, R0, 0, 7); g.fill(); g.fillStyle = '#0a0a0b'; g.beginPath(); g.arc(c, c, rr, 0, 7); g.fill();
-    g.strokeStyle = css(1); g.lineWidth = rr * 0.08; g.beginPath(); g.arc(c, c, rr * 0.95, 0, 7); g.stroke();
-    const sp = (a, w0, w1, r0, r1, f = css(1)) => { const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca; g.fillStyle = f; g.beginPath(); g.moveTo(c + ca * r0 - px * w0, c + sa * r0 - py * w0); g.lineTo(c + ca * r1 - px * w1, c + sa * r1 - py * w1); g.lineTo(c + ca * r1 + px * w1, c + sa * r1 + py * w1); g.lineTo(c + ca * r0 + px * w0, c + sa * r0 + py * w0); g.fill(); };
-    const hub = rr * 0.2;
-    if (st === 'disco' || st === 'acero') { g.fillStyle = css(1); g.beginPath(); g.arc(c, c, rr * 0.88, 0, 7); g.fill(); for (let i = 0; i < (st === 'acero' ? 8 : 5); i++) sp(i / (st === 'acero' ? 8 : 5) * 6.2832 + (st === 'disco' ? 0.6 : 0), rr * 0.07, rr * 0.07, rr * 0.5, rr * 0.66, '#0a0a0b'); }
-    if (st === 'malla') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; sp(a - 0.16, rr * 0.03, rr * 0.03, hub, rr * 0.86); sp(a + 0.16, rr * 0.03, rr * 0.03, hub, rr * 0.86); } g.strokeStyle = css(0.9); g.lineWidth = rr * 0.06; g.beginPath(); g.arc(c, c, rr * 0.53, 0, 7); g.stroke(); }
-    if (RIM_DISC[st]) { g.fillStyle = css(1); g.beginPath(); g.arc(c, c, rr * 0.88, 0, 7); g.fill(); }
-    if (RIM_NEW[st]) for (const [a, w0, w1, r0, r1, dk] of RIM_NEW[st]()) sp(a, rr * w0, rr * w1, r0 < 0.2 ? hub * 0.8 : rr * r0, rr * r1, dk ? '#0a0a0b' : css(1));
-    if (st === 'radios5') for (let i = 0; i < 5; i++) sp(i / 5 * 6.2832, rr * 0.16, rr * 0.22, hub * 0.8, rr * 0.88);
-    if (st === 'multi') for (let i = 0; i < 14; i++) sp(i / 14 * 6.2832, rr * 0.03, rr * 0.06, hub * 0.8, rr * 0.88);
-    if (st === 'estrella') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; sp(a, rr * 0.08, rr * 0.05, hub * 0.8, rr * 0.45); sp(a - 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); sp(a + 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); }
-    g.fillStyle = css(1.1); g.beginPath(); g.arc(c, c, hub, 0, 7); g.fill();
+    const cv = $('gr_rimcv'), st = GC().rim || 'orig'; if (st === 'orig' || !R) { cv.hidden = true; return; } cv.hidden = false; if (!cv.style.width) { cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; }
+    const col = GC().rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[GC().rimCol] || RIM_COLS.plata; if (rimPv) R.free(rimPv);
+    rimPv = rimMesh(0.3, 0.1, 1, st, col, RIM_SIZES[GC().rimSize] || 0.7); if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); R.thumb(rimPv, { size: 256, yaw: Math.PI / 2 - 0.42, pitch: -0.08, dist: 1.32, target: [0, 0, 0], canvas: cv });
   }
   $('gr_close').onclick = () => { $('garage').hidden = true; };
   $('gr_vsel').onchange = () => { garSel = $('gr_vsel').value; garRender(); };
@@ -3919,44 +3971,9 @@
   const RIM_STYLES = { orig: 'Originales', malla: 'Malla (cruzada)', radios5: '5 radios', multi: 'Radios finos', estrella: 'Estrella partida', disco: 'Disco', acero: 'De acero',
     jdm6: '6 radios gruesos (JDM)', ysp: 'Radios en Y (deportiva)', doble5: '5 radios dobles (años 2000)', comp10: 'Competición (10 radios)', tres: '3 radios (años 90)', multi20: 'Multirradio (20)',
     puntas: 'Puntas (agresiva)', rally: 'Rally (disco con agujeros)', turbina: 'Turbina (aerodinámica)', estrella7: 'Estrella de 7', clasica8: 'Clásica (8 radios)' };
-  // llantas nuevas: cada radio [ángulo, ancho en el buje, ancho en el borde, desde, hasta, oscuro] en fracción del radio de la llanta
-  const RIM_NEW = { jdm6: () => [...Array(6)].map((_, i) => [i / 6 * 6.2832, 0.13, 0.11, 0.16, 0.9]),
-    ysp: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a, 0.09, 0.07, 0.16, 0.5], [a - 0.2, 0.05, 0.06, 0.46, 0.9], [a + 0.2, 0.05, 0.06, 0.46, 0.9]]; }),
-    doble5: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a - 0.11, 0.05, 0.06, 0.16, 0.9], [a + 0.11, 0.05, 0.06, 0.16, 0.9]]; }),
-    comp10: () => [...Array(10)].map((_, i) => [i / 10 * 6.2832, 0.06, 0.07, 0.16, 0.9]), tres: () => [...Array(3)].map((_, i) => [i / 3 * 6.2832 + 0.5, 0.2, 0.3, 0.16, 0.9]),
-    multi20: () => [...Array(20)].map((_, i) => [i / 20 * 6.2832, 0.025, 0.04, 0.16, 0.9]), puntas: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a, 0.04, 0.26, 0.16, 0.9], [a, 0.02, 0.05, 0.5, 0.9, 1]]; }),
-    rally: () => [...Array(6)].map((_, i) => [i / 6 * 6.2832, 0.11, 0.11, 0.45, 0.66, 1]), turbina: () => [...Array(16)].map((_, i) => [i / 16 * 6.2832, 0.035, 0.05, 0.6, 0.86, 1]),
-    estrella7: () => [...Array(7)].map((_, i) => [i / 7 * 6.2832, 0.11, 0.05, 0.16, 0.9]), clasica8: () => [...Array(8)].map((_, i) => [i / 8 * 6.2832, 0.045, 0.045, 0.16, 0.9]) };
-  const RIM_DISC = { rally: 1, turbina: 1 };
   const RIM_COLS = { plata: [0.78, 0.8, 0.83], negro: [0.09, 0.09, 0.1], oro: [0.86, 0.68, 0.26], bronce: [0.55, 0.38, 0.2], blanco: [0.92, 0.92, 0.92], gris: [0.35, 0.36, 0.38] };
   const RIM_SIZES = { 15: 0.6, 16: 0.65, 17: 0.7, 18: 0.75, 19: 0.8 };
-  function rimMesh(rad, hw, side, style, col, frac, cx = 0) {
-    const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), N = 28, T = (a, b, c, k) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(...v); g.col.push(...k); g.lay.push(0); } };
-    const P = (x, r, a) => [x, Math.cos(a) * r, Math.sin(a) * r], Q = (a, b, c, d, k) => { T(a, b, c, k); T(a, c, d, k); };
-    const tyre = [0.07, 0.07, 0.08], wall = [0.11, 0.11, 0.12], rr = rad * frac, out = side * hw, inn = -side * hw, face = side * hw * 0.55;
-    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832;
-      Q(P(inn * 0.92, rad, a0), P(out * 0.92, rad, a0), P(out * 0.92, rad, a1), P(inn * 0.92, rad, a1), tyre);   // banda de rodadura
-      for (const x of [out, inn]) { const sx = x * 0.92 / x; Q(P(x * 0.92, rad, a0), P(x, rad * 0.93, a0), P(x, rad * 0.93, a1), P(x * 0.92, rad, a1), wall); Q(P(x, rad * 0.93, a0), P(x, rr, a0), P(x, rr, a1), P(x, rad * 0.93, a1), wall); }
-      Q(P(out, rr, a0), P(out, rr * 0.93, a0), P(out, rr * 0.93, a1), P(out, rr, a1), col);   // labio exterior de la llanta
-      Q(P(out, rr * 0.93, a0), P(face, rr * 0.9, a0), P(face, rr * 0.9, a1), P(out, rr * 0.93, a1), col.map(x => x * 0.7));   // fondo (hacia dentro)
-      Q(P(face, rr * 0.9, a0), P(inn * 0.6, rr * 0.9, a0), P(inn * 0.6, rr * 0.9, a1), P(face, rr * 0.9, a1), [0.05, 0.05, 0.06]);   // interior oscuro (barril)
-      Q(P(face - side * 0.01, rr * 0.88, a0), P(face - side * 0.01, 0, a0), P(face - side * 0.01, 0, a1), P(face - side * 0.01, rr * 0.88, a1), [0.04, 0.04, 0.05]);   // fondo negro (huecos entre radios)
-      if (style === 'disco' || style === 'acero' || RIM_DISC[style]) Q(P(face + side * 0.005, rr * 0.88, a0), P(face + side * 0.005, rr * 0.18, a0), P(face + side * 0.005, rr * 0.18, a1), P(face + side * 0.005, rr * 0.88, a1), col);
-    }
-    const fx2 = face + side * 0.012, spoke = (a, w0, w1, r0, r1, k = col, x = fx2) => { const c0 = Math.cos(a), s0 = Math.sin(a), px = -s0, py = c0, pt = (r, w) => [x, c0 * r + px * w, s0 * r + py * w]; Q(pt(r0, -w0), pt(r1, -w1), pt(r1, w1), pt(r0, w0), k); };
-    const hubR = rr * 0.2;
-    if (style === 'malla') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; spoke(a - 0.16, rr * 0.03, rr * 0.03, hubR, rr * 0.86); spoke(a + 0.16, rr * 0.03, rr * 0.03, hubR, rr * 0.86); }
-      for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832; spoke(a, rr * 0.05, rr * 0.05, rr * 0.5, rr * 0.56, col.map(x => x * 0.9), fx2 + side * 0.004); } }
-    else if (style === 'radios5') for (let i = 0; i < 5; i++) spoke(i / 5 * 6.2832, rr * 0.16, rr * 0.22, hubR * 0.8, rr * 0.88);
-    else if (style === 'multi') for (let i = 0; i < 14; i++) spoke(i / 14 * 6.2832, rr * 0.03, rr * 0.06, hubR * 0.8, rr * 0.88);
-    else if (style === 'estrella') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; spoke(a, rr * 0.08, rr * 0.05, hubR * 0.8, rr * 0.45); spoke(a - 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); spoke(a + 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); }
-    else if (style === 'disco') for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + 0.6; spoke(a, rr * 0.07, rr * 0.07, rr * 0.5, rr * 0.66, [0.05, 0.05, 0.06], fx2 + side * 0.006); }
-    else if (RIM_NEW[style]) for (const [a, w0, w1, r0, r1, dk] of RIM_NEW[style]()) spoke(a, rr * w0, rr * w1, r0 < 0.2 ? hubR * 0.8 : rr * r0, rr * r1, dk ? [0.05, 0.05, 0.06] : col, dk ? fx2 + side * 0.006 : fx2);
-    else if (style === 'acero') for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; spoke(a, rr * 0.06, rr * 0.08, rr * 0.48, rr * 0.66, [0.05, 0.05, 0.06], fx2 + side * 0.006); }
-    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; Q(P(fx2 + side * 0.008, hubR, a0), P(fx2 + side * 0.02, 0, a0), P(fx2 + side * 0.02, 0, a1), P(fx2 + side * 0.008, hubR, a1), col.map(x => Math.min(1, x * 1.1))); }   // buje
-    if (cx) for (let i = 0; i < g.pos.length; i += 3) g.pos[i] += cx;
-    return R.upload(mb);
-  }
+  function rimMesh(rad, hw, side, style, col, frac, cx = 0) { const mb = new BRR.MeshBuilder(null); BRR.llanta(mb, { r: rad, hw, lado: side, estilo: style, col, frac, cx }); return R.upload(mb); }   // (llantas.js)
   const rimCache = new Map();
   const withRims = (dd, d, G) => { const rw = rimWheels(d, G); return rw ? { ...dd, wheels: dd.wheels.map((w, i) => rw[i] || w) } : dd; };
   function rimWheels(d, G = garMine()) {   // las ruedas del vehículo con las llantas elegidas (null si no se usan)
@@ -4225,6 +4242,7 @@
     if (trackTraffic) trackTraffic.update(humans[0] ? humans[0].race.t || 0 : 0, realCars, dt);   // Kanjo Loop: el tráfico cercano cuenta como coches (se esquiva y se choca con él)
     const allCars = trackTraffic ? realCars.concat(trackTraffic.near) : realCars;
     if (lvl.kanjo) for (const c of realCars) c.kjTun = lvl.kanjo.near(c.p[0], c.p[2], 2) && BRR.kanjo.inTunnel(lvl.kanjo, lvl.kanjo.SS[lvl.kanjo.N.i]);
+    if (lvl.kanjo && state === 'race' && dt > 0) { kjTow(realCars, dt); const h = humans[0]; if (h && h.race.phase === 'race' && h.car.tow > 0.6 && performance.now() - (h.towT || 0) > 9000) flash(h, 'Rebufo', 0.9); if (h && h.car.tow > 0.6) h.towT = performance.now(); }
     if (kjLibre && trackTraffic && humans[0] && humans[0].race.phase === 'race') kjScore(humans[0]);
     if (netWait && state === 'race') { netFrame(dt); crazyNetSend(dt); for (const h of humans) { readInput(h, 0); h.race.phase = 'countdown'; h.race.cd = 3.6; } }
     else if (photo) { photoFrame(dt); }
@@ -4352,8 +4370,8 @@
       msg = String(msg || 'Error'); if (seen.has(msg) || seen.size > 5 || /ResizeObserver|Script error/.test(msg)) return; seen.add(msg);
       const el = $('errbar'); if (!el) return;
       const where = netRace ? 'Online' : humans.length > 1 ? 'Pantalla partida' : state === 'race' ? 'En carrera' : BRR.DosGame && BRR.DosGame.on ? 'Juego original (DOS)' : orig && orig.on ? 'Menú original' : 'Menú nuevo';
-      const q = new URLSearchParams({ template: 'fallo.yml', title: 'Error: ' + msg.slice(0, 80), donde: where, circuito: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '',
-        descripcion: 'El juego avisó de un error.\n\n```\n' + msg + '\n' + String(stack || '').split('\n').slice(0, 8).join('\n') + '\n```', navegador: navigator.userAgent.slice(0, 160) });
+      const q = new URLSearchParams({ template: 'fallo.yml', title: 'Error: ' + msg.slice(0, 80), donde: ({ 'Pantalla partida': 'Split screen / Pantalla partida', 'En carrera': 'In a race / En carrera', 'Menú original': 'Original menu / Menú original', 'Menú nuevo': 'New menu / Menú nuevo' })[where] || (where === 'Online' ? where : 'Other / Otro'), circuito: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '',
+        descripcion: 'The game reported an error.\n\n```\n' + msg + '\n' + String(stack || '').split('\n').slice(0, 8).join('\n') + '\n```', navegador: navigator.userAgent.slice(0, 160) });
       // se manda solo (sin datos personales) y además se puede añadir una explicación
       let sent = false; try { if (BRR.cloud) BRR.cloud.report({ msg: msg.slice(0, 300), stack: String(stack || '').split('\n').slice(0, 10).join('\n'), ver: BRR.VERSION || '?', where, track: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '', ua: navigator.userAgent.slice(0, 160), lang: BRR.lang ? BRR.lang() : '', native: !!NAT, t: Date.now() }).catch(() => { }); sent = true; } catch (e) { }
       el.innerHTML = `<span>⚠️</span> <span>Algo ha fallado.</span> ${sent ? '<span>Aviso enviado automáticamente.</span>' : ''} <a target="_blank" rel="noopener" href="https://github.com/BigRedReport/bigredreport/issues/new?${q}">${sent ? 'Añadir detalles' : 'Enviar el aviso'}</a> <button aria-label="Cerrar">✕</button>`;

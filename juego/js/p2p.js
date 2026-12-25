@@ -22,7 +22,7 @@
       if (g.neonCol === 'carro') q.neonCol = 'carro'; const num = (v, a, b) => typeof v === 'number' || typeof v === 'string' && v !== '' ? Math.max(a, Math.min(b, +v || 0)) : undefined;   // altura, caída, acabado, dos tonos y franjas (antes se perdían por el camino y los demás te veían de serie)
       if (g.neonInt != null) q.neonInt = num(g.neonInt, 0, 140); if (g.low != null) q.low = num(g.low, 0, 9); if (g.camber != null) q.camber = num(g.camber, 0, 10); q.finish = w(g.finish, 8); q.tone2 = w(g.tone2, 6); q.tone2Col = hx(g.tone2Col); q.stripes = w(g.stripes, 6); q.stripeCol = hx(g.stripeCol);
       o.gar = q; }
-    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
+    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; for (const k of ['al', 'go']) if (Number.isFinite(d[k])) o[k] = Math.max(-100, Math.min(100, Math.round(d[k]))); if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
     return o; };
   const BRR = window.BRR;
   // lo que llega del anfitrión (sala, jugadores, votación, puntos) se revisa igual que lo que llega al anfitrión: un anfitrión trucado

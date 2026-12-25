@@ -220,6 +220,9 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 #n_members .mrow{display:flex;align-items:center;gap:8px;padding:4px 0}
 #n_chat{height:180px;overflow:auto;background:#0d1016;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;margin:8px 0 6px}
 #netbar{position:fixed;left:50%;transform:translateX(-50%);top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:13px;z-index:5;pointer-events:none}
+  body.navidad .mtop{padding-top:12px} @media (min-height:800px){body.navidad #pane_home .hcol:not(.hmodes){gap:12px}}
+  @media (max-width:600px){#h_prof{display:none!important}}   /* en el móvil tapaba «Salir» */
+  .ptalla{display:grid;gap:8px;max-width:460px}.ptalla label{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;gap:10px;font-size:13px}.ptalla span:first-child{text-align:right}.ptalla input{width:100%;margin:0}
   .pskin span{display:block;width:34px;height:34px;border-radius:50%;margin:4px auto;border:2px solid rgba(255,255,255,.25)}
   #gpm .card{max-height:92vh;overflow:auto;width:min(640px,96vw)} .gptracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
   .gptrack{padding:6px;border-radius:10px;border:2px solid var(--line);background:#0e121b;cursor:pointer;text-align:left;margin:0} .gptrack.on{border-color:var(--red,#e2231a)} .gptrack img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;display:block} .gptrack b{display:block;margin-top:4px}
@@ -322,10 +325,10 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
         <button class="hbtn" data-go="tourn"><span class="ico">🏆</span>Campeonato</button>
         <button class="hbtn" data-go="tt"><span class="ico">🏁</span>Contrareloj</button>
         <button class="hbtn" data-go="free"><span class="ico">🌄</span>Modo libre</button>
-        <button class="hbtn" data-go="drift"><span class="ico">💨</span>Drift</button>
+        <button class="hbtn" data-go="kart"><span class="ico">🛞</span>Karting</button>
         <button class="hbtn" data-go="gp"><span class="ico">🏎️</span>Grand Prix</button>
         <button class="hbtn" data-go="f1"><span class="ico">🏁</span>Fórmula 1</button>
-        <button class="hbtn" data-go="kart"><span class="ico">🛞</span>Karting</button>
+        <button class="hbtn" data-go="drift"><span class="ico">💨</span>Drift</button>
         <button class="hbtn" data-go="kanjo"><span class="ico">🌃</span>Kanjo Loop</button>
         <button class="hbtn" data-go="mx"><span class="ico">🏍️</span>Motocross</button>
         <button class="hbtn" data-go="derby"><span class="ico">💥</span>Destruction Derby</button>
@@ -348,7 +351,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   </section>
   <section id="pane_profile" class="pane" hidden>
     <div class="tlist">
-      <div class="series"><h3>Piloto</h3><div class="psub">Cabeza</div><div id="pf_heads" class="pgrid pcolors"></div><div class="psub">Cuerpo</div><div id="pf_chars" class="pgrid"></div><div class="psub">Piel</div><div id="pf_skins" class="pgrid"></div><div class="psub">Gorro o casco</div><div id="pf_hats" class="pgrid pcolors"></div></div>
+      <div class="series"><h3>Piloto</h3><div class="psub">Cabeza</div><div id="pf_heads" class="pgrid pcolors"></div><div class="psub">Cuerpo</div><div id="pf_chars" class="pgrid"></div><div class="psub">Talla</div><div class="ptalla"><label><span>Más bajo</span><input type="range" id="pf_alto" min="-100" max="100" step="10" aria-label="Estatura"><span>Más alto</span></label><label><span>Más delgado</span><input type="range" id="pf_gordo" min="-100" max="100" step="10" aria-label="Peso"><span>Más gordito</span></label></div><div class="psub">Piel</div><div id="pf_skins" class="pgrid"></div><div class="psub">Gorro o casco</div><div id="pf_hats" class="pgrid pcolors"></div></div>
       <div class="series"><h3>Nombre del equipo</h3><input id="pf_tname" class="inp" maxlength="24"></div>
       <div class="series"><h3>Escudería (logo y color)</h3><div class="psub">Logo</div><div id="pf_logos" class="pgrid"></div><div class="psub">Color</div><div id="pf_colors" class="pgrid pcolors"></div></div>
       <div class="series"><h3>Bocina <small>H en el teclado · L3/R3 en el mando</small></h3><div id="pf_horns" class="hgrid"></div>
@@ -382,7 +385,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   <section id="pane_quick" class="pane" hidden>
     <div class="tcol"><div id="tracks_mxh" class="tgph" hidden>🏍️ Circuitos</div><div id="tracks" class="tracks"></div><div id="tracks_bjw" hidden><div class="tgph" data-notr>🏜️ Baja</div><div id="tracks_bj" class="tracks"></div></div><div id="tracks_gpw" hidden><div class="tgph">🏎️ Grand Prix</div><div id="tracks_gp" class="tracks"></div></div><div id="tracks_f1w" hidden><div class="tgph">🏁 Fórmula 1</div><div id="tracks_f1" class="tracks"></div></div><div id="tracks_kw" hidden><div class="tgph">🛞 Karting</div><div id="tracks_k" class="tracks"></div></div><div id="tracks_kjw" hidden><div class="tgph">🌃 Kanjo Loop</div><div id="tracks_kj" class="tracks"></div></div><div id="tracks_drw" hidden><div class="tgph">💨 Drift</div><div id="tracks_dr" class="tracks"></div></div><div id="tracks_dbw" hidden><div class="tgph">💥 Destruction Derby</div><div id="tracks_db" class="tracks"></div></div><div id="tracks_cw" hidden><div class="tgph">🛠 Circuitos propios y de la comunidad</div><div id="tracks_c" class="tracks"></div></div></div>
     <aside class="detail">
-      <div class="dimg"><img id="d_img" alt="" hidden><canvas id="d_globe" width="440" height="440"></canvas><div id="d_place"></div><div id="d_ttbest" class="ttbest" hidden></div></div>
+      <div class="dimg"><img id="d_img" alt="" hidden><canvas id="d_globe" width="520" height="520"></canvas><div id="d_place"></div><div id="d_ttbest" class="ttbest" hidden></div></div>
       <div class="dbody">
         <div class="dhead"><h2 id="d_name"></h2><span id="d_diff" class="diff"></span></div>
         <p id="d_desc"></p>
@@ -433,7 +436,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
     <div class="tlist" id="t_list"></div>
     <aside class="detail tdetail">
       <div class="dbody">
-        <canvas id="t_globe" width="200" height="200" style="display:block;margin:0 auto 6px"></canvas>
+        <canvas id="t_globe" width="400" height="400" style="width:200px;height:200px;display:block;margin:0 auto 6px"></canvas>
         <h2>Torneo</h2>
         <p class="small">Como en el original: siete series de circuitos en orden. En cada serie tienes que ganar las carreras que pide para pasar a la siguiente. Siempre corres contra los 5 equipos rivales con el vehículo del circuito. Además se reparten puntos (10, 5, 3, 2, 1) para la clasificación general.</p>
         <div id="t_info"></div>
@@ -525,7 +528,8 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
     <div class="opt"><span>Iluminación</span><select id="o_light"><option value="moderna">Moderna (sol, cielo, sombras)</option><option value="original">Original 1995 (plana)</option></select><span></span></div>
     <div class="opt"><span>Sombras</span><select id="o_shadows"><option value="0">Desactivadas</option><option value="1">Medias</option><option value="2">Altas</option></select><span></span></div>
     <div class="opt"><span>Nubes</span><select id="o_clouds"><option value="nuevas">Nuevas (cielo con clima)</option><option value="originales">Originales (planas)</option></select><span></span></div>
-    <div class="opt"><span>Vehículos</span><select id="o_vround"><option value="suave">Más polígonos</option><option value="original">Originales</option></select><span></span></div>
+    <div class="opt"><span>Vehículos</span><select id="o_vround"><option value="suave">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select><span></span></div>
+    <div class="opt"><span>Personajes</span><select id="o_pers"><option value="nuevos">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select><span></span></div>
     <div class="opt"><span>Suelo</span><select id="o_ground"><option value="suave">Suavizado (redondeado)</option><option value="original">Bloques originales</option></select><span></span></div>
     <div class="opt"><span>Texturas</span><select id="o_filter"><option value="nearest">Pixeladas (original)</option><option value="smooth">Nítidas HD (suavizadas)</option></select><span></span></div>
     <div class="opt"><span>Antialiasing</span><select id="o_aa"><option value="0">No</option><option value="1">FXAA (suaviza bordes)</option></select><span></span></div>
@@ -728,9 +732,14 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <script src="js/model3dw.js"></script>
 <script src="js/level.js"></script>
 <script src="js/vehicle.js"></script>
-<script src="js/minimo_data.js"></script>
-<script src="js/kartmesh_data.js"></script>
-<script src="js/jetski_data.js"></script>
+<script src="js/kart_model.js"></script>
+<script src="js/clasicos.js"></script>
+<script src="js/personajes.js"></script>
+<script src="js/llantas.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/motos.js"></script>
+<script src="js/bienvenida.js"></script>
+<script src="js/navidad.js"></script>
 <script src="js/cyber_data.js"></script>
 <script src="js/kjcars_data.js"></script>
 <script src="js/defensor_data.js"></script>
@@ -741,19 +750,10 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <script src="js/tofu_data.js"></script>
 <script src="js/b30_data.js"></script>
 <script src="js/lady350_data.js"></script>
-<script src="js/mower_data.js"></script>
-<script src="js/snowbike_data.js"></script>
 <script src="js/mxhelmet_data.js"></script>
-<script src="js/dirtbike_data.js"></script>
-<script src="js/quad_data.js"></script>
-<script src="js/montes_data.js"></script>
-<script src="js/avispa_data.js"></script>
 <script src="js/picks_data.js"></script>
-<script src="js/hoverbike_data.js"></script>
 <script src="js/accessories_data.js"></script>
-<script src="js/bambino_data.js"></script>
-<script src="js/f1mesh_data.js"></script>
-<script src="js/gtmesh_data.js"></script>
+<script src="js/f1_model.js"></script>
 <script src="js/rr64_data.js"></script>
 <script src="js/civico_data.js"></script>
 <script src="js/carsx.js"></script>
@@ -770,6 +770,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <script src="js/p2p.js"></script>
 <script src="js/version.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/globos_data.js"></script>
 <script src="js/front.js"></script>
 <script src="js/origmenu.js"></script>
 <script src="js/dosgame.js"></script>
@@ -797,6 +798,10 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <script src="js/trees_data.js"></script>
 <script src="js/procobjs.js"></script>
 <script src="js/drift_objs.js"></script>
+<script src="js/gp_objs.js"></script>
+<script src="js/kart_objs.js"></script>
+<script src="js/vallas_img.js"></script>
+<script src="js/vallas.js"></script>
 <script src="js/shapes.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/edcat.js"></script>

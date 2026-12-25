@@ -21,7 +21,7 @@ const cleanData = d => { const o = {}; if (!d || typeof d !== 'object') return o
       if (g.neonCol === 'carro') q.neonCol = 'carro'; const num = (v, a, b) => typeof v === 'number' || typeof v === 'string' && v !== '' ? Math.max(a, Math.min(b, +v || 0)) : undefined;   // altura, caída, acabado, dos tonos, franjas y dorsal (antes se perdían por el camino y los demás te veían de serie)
       if (g.neonInt != null) q.neonInt = num(g.neonInt, 0, 140); if (g.low != null) q.low = num(g.low, 0, 9); if (g.camber != null) q.camber = num(g.camber, 0, 10); q.finish = w(g.finish, 8); q.tone2 = w(g.tone2, 6); q.tone2Col = hx(g.tone2Col); q.stripes = w(g.stripes, 6); q.stripeCol = hx(g.stripeCol);
       if (/^\d{1,2}$/.test(String(g.num ?? ''))) q.num = String(g.num); o.gar = q; }
-    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
+    if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; for (const k of ['al', 'go']) if (Number.isFinite(d[k])) o[k] = Math.max(-100, Math.min(100, Math.round(d[k]))); if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
     return o; };
 // clasificaciones de contrarreloj por circuito (se guardan en clasificaciones.json junto al servidor)
 const LBF = path.join(__dirname, 'clasificaciones.json'); let LB = {}; try { LB = JSON.parse(fs.readFileSync(LBF, 'utf8')); } catch (e) { }

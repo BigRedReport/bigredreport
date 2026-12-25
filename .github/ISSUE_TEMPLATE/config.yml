@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Web de Big Red Report
+  - name: Big Red Report website / Web
     url: https://bigredreport.github.io/bigredreport/
-    about: Novedades, clasificaciones y estado de los fallos.
+    about: News, leaderboards and bug status · Novedades, clasificaciones y estado de los fallos.

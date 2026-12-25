@@ -29,7 +29,7 @@ Ein von Fans erstellter Port von **Big Red Racing** (Big Red Software, 1995) fü
 - **1.2.11:** Kanjo Loop erneuert (Osaka mit langer, mittlerer und kurzer Route; Tokyo C1 mit echten Höhen, Graben und Innenroute), neue Autos Cívico, Cívico 9 und Vilsia 13, Wälder, Kakteen und Felsen in Baja und ein Sprecher im Destruction Derby.
 - **1.2.9:** 3D-Karteneditor mit Geländepinseln, Objekten, Formen und Karten für Motocross, Kanjo und Destruction Derby.
 
-Alle Neuigkeiten: [NOTAS.md](NOTAS.md)
+Alle Neuigkeiten: [CHANGELOG.md](CHANGELOG.md)
 
 ## Funktionen
 
