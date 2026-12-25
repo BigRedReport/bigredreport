@@ -1310,6 +1310,10 @@
         for (const b of trackBridges) for (const q of b.axis) { const k = key(q[0], q[1]); if (!G.has(k)) G.set(k, []); G.get(k).push([q[0], q[1], q[2]]); }
         const near = (x, z) => { let m = 1e9; const cx = Math.floor(x / 24), cz = Math.floor(z / 24); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const q of G.get((cx + a) + ',' + (cz + c)) || []) { const d = Math.hypot(x - q[0], z - q[1]) - (q[2] || 0); if (d < m) m = d; } return m; };
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
+      // motocross: árboles, cactus, palmeras y piedras con los modelos nuevos (salvo si se han elegido los de siempre); el choque es el mismo
+      if (cT && cT.mx && cT._img && cT._img.suelo) trackMerge = trackMerge.filter(o => !/^(MXT_|PALMERA|CACTUS)/.test(o.n) || !cT._img.suelo.agua(o.x, o.z));   // ningún árbol dentro del mar
+      { const nv = cT && cT.mx && BRR.MN.arbol && BRR.Bosque ? trackMerge.filter(o => BRR.Bosque.vale(o.n)) : []; for (const o of nv) o.nuevo = 1;
+        bosque = nv.length ? new BRR.Bosque(R, nv.map(o => ({ ...o, y: lvl.terrain(o.x, o.z) + (o.y || 0) })), n => { const P = procKit(n).mb.groups.get('COLOR').pos; let r = 0; for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i], P[i + 2])); return r; }) : null; }
       trackFences = buildMerged(trackMerge); trackMerge = [];
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
       if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx || cT.mx) continue;   /* (motocross: sin pórticos; los checkpoints son haces de luz, ver cpBeams) */ const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
@@ -2071,7 +2075,7 @@
     if (audio) audio.play('GEN/SIGN.WAV', { vol: 0.6 }); flash(h, 'Half pipe', 1, 'stunt'); if (h.i === 0) achCount('ramps', 10, 'rampero');
   }
   // rampas de los demás jugadores (online): se ven y se puede saltar con ellas
-  const netRamps = new Map(); let trackPipes = [], trackProcs = [], trackMerge = [], trackFences = [], trackBridges = [], trackKanjo = null, trackTraffic = null, trackDerby = null;
+  const netRamps = new Map(); let bosque = null, trackPipes = [], trackProcs = [], trackMerge = [], trackFences = [], trackBridges = [], trackKanjo = null, trackTraffic = null, trackDerby = null;
   // muchos objetos pequeños iguales (vallas): una malla por bloque de ~100 m, cada vértice pegado al terreno
   function buildMerged(list) {
     const blocks = new Map(), BS = 100;
@@ -2079,8 +2083,7 @@
     const out = [];
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
       for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), tx = K.mb.groups.get('tex:VALLAS'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA' || !!BRR.PROC_OBJS[o.n].drape, y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
-        for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]]));
-        g.col.push(...src.col); g.lay.push(...src.lay); if (tx) { mb.textures.set('VALLAS', K.mb.textures.get('VALLAS')); const gt = mb.group('tex:VALLAS'); for (let i = 0; i < tx.pos.length; i += 3) gt.pos.push(...at([tx.pos[i], tx.pos[i + 1], tx.pos[i + 2]])); gt.uv.push(...tx.uv); gt.lay.push(...tx.lay); } for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
+        if (!o.nuevo) { for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]])); g.col.push(...src.col); g.lay.push(...src.lay); } if (tx) { mb.textures.set('VALLAS', K.mb.textures.get('VALLAS')); const gt = mb.group('tex:VALLAS'); for (let i = 0; i < tx.pos.length; i += 3) gt.pos.push(...at([tx.pos[i], tx.pos[i + 1], tx.pos[i + 2]])); gt.uv.push(...tx.uv); gt.lay.push(...tx.lay); } for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
       out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }
     return out;
   }
@@ -4305,7 +4308,7 @@
       const proj = BRR.M4.persp(fov, aspect, 0.3, far), view = BRR.M4.lookAt(cam.pos, cam.look, cam.up);
       if (R.mode === 1 && R.shadowQ) {   // sombras en cada fotograma (a 30 Hz la del coche iba a saltos y parpadeaba)
         const c = h.car, fwd = c.forward(); R.shadowBegin(V.madd(c.p, [fwd[0], 0, fwd[2]], R.shadowRange * 0.45));
-        R.drawDepth(statics); for (const o of props.list) { const dx = o.pos[0] - c.p[0], dz = o.pos[2] - c.p[2]; if (dx * dx + dz * dz < 40000) R.drawDepth(props.models.get(o.name), BRR.M4.fromRT(o.rot, o.pos)); }
+        R.drawDepth(statics); if (bosque) bosque.sombra(c.p); for (const o of props.list) { const dx = o.pos[0] - c.p[0], dz = o.pos[2] - c.p[2]; if (dx * dx + dz * dz < 40000) R.drawDepth(props.models.get(o.name), BRR.M4.fromRT(o.rot, o.pos)); }
         for (const hh of humans) if (!hh.car.out) R.drawDepth(hh.draw, BRR.M4.fromRT(visR(hh.car), hh.car.p));
         for (const r of rivals) if (!r.car.out) R.drawDepth(r.draw, BRR.M4.fromRT(visR(r.car), r.car.p));
         R.shadowEnd();
@@ -4322,7 +4325,7 @@
           const Ry = [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], Rt = q.t === 'rep' ? mm3(Ry, [[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]]) : Ry;
           R.draw(pickB[q.t === 'rep' ? 'rep' : 'nitro'], BRR.M4.fromRT(Rt.map(r => r.map(x => x * 1.1)), [q.p[0], y, q.p[2]])); } }
       if (animDraws.length) { const t = performance.now() / 1000, rc = humans[0] && humans[0].race, LV = window.BRR_LIGHTSV != null ? window.BRR_LIGHTSV : (!rc || rc.phase !== 'countdown' ? LIGHT_GO : rc.cd > 2.4 ? LIGHT_SEQ[0] : rc.cd > 1.2 ? LIGHT_SEQ[1] : LIGHT_SEQ[2]);
-        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) R.draw(trackDerby.up); if (trackKanjo) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - cam.pos[0], q.c[2] - cam.pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); if (trackTraffic) trackTraffic.draw(BRR.M4); } for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up, FENCE_M); for (const q of trackBridges) R.draw(q.up, FENCE_M); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
+        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) R.draw(trackDerby.up); if (trackKanjo) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - cam.pos[0], q.c[2] - cam.pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); if (trackTraffic) trackTraffic.draw(BRR.M4); } for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up, FENCE_M); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up, FENCE_M); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
       const kjA = c => { if (c.kjTun && R.ambient) { R.ambient(BRR.kanjo.AMB_SKY, BRR.kanjo.AMB_GND); return true; } return false; };   // Kanjo: dentro de los túneles los coches se bañan de luz amarilla
       for (const hh of humans) { const ka = kjA(hh.car); drawCar(hh.car, hh.draw, hh === h && ['capo', 'parachoques'].includes(h.camMode || opt.cam) ? (h.camMode || opt.cam) : false, hh === humans[0] ? carDraw : hh.dd); if (ka) R.ambient(); }
       for (const r of rivals) { const d2 = (r.car.p[0] - cam.pos[0]) ** 2 + (r.car.p[2] - cam.pos[2]) ** 2; if (d2 < far * far) { const ka = kjA(r.car); drawCar(r.car, r.draw, false, r.dd); if (ka) R.ambient(); } }

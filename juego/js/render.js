@@ -13,9 +13,11 @@
       if (!gl) throw new Error('Este navegador no tiene WebGL2');
       this.canvas = canvas;
       const VS = `#version 300 es
-in vec3 p; in vec2 uv; in vec3 col; in float lay; in vec3 nrm; uniform mat4 VP; uniform mat4 W; uniform mat4 LVP; uniform vec3 cam; uniform float layK;
+in vec3 p; in vec2 uv; in vec3 col; in float lay; in vec3 nrm; in vec4 iP; in vec4 iR; uniform mat4 VP; uniform mat4 W; uniform mat4 LVP; uniform vec3 cam; uniform float layK;
+// iP, iR: sitio, tamaño, giro y tono de cada copia (bosque.js); en lo demás, valores neutros
+vec3 gira(vec3 v){ return vec3(iR.x*v.x-iR.y*v.z,v.y,iR.y*v.x+iR.x*v.z); }
 out vec2 vuv; out vec3 vcol; out vec3 wp; out vec4 lp; out float vwat; out vec3 vn; out float vo;
-void main(){ vec4 w=W*vec4(p,1.); vo=p.z*.26+p.x*.12; vn=mat3(W)*nrm; vuv=uv; vcol=col;
+void main(){ vec4 w=W*vec4(gira(p)*iP.w+iP.xyz,1.); vo=p.z*.26+p.x*.12; vn=mat3(W)*gira(nrm); vuv=uv; vcol=col*iR.z;
   if(lay<-5.){ vec3 tc0=cam-w.xyz; tc0.y=0.; vec3 r=normalize(cross(vec3(0.,1.,0.),tc0)+vec3(1e-5,0.,0.)); w.xyz+=r*nrm.x+vec3(0.,nrm.y,0.); vn=normalize(tc0+vec3(0.,1e-4,0.)); }   // sprites: de cara a la cámara
   wp=w.xyz; lp=LVP*w; vwat=(lay<-0.5&&lay>-5.)?1.:0.;
   // capas: caras coplanarias posteriores se acercan un poco a la cámara (sustituye al orden de pintado del original)
@@ -60,7 +62,7 @@ vec3 gdetail(vec3 b, float d){ vec2 q=wp.xz; float k=1.-smoothstep(45.,170.,d), 
   return b; }
 /* ---- suelos nuevos de los mapas originales: 8 suelos por mapa (pesos en GA y GB), cada uno con su color y su textura de detalle ---- */
 uniform float su; uniform sampler2D GA; uniform sampler2D GB; uniform mediump sampler2DArray GD; uniform vec3 gC[8]; uniform int gT[8]; uniform vec4 gR;
-float suTam(int t){ return t==0?3.4:t==1?5.:t==2?7.:t==3?4.:t==4?9.:t==5?8.:t==6?8.:6.5; }
+float suTam(int t){ return t==0?3.4:t==1?(su>1.5?2.9:5.):t==2?7.:t==3?4.:t==4?9.:t==5?8.:t==6?8.:6.5; }
 vec4 suTex(int t, vec2 q, vec2 dx, vec2 dy){ float s=1./suTam(t), l=float(t); vec4 a=textureGrad(GD,vec3(q*s,l),dx*s,dy*s); if(t==6) return a;   /* la acera va en cuadrícula: sin mezclar */
   vec2 r=mat2(.8,.6,-.6,.8)*q; float e=s*.37; vec4 b=textureGrad(GD,vec3(r*e+.31,l),mat2(.8,.6,-.6,.8)*dx*e,mat2(.8,.6,-.6,.8)*dy*e); b.yz=mat2(.8,-.6,.6,.8)*(b.yz-.5)+.5; float k=t==3?.35:t==7?.2:.45; return vec4(mix(a.x,b.x,k),mix(a.yz,b.yz,k),a.w); }
 /* lava: placas de costra oscura que se mueven despacio, con el fuego asomando por las grietas, y charcos fundidos */
@@ -89,7 +91,8 @@ bool suelo(inout vec3 c, inout vec3 n, float d, out vec2 ag, out float lv, out f
   /* cada pared se pinta de frente (por el eje al que mira) y las cuestas mezclan suelo y pared: ni estirones ni remolinos */
   float wy=smoothstep(.56,.80,abs(n.y)), bx=smoothstep(.38,.62,abs(n.x)/max(abs(n.x)+abs(n.z),1e-4)); bool pa=wy<.5; int da=(ta==1||ta==2)?4:ta, db=(tb==1||tb==2)?4:tb;
   vec3 dX=dFdx(wp), dY=dFdy(wp); vec4 ma=vec4(.5), mb2=ma; vec3 ga=vec3(0.), gb=ga; if(ta<8) suMat(ta,da,wy,bx,dX,dY,ma,ga); if(wb>.04 && tb<8) suMat(tb,db,wy,bx,dX,dY,mb2,gb); if(!pa){ da=ta; db=tb; }
-  vec3 ca=gC[a]*ma.x*2., cb=gC[b]*mb2.x*2.; bool ig=ta==tb && ta<8;
+  vec3 ka=gC[a], kb=gC[b]; if(su>1.5){ vec3 fo=texture(T,vuv+j*gR.zw*1.4,1.6).rgb; float lf=lum3(fo); fo=mix(vec3(lf),fo,.85)*((.45+(lf-.45)*.62)/max(lf,.05)); ka=mix(ka,fo,.45); kb=mix(kb,fo,.45); }   /* motocross: la foto del mapa da el tono */
+  vec3 ca=ka*ma.x*2., cb=kb*mb2.x*2.; bool ig=ta==tb && ta<8;
   float s=max(ig?.35:.07,px*.35), m=wb>.04?smoothstep(-s,s,wa-wb+(ig?0.:(ma.w-mb2.w)*.55*cer*(1.-duro*.7))):1.; if(ig) m=mix(.5,1.,clamp((wa-wb)/.6,0.,1.));
   /* agua: se aparta para pintarla con su propio efecto */
   float wA=ta==8?m:0., wB=tb==8?1.-m:0.; float la=ta==9?m:tb==9?1.-m:0.; lv=la; { int kl=-1; for(int i=0;i<8;i++) if(gT[i]==9) kl=i; if(kl>=0){ vec4 LA=kl<4?textureLod(GA,u,2.6):textureLod(GB,u,2.6), LB=kl<4?textureLod(GA,u,4.3):textureLod(GB,u,4.3); int c2=kl&3; le=1.-smoothstep(.45,.95,LA[c2]); lg=(1.-la)*smoothstep(.02,.55,LB[c2]*.7+LA[c2]*.5); } }
@@ -110,7 +113,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   bool anm=false; if(useTex==2 && animN>0 && c.a<0.99){ anm=true; int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
   // normal: suave si la malla la trae (terreno), si no la de la cara
   bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(wp),dFdy(wp))); if(dot(n,cam-wp)<0.) n=-n; }
-  float d=length(wp-cam); vec3 rgb; vec2 sag=vec2(0.); float slv=0., sbr=0., slg=0., sle=0.; bool hs2=su>0.&&mode==1&&(useTex==2||useTex==0)&&glow==0.&&(useTex==2||vn.y>.2)&&suelo(c.rgb,n,d,sag,slv,sbr,slg,sle); if(!hs2&&anm&&mode==1&&c.r>c.b*2.2&&c.r>c.g*1.1){ slv=1.; }   /* (con el suelo de 1995, la lava son sus colores animados) */ bool wg=gdet>1.5 && mode==1 && n.y>.96 && azulw(c.rgb)>.5; if(gdet>0. && gdet!=2.25 && mode==1 && !wg && d<170.) c.rgb=gdetail(c.rgb,d);
+  float d=length(wp-cam); vec3 rgb; vec2 sag=vec2(0.); float slv=0., sbr=0., slg=0., sle=0.; bool hs2=su>0.&&mode==1&&(useTex==2||useTex==0||su>1.5)&&glow==0.&&(useTex==2||su>1.5||vn.y>.2)&&suelo(c.rgb,n,d,sag,slv,sbr,slg,sle); if(!hs2&&anm&&mode==1&&c.r>c.b*2.2&&c.r>c.g*1.1){ slv=1.; }   /* (con el suelo de 1995, la lava son sus colores animados) */ bool wg=gdet>1.5 && mode==1 && n.y>.96 && azulw(c.rgb)>.5; if(gdet>0. && !hs2 && gdet!=2.25 && mode==1 && !wg && d<170.) c.rgb=gdetail(c.rgb,d);
   /* texturas con volumen: relieve sacado del brillo de la propia textura (lo claro sobresale) y grano fino en el suelo; se apaga a lo lejos */
   if(relief>0. && mode==1 && useTex>=1 && gloss<=0. && glow==0. && !hs2 && !wg && !(vwat>0.5 && wpx)){ float fd=1.-smoothstep(30.,110.,d);
     if(fd>0.){ vec2 e=3./vec2(textureSize(T,0));
@@ -169,13 +172,13 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   // niebla atmosférica + desvanecido al final de la distancia de dibujado
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
-      this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm']); gl.vertexAttrib3f(4, 0, 0, 0);
+      this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm', 'iP', 'iR']); gl.vertexAttrib3f(4, 0, 0, 0); gl.vertexAttrib4f(5, 0, 0, 0, 1); gl.vertexAttrib4f(6, 1, 0, 1, 0);
       this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
       // pase de sombras (solo profundidad, con recorte por transparencia para árboles y vallas)
       this.dpr = prog(gl, `#version 300 es
-in vec3 p; in vec2 uv; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(p,1.); }`,
+in vec3 p; in vec2 uv; in vec4 iP; in vec4 iR; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(vec3(iR.x*p.x-iR.y*p.z,p.y,iR.y*p.x+iR.x*p.z)*iP.w+iP.xyz,1.); }`,
         `#version 300 es
-precision mediump float; in vec2 vuv; uniform sampler2D T; uniform int useTex; out vec4 o; void main(){ if(useTex==1 && texture(T,vuv).a<.5) discard; o=vec4(1.); }`, ['p', 'uv']);
+precision mediump float; in vec2 vuv; uniform sampler2D T; uniform int useTex; out vec4 o; void main(){ if(useTex==1 && texture(T,vuv).a<.5) discard; o=vec4(1.); }`, ['p', 'uv', 'a2', 'a3', 'a4', 'iP', 'iR']);
       this.DU = uniforms(gl, this.dpr, ['LVP', 'W', 'T', 'useTex']);
       // cielo con degradado y halo del sol
       this.spr = prog(gl, `#version 300 es
@@ -308,7 +311,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
         for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAX_LEVEL, 6]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
       const act = gl.getParameter(gl.ACTIVE_TEXTURE), prev = gl.getParameter(gl.TEXTURE_BINDING_2D);
       if (!this.sueloDet) { const D = BRR.sueloDetalle(), t = this.sueloDet = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, D.n, D.n, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, D.data); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (X) gl.texParameterf(gl.TEXTURE_2D_ARRAY, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
-      const o = { a: mk(S.A), b: mk(S.B), col: S.col, tipo: S.tipo, r: [S.ox, S.oz, S.sx, S.sz] }; gl.activeTexture(act); gl.bindTexture(gl.TEXTURE_2D, prev); return o; }
+      const o = { a: mk(S.A), b: mk(S.B), col: S.col, tipo: S.tipo, foto: S.foto, r: [S.ox, S.oz, S.sx, S.sz] }; gl.activeTexture(act); gl.bindTexture(gl.TEXTURE_2D, prev); return o; }
     // libera en la tarjeta gráfica lo que subió upload() (mallas y texturas del circuito anterior). Sin esto cada carrera dejaba
     // sus texturas ocupando memoria de vídeo (unos 80 MB con las texturas HD) hasta que el navegador quisiera limpiarlas
     free(up) {
@@ -340,6 +343,13 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
       const gl = this.gl; gl.uniformMatrix4fv(this.DU.W, false, W || BRR.M4.I);
       for (const b of batches) { if (!b.vao || (b.esf && this.camP && (b.esf.sin || Math.hypot(b.esf.c[0] - this.camP[0], b.esf.c[2] - this.camP[2]) - b.esf.r > this.shadowRange * 1.3))) continue; gl.uniform1i(this.DU.useTex, b.tex ? 1 : 0); if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); }
     }
+    // muchas copias de una malla en una sola orden: D = 8 números por copia (x, y, z, tamaño, coseno, seno, tono, 0)
+    copias(batches, D, n, sombra) { if (!n) return; const gl = this.gl, U = sombra ? this.DU : this.U; gl.uniformMatrix4fv(U.W, false, BRR.M4.I); if (!this.copBuf) this.copBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.copBuf); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, n * 8), gl.STREAM_DRAW);
+      for (const b of batches) { if (!b.vao) continue; if (sombra) gl.uniform1i(U.useTex, b.tex ? 1 : 0); else { gl.uniform1i(U.useTex, b.tex ? (b.tex._tin ? 4 : 1) : 0); gl.uniform1f(U.gdet, 0); if (this.relief) gl.uniform1f(U.relief, 0); }
+        if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.copBuf);
+        for (const [l, o] of [[5, 0], [6, 16]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, o); gl.vertexAttribDivisor(l, 1); } gl.drawArraysInstanced(gl.TRIANGLES, 0, b.n, n); }
+      gl.bindVertexArray(null); if (!sombra && this.relief) gl.uniform1f(U.relief, this.relief); }
     shadowEnd() { const gl = this.gl; gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.target || null); }
     // posproceso de toda la imagen: antialiasing FXAA, exposición y desenfoque por profundidad (modo foto)
     // frameBegin: si hace falta, se dibuja en una textura; frameEnd: se pasa a la pantalla con el filtro
@@ -474,7 +484,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       for (const b of batches) {
         if (!b.vao || (b.esf && !this.seVe(b.esf))) continue;   // (malla ya liberada, o fuera de la vista)
         gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : b.tex._tin ? 4 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && b.tex._keep && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
-        const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
+        const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, su.foto ? 2 : 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
         gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); if (flat) gl.uniform1f(this.U.relief, this.relief); if (su) gl.uniform1f(this.U.su, 0);
       }

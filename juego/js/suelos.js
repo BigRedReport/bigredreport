@@ -33,6 +33,19 @@
     MOON3: 's7,32,8,0,26,18,34,33 r172,173,165,161,164 s13,21,29,37 s20,28,12,36 s106,101 a15 k23,31,39' };
   const TIPO = { g: 0, d: 1, s: 2, a: 3, r: 4, n: 5, p: 6, b: 7, w: 8, l: 9 };
 
+  // motocross (Baja): el suelo es una foto borrosa vista desde arriba. Se agrupan sus colores en suelos (hierba, tierra, arena, roca) y se pinta con las mismas
+  // texturas que los demás mapas; la foto solo da el tono general. rec: [x, z, lado] en metros; pal: suelos ya sacados (para que los alrededores casen)
+  BRR.sueloFoto = function (img, rec, pal) { const K = 7, D = img.data, lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+    if (!pal) { const P = []; let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5000; i++) { const k = (R() * img.w * img.h | 0) * 4; P.push([D[k] / 255, D[k + 1] / 255, D[k + 2] / 255]); }
+      const C = [P[0]]; while (C.length < K) { let b = 0, bd = -1; for (let i = 0; i < 900; i++) { const d = Math.min(...C.map(c => (c[0] - P[i][0]) ** 2 + (c[1] - P[i][1]) ** 2 + (c[2] - P[i][2]) ** 2)); if (d > bd) { bd = d; b = i; } } C.push(P[b].slice()); }
+      for (let n = 0; n < 12; n++) { const S = C.map(() => [0, 0, 0, 0]); for (const p of P) { let b = 0, bd = 9; C.forEach((c, j) => { const d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2; if (d < bd) { bd = d; b = j; } }); for (let j = 0; j < 3; j++) S[b][j] += p[j]; S[b][3]++; } S.forEach((q, j) => { if (q[3]) C[j] = [q[0] / q[3], q[1] / q[3], q[2] / q[3]]; }); }
+      const col = new Float32Array(24), tipo = new Int32Array(8); C.forEach((c, k) => { const l = lum(c), mx = Math.max(...c), sat = (mx - Math.min(...c)) / (mx || 1), verde = c[1] > c[2] * 1.12 && (c[1] > c[0] * .97 || (c[1] > c[0] * .82 && c[1] > c[2] * 1.7 && l < .6) || (l < .26 && c[1] > c[0] * .72 && c[1] > c[2] * 2)), agua = c[2] > c[0] * 1.4 && c[2] > c[1] * 1.3;
+        tipo[k] = agua ? 8 : verde ? 0 : sat < .16 ? (l > .6 ? 2 : 4) : l > .58 ? 2 : 1; const l2 = .45 + (l - .45) * .62, e = l2 / Math.max(.05, l); c.forEach((v, j) => col[k * 3 + j] = Math.max(.03, Math.min(.9, l2 + (v * e - l2) * .86) * (tipo[k] === 2 && sat < .16 ? [1.03, .99, .91][j] : tipo[k] === 0 ? [.88, 1.06, .85][j] : 1))); if (agua) [.10, .27, .38].forEach((v, j) => col[k * 3 + j] = v + (l > .3 ? .07 : 0)); }); pal = { C, col, tipo }; }
+    const W = Math.min(1024, img.w), H = Math.min(1024, img.h), w = new Float32Array(K), A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), sx = img.w / W, sy = img.h / H;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = ((y * sy | 0) * img.w + (x * sx | 0)) * 4, r = D[k] / 255, g = D[k + 1] / 255, b = D[k + 2] / 255; let s = 0; for (let j = 0; j < K; j++) { const c = pal.C[j]; s += w[j] = Math.exp(-((c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2) / .006) + 1e-6; } const i = (y * W + x) * 4; for (let j = 0; j < K; j++) (j < 4 ? A : B)[i + (j & 3)] = w[j] / s * 255 + .5; }
+    const agua = (x, z) => { const X = Math.floor((x - rec[0]) / rec[2] * W), Y = Math.floor((-z - rec[1]) / rec[2] * H); if (X < 0 || Y < 0 || X >= W || Y >= H) return false; let v = 0; for (let j = 0; j < K; j++) if (pal.tipo[j] === 8) v += (j < 4 ? A : B)[(Y * W + X) * 4 + (j & 3)]; return v > 150; };
+    return { A, B, w: W, h: H, ox: rec[0], oz: rec[1], sx: 1 / rec[2], sz: 1 / rec[2], col: pal.col, tipo: pal.tipo, foto: 1, pal, agua }; };
+
   // devuelve { A, B: pesos de los 8 suelos en dos texturas, w, h, ox, oz, k (píxeles por metro), col, tipo } o null
   BRR.hazSuelo = function (level, D) {
     const def = TAB[level]; if (!def || !D.pages.length) return null;

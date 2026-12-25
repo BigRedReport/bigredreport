@@ -201,14 +201,15 @@
   // cinta de la carretera (curva suave encima del terreno) y línea de salida a cuadros
   // motocross: el suelo de la pista (su textura vista desde arriba) cubriendo todo el terreno, siguiendo sus alturas
   function mxGround(lvl, T, img) {
-    const mb = lvl.mesh; img.gdet = true; img.agua = /monaco|kami/.test(T.id || ''); mb.textures.set('MXGROUND', img); const g = mb.group('tex:MXGROUND'), CS = CELL * BRR.S, N1 = 255;
+    const mb = lvl.mesh; img.gdet = true; img.agua = /monaco|kami/.test(T.id || ''); mb.textures.set('MXGROUND', img); const g = mb.group('tex:MXGROUND'), CS = CELL * BRR.S, N1 = 255, nuevo = T.mx && BRR.MN && BRR.MN.suelo && BRR.sueloFoto;
+    img.suelo = nuevo ? BRR.sueloFoto(img, [-.5 * CS, -.5 * CS, 256 * CS]) : null; if (nuevo) g.nrm = [];
     const P = new Float32Array(256 * 256 * 3); for (let z = 0; z < 256; z++) for (let x = 0; x < 256; x++) { const k = (z * 256 + x) * 3, wx = x * CS, wz = -z * CS; P[k] = wx; P[k + 1] = lvl.terrain(wx, wz) + 0.03; P[k + 2] = wz; }
-    const V = (x, z) => { const k = (z * 256 + x) * 3; return [P[k], P[k + 1], P[k + 2]]; };
+    const V = (x, z) => { const k = (z * 256 + x) * 3; return [P[k], P[k + 1], P[k + 2]]; }, NV = (x, z) => { const h = (a, b) => P[(Math.max(0, Math.min(255, b)) * 256 + Math.max(0, Math.min(255, a))) * 3 + 1], a = h(x - 1, z) - h(x + 1, z), b = h(x, z + 1) - h(x, z - 1), l = Math.hypot(a, 2 * CS, b); return [a / l, 2 * CS / l, b / l]; };   // luz suave: sin las facetas del terreno
     for (let z = 0; z < N1; z++) for (let x = 0; x < N1; x++) { const A = V(x, z), Bq = V(x + 1, z), C = V(x + 1, z + 1), D = V(x, z + 1), UV = [[(x + 0.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 0.5) / 256], [(x + 1.5) / 256, (z + 1.5) / 256], [(x + 0.5) / 256, (z + 1.5) / 256]];
-      for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...[A, Bq, C, D][k]); g.uv.push(...UV[k]); g.lay.push(3); } }
+      for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...[A, Bq, C, D][k]); g.uv.push(...UV[k]); g.lay.push(3); if (nuevo) g.nrm.push(...NV(...[[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]][k])); } }
     // alrededores: el resto del terreno de la pista (solo se ve; por debajo de la zona de carrera, que lo tapa)
     const O = T.outer; if (O && img.outer) {
-      mb.textures.set('MXOUTER', img.outer); const go = mb.group('tex:MXOUTER'), n = O.n, q = new Int16Array(BRR.jsInflate ? new Uint8Array(BRR.jsInflate(unb64(O.hz))).buffer : new ArrayBuffer(n * n * 2)), Y = new Float32Array(n * n);
+      mb.textures.set('MXOUTER', img.outer); img.outer.suelo = nuevo ? BRR.sueloFoto(img.outer, [O.x * CS, O.z * CS, O.L * CS], img.suelo.pal) : null; const go = mb.group('tex:MXOUTER'), n = O.n, q = new Int16Array(BRR.jsInflate ? new Uint8Array(BRR.jsInflate(unb64(O.hz))).buffer : new ArrayBuffer(n * n * 2)), Y = new Float32Array(n * n);
       for (let i = 0; i < n * n; i++) Y[i] = q[i] / 16 * 16 * BRR.S;
       const IN = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L; return cx > 0.5 && cz > 0.5 && cx < 254.5 && cz < 254.5; }, VO = (i, j) => { const cx = O.x + i / (n - 1) * O.L, cz = O.z + j / (n - 1) * O.L; return [cx * CS, Y[j * n + i] - (IN(i, j) ? 4 : 0), -cz * CS]; };   /* (las esquinas dentro de la zona de carrera, hundidas: el terreno basto de fuera no asoma por el de dentro) */
       for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { if (IN(i, j) && IN(i + 1, j) && IN(i, j + 1) && IN(i + 1, j + 1)) continue; const A = VO(i, j), Bq = VO(i + 1, j), C = VO(i + 1, j + 1), D = VO(i, j + 1), u0 = i / (n - 1), u1 = (i + 1) / (n - 1), v0 = j / (n - 1), v1 = (j + 1) / (n - 1), UV = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
