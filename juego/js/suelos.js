@@ -120,7 +120,7 @@
     // 3 asfalto: árido fino, parches y alguna grieta
     { const cr = cells(3, 77); todo((x, y) => { const g = n1(x * 170, y * 170, 170), h = n2(x * 256, y * 256, 256), a = fbm(n1, x, y, 3, 4), e = cr(x + (fbm(n2, x, y, 8, 3) - .5) * .12, y + (fbm(n1, x, y, 8, 3) - .5) * .12)[0], c = e < .010 && a > .47 ? .5 : 1; return [(g * .5 + h * .3) * .5 * c, (.58 + g * .34 + h * .3 + (a - .5) * .5) * (c < 1 ? .55 : 1)]; }); pon(3, 1.7); }
     // 4 roca: estratos rotos y fisuras
-    { const cr = cells(4, 5), c2 = cells(11, 19); todo((x, y) => { const wx = x + (fbm(n1, x, y, 4, 4) - .5) * .22, wy = y + (fbm(n2, x, y, 4, 4) - .5) * .22, A = cr(wx, wy), B = c2(wx, wy), r = 1 - Math.abs(fbm(n1, x, y, 5, 6, .55) * 2 - 1), f = fbm(n2, x, y, 24, 3); const h = A[1] * .3 + B[1] * .16 + r * .35 + f * .1 - (A[0] < .05 ? (.05 - A[0]) * 5 : 0); return [h, .34 + h * .95 + f * .25 - (A[0] < .035 ? .22 : 0) - (B[0] < .04 ? .07 : 0)]; }); pon(4, 3.6); }
+    { const cr = cells(4, 5), c2 = cells(11, 19); todo((x, y) => { const wx = x + (fbm(n1, x, y, 5, 4) - .5) * .11, wy = y + (fbm(n2, x, y, 5, 4) - .5) * .11, A = cr(wx, wy), B = c2(wx, wy), r = fbm(n1, x, y, 7, 6, .58), f = fbm(n2, x, y, 24, 3); const h = A[1] * .3 * Math.min(1, A[0] * 5) + B[1] * .2 * Math.min(1, B[0] * 4) + r * .34 + f * .14 - (A[0] < .05 ? (.05 - A[0]) * 5 : 0); return [h, .34 + h * .95 + f * .25 - (A[0] < .035 ? .22 : 0) - (B[0] < .04 ? .07 : 0)]; }); pon(4, 3.6); }
     // 5 nieve: ondulada, con brillo muy suave
     todo((x, y) => { const a = fbm(n1, x, y, 3, 5), g = n2(x * 256, y * 256, 256); return [a * .8, .93 + a * .12 + g * .05]; }); pon(5, 3.2);
     // 6 acera: losas de 2 m con su junta
