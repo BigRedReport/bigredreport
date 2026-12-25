@@ -268,7 +268,7 @@
       for (const k of [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]) { gs.pos.push(...[A, Bq, C, D][k]); gs.uv.push(...UV[k]); gs.lay.push(5); } }
   }
   BRR.loadCustomLevel = async function (files, T, progress) {
-    const { name, files2, P, B } = await build(files, T); const lvl = await BRR.loadLevel(files2, name, progress);
+    const { name, files2, P, B } = await build(files, T); files2.brrCustom = true; const lvl = await BRR.loadLevel(files2, name, progress);
     if ((T.mx || T.hd) && T.ground && !T._img) T._img = await mxImg(T.ground);
     if (T.kanjo && BRR.kanjo) BRR.kanjo.install(lvl, P, T, CM);   // el loop va sobre un tablero elevado: el "suelo" de la carretera es el tablero
     ribbon(lvl, P, B, T);
