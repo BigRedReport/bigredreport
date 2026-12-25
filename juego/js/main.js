@@ -395,16 +395,12 @@
   // pilotos con modelo propio (personajes.js); con «Personajes: Originales» salen los del juego de 1995
   const nuevos = () => !!BRR.persona && opt.pers !== 'original';
   const EQ_RGB = [[200, 22, 18], [30, 140, 48], [232, 184, 14], [28, 72, 200], [232, 104, 12], [120, 44, 180]];
-  const persOf = (c, team, paint, dirty, q) => ({ h: c.h, rubio: c.h === 'HEAD5' && !!c.r, clara: c.h === 'HEAD4' && !!c.r, sk: c.sk != null ? SKINS[c.sk] : null, eq: (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), gorro: c.hat, sucio: !!dirty, q,
-    mx: BRR.MXHELMET_MESH ? T => { const m = mxHelmetModel(team | 0), C = (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), T0 = 32 + 16 * team, V = m.verts, lo = Math.max(...V.map(v => v[1])), k = 0.31 / (lo - Math.min(...V.map(v => v[1]))), Q = V.map(v => [v[0] * k, (lo - v[1]) * k - 0.02, -v[2] * k]), N = Q.map(() => [0, 0, 0]);
-      const n3 = (a, b, c) => { const u = V3(b, a), w = V3(c, a); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; }, V3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-      for (const f of m.faces) { const n = n3(...f.idx.map(i => Q[i])), l = Math.hypot(...n) || 1, g = f.idx.reduce((s, i) => [s[0] + Q[i][0] / 3, s[1] + Q[i][1] / 3 - 0.045, s[2] + Q[i][2] / 3], [0, 0, 0]), sg = n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0 ? -1 / l : 1 / l; f._n = n.map(v => v * sg); }
-      for (const f of m.faces) { const c = f.color === 44 ? [0.05, 0.05, 0.07] : C.map(v => Math.min(1, v * (f.color === T0 + 10 ? 0.45 : f.color === T0 + 1 ? 1.12 : f.color === T0 + 3 ? 0.98 : 0.8))); const w = f.idx.map(i => Q[i]), o = f._n.map(v => -v); T.tri(...w, f._n, f._n, f._n, c, c, c); T.tri(...w, o, o, o, c, c, c); } } : null });
+  const persOf = (c, team, paint, dirty, q) => ({ h: c.h, rubio: c.h === 'HEAD5' && !!c.r, clara: c.h === 'HEAD4' && !!c.r, sk: c.sk != null ? SKINS[c.sk] : null, eq: (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), gorro: c.hat, sucio: !!dirty, q });
   async function charMesh(ci, color, dirty, headOnly, paint) {
     const key = [JSON.stringify(ci), color, dirty, headOnly, paint || '', nuevos()].join(); if (charCache.has(key)) return charCache.get(key);
     if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
     if (nuevos()) { const c = charOf(ci), mb = new BRR.MeshBuilder(null), { H } = BRR.persona(mb, persOf(c, color, paint, dirty, 1), headOnly ? null : BRR.personaPie(BRR.personaTalla(c.b === 'WOMAN', c.al, c.go))), P = mb.group('COLOR').pos; addAccs(mb, c, H);
-      if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); let a = 1e9, b = -1e9, w = 0; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); w = Math.max(w, Math.abs(P[i])); }
+      if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); let a = 1e9, b = -1e9, w = 0; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); w = Math.max(w, Math.abs(P[i]), headOnly ? Math.abs(P[i + 2]) - 0.02 : 0); }
       const out = { up: R.upload(mb), size: headOnly ? Math.max(b - a, w * 2) * 0.7 : Math.max(1.66, b - a) * 1.03, cy: headOnly ? (a + b) / 2 : Math.max(1.6, b - a) / 2 }; charCache.set(key, out); return out; }
     const c = charOf(ci), A = charArc, mb = new BRR.MeshBuilder(skinPal(charPalFor(color, paint), c.sk)), tm = n => A.get(n + '.TM');
     const head = headModel(A, c, color), bf = c.b, mod = modOf(c), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
@@ -539,6 +535,7 @@
         return { frame: (a, pt = -0.12) => R.thumb(m.up, { size: 192, yaw: Math.PI + a, pitch: pt, dist: m.size * 3.1, target: [0, m.cy, 0], canvas: cv }) }; },
       tournNext: () => { const T = tget() || tnew(); if (T.over) return null; return front.tracks.find(x => x.id === front.series[T.series].use[T.idx]); },
       carThumb: async (veh, team, level, paint, gar) => {
+        gar = BRR.garLimpia(veh, gar);
         const key = veh + team + level + (paint || '') + (gar ? JSON.stringify(gar) : ''); let up = vehCache.get(key);
         if (!up) {
           const A = await files.archive(String(level).split('~')[0] + '.LEV'), colk = [...A.keys()].find(k => k.endsWith('.COL'));
@@ -552,11 +549,12 @@
           // tamaño: lo que ocupa el modelo entero (carrocería + ruedas), no solo la caja de choque (el buggy lunar lleva las ruedas muy fuera)
           let ext = Math.max(d.box.h[0], d.box.h[2]); const grow = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i] + o[0]), Math.abs(g.pos[i + 2] + o[2]), Math.abs(g.pos[i + 1] + o[1]) * 0.8); };
           grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c); });
-          up = { body: R.upload(d.mesh), parts, len: ext * 2 };
+          let yA = 1e9, yB = -1e9, zA = 1e9, zB = -1e9; const caja = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) { const y = g.pos[i + 1] + o[1], z = g.pos[i + 2] + o[2]; yA = Math.min(yA, y); yB = Math.max(yB, y); zA = Math.min(zA, z); zB = Math.max(zB, z); } }; caja(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) caja(d.wheelMeshes[i], w.c); });
+          up = { body: R.upload(d.mesh), parts, len: ext * 2, cen: [0, (yA + yB) / 2, (zA + zB) / 2] };
           vehCache.set(key, up);
         }
         const cv = document.createElement('canvas');
-        return { frame: a => { const all = [...up.body]; R.thumb(all, { size: 192, yaw: a, pitch: -0.32, dist: up.len * 2.1, target: [0, 0, 0], canvas: cv, parts: up.parts }); return cv; } };
+        return { frame: (a, px = 192) => { const all = [...up.body]; R.thumb(all, { size: px, yaw: a, pitch: px > 192 ? -0.26 : -0.32, dist: up.len * 2.1, target: px > 192 ? up.cen : [0, 0, 0], canvas: cv, parts: up.parts }); return cv; } };
       },
       start: cfg => { fromOrig = true; if (orig.st.logo != null && typeof opt.logo !== 'string') opt.logo = orig.st.logo; if (orig.st.char != null && orig.st.char !== opt.char) { opt.char = orig.st.char; delete opt.head; delete opt.body; } tourMode = cfg.tourn; opt.rivals = cfg.rivals; opt.diff = cfg.diff; opt.players = cfg.players; save();
         if (audio) { audio.stopNarration(); } crazyPick = 'normal'; startRace(cfg.level, cfg.veh, cfg.team, 0, cfg.players); },
@@ -3912,9 +3910,9 @@
   let garSel = null;
   function garCfg(veh) { const A = opt.garVeh || (opt.garVeh = {}); if (!A[veh]) A[veh] = { rim: opt.rim || 'orig', rimSize: opt.rimSize || 17, rimCol: opt.rimCol || 'plata', neon: opt.neon || 'no', neonCol: opt.neonCol || '#00e5ff', glass: opt.glass || 'normal', glassCol: opt.glassCol || '#46607a', turboCol: opt.turboCol || null, lightCol: opt.lightCol || 'normal' }; return A[veh]; }
   let garT = 0; const GC = () => garCfg(garSel), garSave = () => { save(); clearTimeout(garT); garT = setTimeout(garPreview, 120); };
-  const garMine = (veh = opt.vehicle) => ({ ...garCfg(veh), paint: opt.paint || null });
-  function garRandom() {   // un aspecto al azar para la IA (a veces tuneado, a veces de serie)
-    const pick = a => a[Math.random() * a.length | 0], hue = Math.random() * 360, tuned = Math.random() < 0.55;
+  const garMine = (veh = opt.vehicle) => ({ ...BRR.garLimpia(veh, garCfg(veh)), paint: opt.paint || null });
+  function garRandom(si) {   // un aspecto al azar para la IA (a veces tuneado, a veces de serie)
+    const pick = a => a[Math.random() * a.length | 0], hue = Math.random() * 360, tuned = si || Math.random() < 0.55;
     return { rim: tuned ? pick(['malla', 'radios5', 'multi', 'estrella', 'disco', 'acero']) : 'orig', rimSize: pick([15, 16, 17, 17, 18, 19]), rimCol: pick(['plata', 'plata', 'negro', 'gris', 'oro', 'bronce', 'blanco', 'carro']),
       neon: tuned && Math.random() < 0.35 ? 'si' : 'no', neonCol: hslHex(hue, 1, 0.55), low: tuned ? pick([0, 3, 3, 6]) : 0, camber: tuned ? pick([0, 0, 3, 6]) : 0, finish: pick(['normal', 'normal', 'metal', 'mate']), stripes: tuned && Math.random() < 0.25 ? pick(['doble', 'ancha']) : 'no', stripeCol: pick(['#f2f2ee', '#111111', '#e02020']), glass: tuned ? pick(['normal', 'oscuro', 'negro', 'normal']) : 'normal', glassCol: '#46607a', turboCol: null, lightCol: pick(['normal', 'normal', 'blanca', 'intermedia', 'amarilla']) };
   }
@@ -3923,7 +3921,7 @@
     return g === 'color' ? base : [70, 92, 122].map(x => Math.round(x * GLASS[g]));
   }
   function garApply(c, G = garMine()) {   // al empezar la carrera
-    if (!c || !G) return; c.gar = G; if (G.turboCol && hexRGB(G.turboCol)) c._tint = hexRGB(G.turboCol).map(x => x / 255);
+    if (!c || !G) return; G = BRR.garLimpia(c.def.name, G); c.gar = G; if (G.turboCol && hexRGB(G.turboCol)) c._tint = hexRGB(G.turboCol).map(x => x / 255);
     { const nc = G.neonCol === 'carro' ? carCol(c) : G.neonCol || '#00e5ff'; c.neon = G.neon === 'si' && hexRGB(nc) ? hexRGB(nc).map(x => x / 255) : null; }   /* 'carro': del color del coche */ c.lightT = { blanca: 1, intermedia: 2, amarilla: 3 }[G.lightCol] || 0; c.neonK = Math.max(0.1, Math.min(1.4, (G.neonInt ?? 70) / 100));
   }
   function neonFrame() {   // neones: luz de color bajo la carrocería (como los coches tuneados)
@@ -3936,47 +3934,74 @@
         fx.glowQuad([pt(-0.6, -0.75), pt(0.6, -0.75), pt(0.6, 0.75), pt(-0.6, 0.75)], [c.neon[0], c.neon[1], c.neon[2], 0.35 * pul]); }
       for (const [x, z] of [[-b.h[0] * 0.8, b.c[2]], [b.h[0] * 0.8, b.c[2]]]) fx.glow(V.add(c.p, BRR.mv(R, [x, y, z])), [c.neon[0], c.neon[1], c.neon[2], 0.5 * pul], 0.5); }
   }
-  // vista previa del garaje: el coche elegido girando, con los cambios aplicados al momento
-  let grThumb = null, grKey = '', grA = 0, grRun = false;
+  // vista previa del garaje: el coche elegido girando (se puede girar arrastrando), con los cambios aplicados al momento
+  let grThumb = null, grKey = '', grA = 0.7, grRun = false, grDrag = null, grTab = 'ruedas', grRimT = 0;
   async function garPreview() {
     const v = garSel, G = garMine(v), key = v + JSON.stringify(G); if (key === grKey || !orig) return; grKey = key;
     try { const t = await orig.h.carThumb(v, opt.team || 1, opt.level || 'CITY1', opt.paint, G); if (grKey === key) grThumb = t; } catch (e) { }
     if (!grRun) { grRun = true; const step = () => { if ($('garage').hidden) { grRun = false; return; }
-        if (grThumb) { const cv = $('gr_car'), g = cv.getContext('2d'), im = grThumb.frame(grA += 0.02); g.clearRect(0, 0, cv.width, cv.height); const sz = Math.min(cv.width, cv.height * 1.3); g.drawImage(im, (cv.width - sz) / 2, (cv.height - sz) / 2, sz, sz);
-          const N = garMine(v); if (N.neon === 'si') { const gr = g.createRadialGradient(cv.width / 2, cv.height * 0.78, 4, cv.width / 2, cv.height * 0.78, cv.width * 0.32); const nc = /^#[0-9a-f]{6}$/i.test(N.neonCol || '') ? N.neonCol : /^#[0-9a-f]{6}$/i.test(N.paint || '') ? N.paint : (TEAM[opt.team || 1] || {}).c || '#00e5ff';   /* (#70: «del color del coche» no es un color para el dibujo) */ gr.addColorStop(0, nc + 'aa'); gr.addColorStop(1, nc + '00'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; } }
+        if (grThumb) { if (grDrag == null) grA += 0.012; const cv = $('gr_car'), g = cv.getContext('2d'), im = grThumb.frame(grA, 640); g.clearRect(0, 0, cv.width, cv.height); const sz = Math.min(cv.width, cv.height * 1.3); g.drawImage(im, (cv.width - sz) / 2, (cv.height - sz) / 2, sz, sz);
+          const N = garMine(garSel), luz = (c, a, r) => { const gr = g.createRadialGradient(0, 0, 4, 0, 0, cv.width * r); gr.addColorStop(0, c + a); gr.addColorStop(1, c + '00'); g.globalCompositeOperation = 'destination-over'; g.save(); g.translate(cv.width / 2, cv.height * 0.74); g.scale(1, 0.34); g.fillStyle = gr; g.fillRect(-cv.width, -cv.height * 2, cv.width * 2, cv.height * 4); g.restore(); g.globalCompositeOperation = 'source-over'; };
+          if (N.neon === 'si') { const nc = !N.neonCol ? '#00e5ff' : /^#[0-9a-f]{6}$/i.test(N.neonCol) ? N.neonCol : /^#[0-9a-f]{6}$/i.test(N.paint || '') ? N.paint : (TEAM[opt.team || 1] || {}).c || '#00e5ff'; luz(nc, Math.round(90 + (N.neonInt ?? 70)).toString(16).padStart(2, '0'), 0.44); } else luz('#000000', '88', 0.4); }
         setTimeout(() => requestAnimationFrame(step), 40); }; step(); }
   }
+  { const cv = $('gr_car'); cv.onpointerdown = e => { grDrag = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) { } }; cv.onpointermove = e => { if (grDrag == null) return; grA += (e.clientX - grDrag) * 0.012; grDrag = e.clientX; }; cv.onpointerup = cv.onpointercancel = () => { grDrag = null; }; }
+  // apartados y controles: cada uno dice qué necesita el vehículo (necesita: letras de BRR.garApto); lo que no le va, no sale
+  const GAR_COL = ['#111111', '#f2f2ee', '#8a9099', '#e02020', '#ff8c1e', '#ffd23f', '#2fbf4a', '#00e5ff', '#1f5fe0', '#8a35e0', '#ff4fb0'];
+  const GAR_UI = [
+    { id: 'ruedas', ico: '🛞', t: 'Ruedas', c: [
+      { k: 'rim', n: 'Llantas', que: 'r', tipo: 'llantas' },
+      { k: 'rimCol', n: 'Color de la llanta', que: 'r', si: G => (G.rim || 'orig') !== 'orig', tipo: 'color', cols: () => Object.keys(RIM_COLS).map(k => [k, '#' + RIM_COLS[k].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')]), coche: 'carro' },
+      { k: 'rimSize', n: 'Tamaño de la llanta', que: 'r', si: G => (G.rim || 'orig') !== 'orig', num: 1, def: 17, op: [15, 16, 17, 18, 19].map(v => [v, v + '"']) },
+      { k: 'low', n: 'Altura', que: 'b', num: 1, def: 0, op: [[0, 'De serie'], [3, 'Baja'], [6, 'Muy baja'], [9, 'Al suelo']] },
+      { k: 'camber', n: 'Caída de ruedas', que: 'b', num: 1, def: 0, op: [[0, 'Sin caída'], [3, '3°'], [6, '6°'], [10, '10°']] }] },
+    { id: 'pintura', ico: '🎨', t: 'Pintura', c: [
+      { k: 'finish', n: 'Acabado de la pintura', def: 'normal', op: [['normal', 'Brillante'], ['mate', 'Mate'], ['metal', 'Metalizado'], ['perla', 'Perlado']] },
+      { k: 'tone2', n: 'Dos tonos', que: 'tk', def: 'no', op: v => [['no', 'Un solo color'], ...(BRR.garApto(v, 't') ? [['techo', 'Techo']] : []), ...(BRR.garApto(v, 'k') ? [['capo', 'Capó']] : []), ...(BRR.garApto(v, 't') && BRR.garApto(v, 'k') ? [['ambos', 'Techo y capó']] : [])] },
+      { k: 'tone2Col', n: 'Segundo color', que: 'tk', si: G => (G.tone2 || 'no') !== 'no', tipo: 'color', def: '#111111' },
+      { k: 'stripes', n: 'Franjas de carreras', que: 'f', def: 'no', op: [['no', 'Sin franjas'], ['doble', 'Dos franjas'], ['ancha', 'Una franja ancha']] },
+      { k: 'stripeCol', n: 'Color de las franjas', que: 'f', si: G => (G.stripes || 'no') !== 'no', tipo: 'color', def: '#f2f2ee' },
+      { tipo: 'nota', n: 'El color principal y el escudo se eligen en «Piloto y escudería».' }] },
+    { id: 'luces', ico: '💡', t: 'Cristales y luces', c: [
+      { k: 'glass', n: 'Ventanas', que: 'c', def: 'normal', op: [['normal', 'Normales'], ['oscuro', 'Tintadas'], ['negro', 'Muy oscuras'], ['color', 'De color']] },
+      { k: 'glassCol', n: 'Color de los cristales', que: 'c', si: G => G.glass === 'color', tipo: 'color', def: '#46607a' },
+      { k: 'lightCol', n: 'Faros', que: 'l', def: 'normal', op: [['normal', 'Originales'], ['blanca', 'Blancas (xenón)'], ['intermedia', 'Blanco cálido'], ['amarilla', 'Amarillas']] }] },
+    { id: 'neon', ico: '🌈', t: 'Neones y turbo', c: [
+      { k: 'neon', n: 'Neones', que: 'n', def: 'no', op: [['no', 'Sin neones'], ['si', 'Con neones']] },
+      { k: 'neonCol', n: 'Color del neón', que: 'n', si: G => G.neon === 'si', tipo: 'color', coche: 'carro', def: '#00e5ff' },
+      { k: 'neonInt', n: 'Intensidad', que: 'n', si: G => G.neon === 'si', tipo: 'barra', min: 15, max: 140, def: 70 },
+      { tipo: 'todos', n: 'Neones en todos', que: 'n' },
+      { k: 'turboCol', n: 'Color del turbo', tipo: 'color', coche: null, def: null }] }];
+  const garVale = (c, v, G) => (!c.que || [...c.que].some(q => BRR.garApto(v, q))) && (!c.si || c.si(G));
+  const garLista = () => { const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC')).concat(Object.keys(BRR.CUSTOM_CARS || {}).filter(n => files.has(BRR.CUSTOM_CARS[n].base + '.VHC'))); if (!all.includes(garSel)) garSel = all.includes(opt.vehicle) ? opt.vehicle : all[0]; return all; };
+  function garPon(k, v) { GC()[k] = v; garSave(); const y = $('gr_body').scrollTop, id = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.g : null; garRender(); $('gr_body').scrollTop = y; if (id) { const e = [...$('gr_body').querySelectorAll('[data-g]')].find(x => x.dataset.g === id); if (e) e.focus({ preventScroll: true }); }
+    if (k === 'rim' && v !== 'orig') achUnlock('t_llantas'); if (k === 'neon' && v === 'si') achUnlock('t_neon'); if (k === 'glass' && v !== 'normal') achUnlock('t_cristal'); }
   function garRender() {
-    const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC')).concat(Object.keys(BRR.CUSTOM_CARS || {}).filter(n => files.has(BRR.CUSTOM_CARS[n].base + '.VHC'))); if (!all.includes(garSel)) garSel = all.includes(opt.vehicle) ? opt.vehicle : all[0];
-    if ($('gr_vsel').options.length !== all.length) $('gr_vsel').innerHTML = all.map(n => `<option value="${n}">${esc(VEH_NAMES[n] || n)}</option>`).join(''); $('gr_vsel').value = garSel;
-    $('gr_rim').value = RIM_STYLES[GC().rim] ? GC().rim : 'orig'; $('gr_rimsize').value = String(GC().rimSize || 17); $('gr_rimcol').value = GC().rimCol || 'plata'; $('gr_rimsize').hidden = $('gr_rimcol').hidden = $('gr_rim').value === 'orig'; rimPreview();
-    $('gr_lights').value = GC().lightCol || 'normal'; setTimeout(garPreview, 0);
-    $('gr_turbo').value = GC().turboCol || '#ff8c1e'; $('gr_neon').value = GC().neon === 'si' ? 'si' : 'no'; $('gr_neonint').value = GC().neonInt ?? 70; $('gr_neonint').hidden = GC().neon !== 'si'; $('gr_neoncol').value = GC().neonCol && GC().neonCol !== 'carro' ? GC().neonCol : '#00e5ff'; $('gr_neon0').hidden = GC().neon !== 'si';
-    $('gr_low').value = String(GC().low || 0); $('gr_camber').value = String(GC().camber || 0); $('gr_finish').value = GC().finish || 'normal'; $('gr_tone2').value = GC().tone2 || 'no'; $('gr_tone2col').value = GC().tone2Col || '#111111'; $('gr_tone2col').hidden = (GC().tone2 || 'no') === 'no'; $('gr_stripes').value = GC().stripes || 'no'; $('gr_stripecol').value = GC().stripeCol || '#f2f2ee'; $('gr_stripecol').hidden = (GC().stripes || 'no') === 'no';
-    $('gr_glass').value = GC().glass || 'normal'; $('gr_glasscol').value = GC().glassCol || '#46607a'; $('gr_glasscol').hidden = (GC().glass || 'normal') !== 'color'; $('gr_neoncol').hidden = GC().neon !== 'si';
+    const all = garLista(), v = garSel, G = garMine(v), C0 = GC();
+    if ($('gr_vsel').options.length !== all.length) $('gr_vsel').innerHTML = all.map(n => `<option value="${n}">${esc(VEH_NAMES[n] || n)}</option>`).join(''); $('gr_vsel').value = v;
+    const T = GAR_UI.filter(t => t.c.some(c => c.tipo !== 'nota' && garVale(c, v, G))); if (!T.some(t => t.id === grTab)) grTab = T[0].id;
+    $('gr_tabs').innerHTML = T.map(t => `<button data-t="${t.id}" data-g="t_${t.id}" class="${t.id === grTab ? 'on' : ''}"><span>${t.ico}</span> <span>${t.t}</span></button>`).join(''); for (const b of $('gr_tabs').children) b.onclick = () => { grTab = b.dataset.t; garRender(); const n = [...$('gr_tabs').children].find(x => x.dataset.t === grTab); if (n) n.focus({ preventScroll: true }); $('gr_body').scrollTop = 0; };
+    const L = T.find(t => t.id === grTab).c.filter(c => garVale(c, v, G)), body = $('gr_body'); body.innerHTML = '';
+    for (const c of L) { const val = G[c.k] ?? c.def, d = document.createElement('div'); d.className = 'grsec'; body.append(d); if (c.tipo === 'nota') { d.innerHTML = `<p class="small">${c.n}</p>`; continue; } d.innerHTML = `<b>${c.n}</b><div class="grops"></div>`; const o = d.lastChild;
+      const bot = (cls, on, id, fn) => { const b = document.createElement('button'); b.className = cls + (on ? ' on' : ''); b.dataset.g = c.k + '_' + id; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = fn; o.append(b); return b; };
+      if (c.tipo === 'color') { const cols = c.cols ? c.cols() : GAR_COL.map(x => [x, x]); if ('coche' in c) { const b = bot('grchip', val === c.coche, 'coche', () => garPon(c.k, c.coche)); b.textContent = 'Como el coche'; }
+        for (const [id, hex] of cols) bot('grsw', val === id, id, () => garPon(c.k, id)).style.background = hex;
+        if (!c.cols) { const i = document.createElement('input'), propio = val && val !== c.coche && !cols.some(x => x[0] === val); i.type = 'color'; i.dataset.g = c.k + '_libre'; i.title = 'Otro color'; i.className = propio ? 'on' : ''; i.value = /^#[0-9a-f]{6}$/i.test(val || '') ? val : '#ff8c1e'; i.oninput = () => { C0[c.k] = i.value; garSave(); }; i.onchange = () => garPon(c.k, i.value); o.append(i); } }
+      else if (c.tipo === 'barra') { const i = document.createElement('input'); i.type = 'range'; i.min = c.min; i.max = c.max; i.step = 5; i.value = val; i.dataset.g = c.k; i.oninput = () => { C0[c.k] = +i.value; garSave(); }; o.append(i); }
+      else if (c.tipo === 'todos') { for (const [t, x] of [['Encender en todos', 'si'], ['Apagar en todos', 'no']]) { bot('grchip', false, x, () => { for (const k of all) garCfg(k).neon = x; garPon('neon', x); }).textContent = t; } }
+      else if (c.tipo === 'llantas') { o.classList.add('grrims'); const tok = ++grRimT, col = G.rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[G.rimCol] || RIM_COLS.plata, pend = [];
+        for (const st in RIM_STYLES) { const b = bot('grrim', st === (val || 'orig'), st, () => garPon('rim', st)); if (st === 'orig') b.innerHTML = '<span class="grorig">🛞</span>'; else { const cv = document.createElement('canvas'); cv.width = cv.height = 72; b.append(cv); pend.push([st, cv]); } const n = document.createElement('small'); n.textContent = RIM_STYLES[st]; b.append(n); }
+        const sig = () => { if (tok !== grRimT || $('garage').hidden || !pend.length || !R) return; const [st, cv] = pend.shift(); try { const m = rimMesh(0.3, 0.1, 1, st, col, RIM_SIZES[G.rimSize] || 0.7); if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); R.thumb(m, { size: 144, yaw: Math.PI / 2 - 0.42, pitch: -0.08, dist: 1.32, target: [0, 0, 0], canvas: cv }); R.free(m); } catch (e) { } setTimeout(sig, 0); }; setTimeout(sig, 0); }
+      else { for (const [x, t] of typeof c.op === 'function' ? c.op(v) : c.op) { bot('grchip', String(val) === String(x), x, () => garPon(c.k, x)).textContent = t; } } }
+    setTimeout(garPreview, 0);
   }
-  for (const id of ['gr_rim', 'gr_rimsize', 'gr_rimcol']) $(id).onchange = () => { GC().rim = $('gr_rim').value; GC().rimSize = +$('gr_rimsize').value; GC().rimCol = $('gr_rimcol').value; garSave(); garRender(); if (GC().rim && GC().rim !== 'orig') achUnlock('t_llantas'); };
-  // vista previa de la llanta: la misma rueda en 3D, un poco de lado
-  let rimPv = null;
-  function rimPreview() {
-    const cv = $('gr_rimcv'), st = GC().rim || 'orig'; if (st === 'orig' || !R) { cv.hidden = true; return; } cv.hidden = false; if (!cv.style.width) { cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; }
-    const col = GC().rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[GC().rimCol] || RIM_COLS.plata; if (rimPv) R.free(rimPv);
-    rimPv = rimMesh(0.3, 0.1, 1, st, col, RIM_SIZES[GC().rimSize] || 0.7); if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); R.thumb(rimPv, { size: 256, yaw: Math.PI / 2 - 0.42, pitch: -0.08, dist: 1.32, target: [0, 0, 0], canvas: cv });
-  }
+  const garVeh = d => { const L = garLista(); garSel = L[(L.indexOf(garSel) + d + L.length) % L.length]; garRender(); };
   $('gr_close').onclick = () => { $('garage').hidden = true; };
-  $('gr_vsel').onchange = () => { garSel = $('gr_vsel').value; garRender(); };
+  $('gr_vsel').onchange = () => { garSel = $('gr_vsel').value; garRender(); }; $('gr_prev').onclick = () => garVeh(-1); $('gr_next').onclick = () => garVeh(1);
   $('garage').onclick = e => { if (e.target.id === 'garage') $('garage').hidden = true; };
-  $('gr_turbo').oninput = () => { GC().turboCol = $('gr_turbo').value; garSave(); };
-  $('gr_turbo0').onclick = () => { GC().turboCol = null; garSave(); garRender(); };
-  $('gr_lights').onchange = () => { GC().lightCol = $('gr_lights').value; garSave(); };
-  $('gr_neonint').oninput = () => { GC().neonInt = +$('gr_neonint').value; garSave(); };
-  $('gr_neon').onchange = () => { GC().neon = $('gr_neon').value; garSave(); garRender(); if (GC().neon === 'si') achUnlock('t_neon'); };
-  $('gr_neoncol').oninput = () => { GC().neonCol = $('gr_neoncol').value; garSave(); };
-  $('gr_neon0').onclick = () => { GC().neonCol = 'carro'; garSave(); garRender(); };   /* neones del mismo color que el coche */
-  for (const [id, v] of [['gr_neonall1', 'si'], ['gr_neonall0', 'no']]) $(id).onclick = () => { const A = opt.garVeh || (opt.garVeh = {}); const L = new Set([...Object.keys(A), ...[...$('gr_vsel').options].map(o => o.value)]); for (const k of L) { if (!k) continue; garCfg(k); A[k].neon = v; } garSave(); garRender(); if (v === 'si') achUnlock('t_neon'); };
-  for (const [id, k, numK] of [['gr_low', 'low', 1], ['gr_camber', 'camber', 1], ['gr_finish', 'finish'], ['gr_tone2', 'tone2'], ['gr_tone2col', 'tone2Col'], ['gr_stripes', 'stripes'], ['gr_stripecol', 'stripeCol']]) $(id).onchange = () => { GC()[k] = numK ? +$(id).value : $(id).value; garSave(); garRender(); };
-  $('gr_glass').onchange = () => { GC().glass = $('gr_glass').value; garSave(); garRender(); if (GC().glass !== 'normal') achUnlock('t_cristal'); };
-  $('gr_glasscol').oninput = () => { GC().glassCol = $('gr_glasscol').value; garSave(); };
+  $('gr_serie').onclick = () => { opt.garVeh[garSel] = { rim: 'orig', rimSize: 17, rimCol: 'plata', neon: 'no', neonCol: '#00e5ff', glass: 'normal', glassCol: '#46607a', turboCol: null, lightCol: 'normal' }; garSave(); garRender(); };
+  $('gr_azar').onclick = () => { const A = garRandom(true), est = Object.keys(RIM_STYLES).filter(k => k !== 'orig'), al = a => a[Math.random() * a.length | 0]; Object.assign(GC(), A, { rim: al(est), tone2: al(['no', 'no', 'techo', 'capo', 'ambos']), tone2Col: al(GAR_COL), stripeCol: al(GAR_COL) }); garSave(); garRender(); };
+  $('gr_todos').onclick = () => { const b = $('gr_todos'), G = GC(); if (!b.dataset.si) { b.dataset.si = 1; b.textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { delete b.dataset.si; b.textContent = 'Copiar a todos los vehículos'; }, 3500); return; } for (const k of garLista()) opt.garVeh[k] = { ...G }; delete b.dataset.si; garSave(); b.textContent = '✓ Copiado'; setTimeout(() => { if (!b.dataset.si) b.textContent = 'Copiar a todos los vehículos'; }, 2500); };
 
   // ---------- llantas del garaje: ruedas hechas aquí (neumático + llanta) con estilos genéricos y tamaños de 15" a 19" ----------
   // el tamaño total de la rueda no cambia (la física es la misma): una llanta más grande deja menos goma (perfil más bajo)
@@ -3989,7 +4014,7 @@
   const rimCache = new Map();
   const withRims = (dd, d, G) => { const rw = rimWheels(d, G); return rw ? { ...dd, wheels: dd.wheels.map((w, i) => rw[i] || w) } : dd; };
   function rimWheels(d, G = garMine()) {   // las ruedas del vehículo con las llantas elegidas (null si no se usan)
-    const st = (G && G.rim) || 'orig'; if (st === 'orig' || !d.wheelMeshes || d.oneTrack || /hover|boat|track/.test(d.kind || '')) return null;   /* (motos: sus ruedas, no llantas de coche) */
+    const st = (G && BRR.garApto(d.name, 'r') && G.rim) || 'orig'; if (st === 'orig' || !d.wheelMeshes || d.oneTrack || /hover|boat|track/.test(d.kind || '')) return null;   /* (motos: sus ruedas, no llantas de coche) */
     const key = d.name + '|' + st + '|' + (G.rimCol || 'plata') + '|' + (G.rimSize || 17) + '|' + (G.rimCol === 'carro' ? G.paint : ''); if (rimCache.has(key) && rimCache.get(key).lvl === lvl) return rimCache.get(key).w;
     const col = G.rimCol === 'carro' ? (hexRGB(G.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[G.rimCol] || RIM_COLS.plata, frac = RIM_SIZES[G.rimSize] || 0.7;
     const W = d.wheelMeshes.map((mb, wi) => { if (!mb) return null; let x0 = 1e9, x1 = -1e9, r = 0; for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) { x0 = Math.min(x0, g.pos[i]); x1 = Math.max(x1, g.pos[i]); r = Math.max(r, Math.hypot(g.pos[i + 1], g.pos[i + 2])); }

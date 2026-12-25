@@ -6,6 +6,12 @@
 (function () {
   const BRR = window.BRR, prev = BRR.loadVehicle;
   const hex = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255) : null; };
+  // qué cambios le van a cada vehículo: r llantas · b altura y caída · t techo de otro color · k capó de otro color · f franjas · c cristales · n neones · l faros (la pintura y el turbo, a todos)
+  const COCHE = 'rbtkfcnl', APTO = { JEEP: 'rkfnl', MONTES: 'rtkfcnl', DEFENSOR: 'rtkfcnl', CYBER: 'rtkfcnl', CABMINI: 'rbkfnl', CABBET: 'rbkfnl', MONS: 'tkfcnl', TRUCK: 'tkfcnl', JCB: 'tcnl', CAT: 'tcnl', PLOUGH: 'tnl', SNOWCAT: 'tcnl', BUGGY: 'cnl', ATV: 'nl', QUAD: 'nl', KART: 'n', F1: 'n',
+    AVISPA: 'nl', DIRTBIKE: 'nl', SNOWBIKE: 'nl', HOVERBIKE: 'nl', JETCAR: 'cnl', HOVCAR: 'cl', UFO: 'cn', INFLATE: 'l', JETSKI: 'l', HELI: 'cl', COPTER: 'cl', FEHELI: 'cl', MOWER: 'l' };
+  BRR.garApto = (n, que) => (APTO[n] || COCHE).includes(que);
+  BRR.garLimpia = (n, G) => { if (!G) return G; const o = { ...G }, si = q => BRR.garApto(n, q); if (!si('r')) o.rim = 'orig'; if (!si('b')) { o.low = 0; o.camber = 0; } if (!si('f')) o.stripes = 'no'; if (!si('c')) o.glass = 'normal'; if (!si('n')) o.neon = 'no'; if (!si('l')) o.lightCol = 'normal';
+    const t = o.tone2 || 'no', T = si('t') && t !== 'capo' && t !== 'no', K = si('k') && t !== 'techo' && t !== 'no'; o.tone2 = T && K ? 'ambos' : T ? 'techo' : K ? 'capo' : 'no'; return o; };   // lo que no le va se ignora (también lo guardado de antes, lo de la IA y lo que llega online)
   BRR.garFx = function (d, G) {
     const mb = d && d.mesh; if (!mb || !mb.groups || !G) return; const c2 = hex(G.tone2Col), tm = G.tone2 || 'no', st = G.stripes || 'no', sc = hex(G.stripeCol) || [0.95, 0.95, 0.93];
     if ((tm === 'no' || !c2) && st === 'no') return;
@@ -30,5 +36,5 @@
           if (ya == null || yb == null || ym == null || ya < y0 + H * 0.3) { pa = null; continue; } const cur = [z, ya + 0.014, yb + 0.014];
           if (pa && Math.abs(pa[1] - cur[1]) < 0.05 && Math.abs(pa[2] - cur[2]) < 0.05) quad(   /* solo donde la chapa va casi plana: se salta los parabrisas y las lunas (van inclinados) */ C, [[xa, pa[1], pa[0]], [xb, pa[2], pa[0]], [xb, cur[2], cur[0]], [xa, cur[1], cur[0]]], sc, null, 2); pa = cur; } } }
   };
-  BRR.loadVehicle = async function (files, name, lvl, team, extra) { const d = await prev(files, name, lvl, team, extra); try { if (extra && extra.gar) BRR.garFx(d, extra.gar); } catch (e) { } return d; };
+  BRR.loadVehicle = async function (files, name, lvl, team, extra) { const d = await prev(files, name, lvl, team, extra); try { if (extra && extra.gar) BRR.garFx(d, BRR.garLimpia(name, extra.gar)); } catch (e) { } return d; };
 })();

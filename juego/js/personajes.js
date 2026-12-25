@@ -261,7 +261,7 @@
     let X = { p: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1], k: 1 };
     if (J) { const a = -(J.inc * 0.25 + J.cab), k = 1 + 0.06 * J.C.nin + 0.05 * J.C.gor, up = girX([0, 1, 0], a), bk = girX([0, 0, 1], a), N = J.en(0, J.C.ny + 0.012, 0.008); X = { p: add(add(N, up, D.casco ? 0.0 : 0.004), bk, D.casco ? 0.012 : -0.012), u: [1, 0, 0], v: up, w: bk, k }; J.cuello = add(add(X.p, up, 0.03 * k), bk, 0.024 * k); cuerpo(T, J, { eq, piel: sk, sucio: o.sucio, q: o.q }); }
     T.en(X, () => D.casco === 2 ? cascoCruz(T, d) : D.casco ? casco(T, d) : cabeza(T, d));
-    const H = []; if (!D.casco) { const P = forma(D.mujer); for (let i = 0; i <= 12; i++) for (let k = 0; k < 16; k++) H.push(T.px(X, P(k / 8 * PI, i < 9 ? i / 8 * 0.19 : 0.19 + 0.0799 * Math.sin((i - 8) / 4 * PI / 2)))); } else for (const [x, y, z] of [[0.13, 0.1, 0], [-0.13, 0.1, 0], [0, 0.29, 0], [0, 0, -0.14], [0, 0, 0.15], ...(D.casco === 2 ? [[0, 0.275, -0.235], [0, 0.01, -0.21]] : [])]) H.push(T.px(X, [x, y, z]));
+    const H = []; if (!D.casco) { const P = forma(D.mujer); for (let i = 0; i <= 12; i++) for (let k = 0; k < 16; k++) H.push(T.px(X, P(k / 8 * PI, i < 9 ? i / 8 * 0.19 : 0.19 + 0.0799 * Math.sin((i - 8) / 4 * PI / 2)))); } else for (const [x, y, z] of [[0.13, 0.1, 0], [-0.13, 0.1, 0], [0, 0.29, 0], [0, 0, -0.14], [0, 0, 0.15]]) H.push(T.px(X, [x, y, z]));
     return { H };
   };
 })();
