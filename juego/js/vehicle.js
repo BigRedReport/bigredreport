@@ -398,7 +398,15 @@
       this.p = [x, y - low + 0.35, z]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.q = BRR.Q.fromYaw(yaw);
       this.steerAng = 0; this.upsideTime = 0; this.nitroT = 0;
     }
-    steerLock() { const def = this.def, spd = Math.abs(this.speed()) / SPEED_K, [s1, a1, s2, a2] = def.steer, tt = Math.min(1, Math.max(0, (spd - s1) / (s2 - s1))); return (a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (this.kartMode ? 1.2 / (1 + (this.speed() / 30) ** 2) + 0.1 : 1); }
+    // GP, F1 y karting (circuitos de asfalto): conducción fina. El volante a fondo pide justo el agarre que hay a esa velocidad (antes, a partir de un tercio
+    // de recorrido, las ruedas de delante solo se arrastraban: el coche no giraba más y perdía velocidad)
+    get fina() { return (this.gpMode || this.kartMode) && !this.driftMode && !(this.lvl && this.lvl.kanjo); }
+    get muG() { return this.kartMode ? 1.42 : this.def.name === 'F1' ? 1.38 : 1.22; }
+    // aceleración lateral que aguantan las gomas a esa velocidad (m/s²), con el apoyo aerodinámico
+    latMax(v) { const f1 = this.def.name === 'F1'; return this.muG * 1.15 * (9.81 + (this.gpMode ? Math.min((f1 ? 0.0045 : 0.0028) * v * v, f1 ? 14 : 6) : 0)); }
+    finaLock(base, v) { v = Math.max(1, Math.abs(v)); return Math.min(base, Math.atan(this.wheelBase * this.latMax(v) * 1.06 / (v * v)) + 0.55 / v); }
+    steerLock() { if (this.fina) { const v = this.speed(), sp = Math.abs(v) / SPEED_K / (this.gpMode ? GPV : 1) / (this.vmul || 1), [s1, a1, s2, a2] = this.def.steer, tt = Math.min(1, Math.max(0, (sp - s1) / (s2 - s1))), f1 = this.def.name === 'F1', q = 1 / (1 + (v / 38) ** 2); return this.finaLock((a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (this.gpMode && f1 ? q : 1) * (this.kartMode ? 1.45 * q + 0.25 : 1), v); }
+      const def = this.def, spd = Math.abs(this.speed()) / SPEED_K, [s1, a1, s2, a2] = def.steer, tt = Math.min(1, Math.max(0, (spd - s1) / (s2 - s1))); return (a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (this.kartMode ? 1.2 / (1 + (this.speed() / 30) ** 2) + 0.1 : 1); }
     get topSpeed() { if (this._top) return this._top; if (this.K.fly) return this._top = 48; const r = this.def.gearF; let v = r[r.length - 1][0]; for (const x of r) if (x[1] <= 0) { v = x[0]; break; } return this._top = Math.min(60, v * SPEED_K) * (this.gpMode ? GPV : 1); }
     get wheelBase() { const z = this.W.map(w => w.c[2]); return Math.max(1.5, Math.max(...z) - Math.min(...z)); }
     fireNitro() { if (this.gpMode || this.nitroT > 0 || !(this.nitros > 0 || this.nitroInf)) return false; if (!this.nitroInf) this.nitros--; this.nitroT = 2.6; return true; }
@@ -417,9 +425,9 @@
       // dirección: el ángulo máximo baja con la velocidad (tabla "hnd steering")
       const [s1, a1, s2, a2] = def.steer, tt = Math.min(1, Math.max(0, (spdScript - s1) / (s2 - s1)));
       const DR = this.driftMode, DN = DR && this.driftN ? (this.dN || (this.dN = { on: false, a: 0, w: 0, side: 1, ch: 0, back: 1, t: 0, out: 0 })) : null, DB = DR && !DN && this.driftB ? (this.dB || (this.dB = { on: false, lat: 1, side: 1, charge: 0, offT: 0, cT: 0, exit: 0 })) : null;   // drift B (arcade): ver más abajo   // modo drift: propulsión trasera con más par, el freno de mano cruza sin frenar y con gas se mantiene de lado
-      const lock = (a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (DN ? 1.25 : DR ? 1.75 : 1) * (F1 ? 1 / (1 + (vf / 38) ** 2) : 1) * (this.kartMode ? 1.45 / (1 + (vf / 38) ** 2) + 0.25 : 1) * (CIV ? 0.35 + 0.65 / (1 + (vf / 40) ** 2) : 1) * (def.agile ? 1.7 : 1);   /* (motos de cross: giran mucho más) */   /* Cívico: a 190 la dirección es más tranquila (antes había que ir corrigiendo todo el rato) */   // más giro para contravolante; el F1, mucho menos a alta velocidad (si no, se va con el mínimo toque)
+      const FI = this.fina, lock = FI ? this.steerLock() : (a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (DN ? 1.25 : DR ? 1.75 : 1) * (F1 ? 1 / (1 + (vf / 38) ** 2) : 1) * (this.kartMode ? 1.45 / (1 + (vf / 38) ** 2) + 0.25 : 1) * (CIV ? 0.35 + 0.65 / (1 + (vf / 40) ** 2) : 1) * (def.agile ? 1.7 : 1);   /* (motos de cross: giran mucho más) */   /* Cívico: a 190 la dirección es más tranquila (antes había que ir corrigiendo todo el rato) */   // más giro para contravolante; el F1, mucho menos a alta velocidad (si no, se va con el mínimo toque)
       for (const k of ['steer', 'throttle', 'brake']) if (!Number.isFinite(inp[k])) inp[k] = 0;   /* una entrada rota (NaN) dejaba la dirección en NaN para siempre */
-      this.steerAng += (inp.steer * lock - this.steerAng) * Math.min(1, dt * (F1 || CIV ? 10 / (1 + Math.max(0, vf) / 30) : 10));
+      this.steerAng += (inp.steer * lock - this.steerAng) * Math.min(1, dt * (FI ? (this.kartMode ? 14 : 11) : F1 || CIV ? 10 / (1 + Math.max(0, vf) / 30) : 10));
       if (!Number.isFinite(this.steerAng)) this.steerAng = 0;
       let F = [0, -9.81 * this.m, 0], T = [0, 0, 0];
       if (this.gpMode && this.grounded && this.def.name === 'F1' && inp.throttle > 0.1 && V.dot(this.v, fwd) > -0.5) { const tp = this.topSpeed, vf0 = V.dot(this.v, fwd); if (vf0 < tp * 0.98) F = V.madd(F, fwd, this.m * 7.5 * inp.throttle * Math.max(0.15, 1 - vf0 / tp)); }   // F1: tracción de monoplaza (0-100 en ~2,4 s)
@@ -461,7 +469,7 @@
         const vLong = V.dot(vc, fw), vLat = V.dot(vc, lat); let Flong0 = 0;
         const sf = hit.surf ? null : this.lvl.surface(cp[0], cp[2]); w.surface = sf ? sf.type : 'asfalto'; w.green = !!(sf && sf.grass);
         const MU = { asfalto: 1.0, tierra: 0.9, arena: 0.8, nieve: 0.72, agua: 0.62 };
-        let mu = (K.muFix ? 1 : hit.surf ? 1.0 : MU[w.surface] || 0.95) * (inp.handbrake && !w.steer && !DR ? 0.45 : 1) * (F1 ? 1.32 : GP ? 1.15 : 1) * (this.kartMode ? (w.steer ? 1.25 : 1.38) : 1);   /* kart: la trasera agarra más que la delantera (antes se iba de lado sin control) */   // GP: neumáticos de carreras (F1: aún más) · kart: mucho agarre, y la trasera se suelta un poco si entras frenando y girando
+        let mu = (K.muFix ? 1 : hit.surf ? 1.0 : MU[w.surface] || 0.95) * (inp.handbrake && !w.steer && !DR ? 0.45 : 1) * (FI ? (w.steer ? this.muG : this.muG * 1.09) : (F1 ? 1.32 : GP ? 1.15 : 1) * (this.kartMode ? (w.steer ? 1.25 : 1.38) : 1));   /* kart: la trasera agarra más que la delantera (antes se iba de lado sin control) */   // GP: neumáticos de carreras (F1: aún más) · kart: mucho agarre, y la trasera se suelta un poco si entras frenando y girando
         if (DR && !DB && !DN && !w.steer) { if ((this.dSlip || 0) > 0.02) mu += (Math.min(mu, this.dOn ? 0.62 : 0.55) - mu) * this.dSlip;   // golpe de embrague: la trasera patina (sin frenar)
           if (!(this.dHold > 0)) { const ps = Math.max(0, throttle - 0.55) / 0.45 * Math.min(1, Math.abs(inp.steer) * 1.6) * Math.min(1, Math.max(0, vf - 5) / 6);   // a fondo y girando: las ruedas de atrás patinan (sobreviraje de potencia)
             mu *= 1 - 0.5 * ps; if (this.dOn && throttle > 0.3) mu *= 0.6; } }   // ya de lado y con gas, sigue derrapando   // de lado y con gas, el eje trasero sigue deslizando
@@ -484,7 +492,7 @@
         // en una curva normal (a los coches pequeños les pasaba siempre); de frente (frenazo o acelerón), según el exceso de fuerza
         { const raw = tot > lim ? 1 - lim / tot : 0; w.slip = !raw ? 0 : Math.abs(Flong) > Math.abs(Flat) ? raw * (this.gpMode || this.kartMode ? 0.3 : 0.7) :   /* GP, F1 y karting: patinar un poco al acelerar no es un derrape (ni marcas ni chirrido) */ Math.min(raw, Math.max(0, (Math.abs(vLat) - (this.kartMode ? 2.2 : 0.9)) / (this.kartMode ? 3.5 : 2.5))); }   /* kart: girar no deja marcas, solo deslizar de verdad */
         if (DN && DN.on) w.slip = Math.min(0.9, Math.max(0, Math.abs(beta) - 0.14) * (w.steer ? 0.7 : 1.9));   // drift nuevo: marcas, humo y chirrido según lo cruzado que va
-        if (tot > lim) { if (this.kartMode && !w.steer) { const fl = Math.sign(Flat) * Math.min(Math.abs(Flat), lim), rest = Math.sqrt(Math.max(0, lim * lim - fl * fl)) * lk; Flat = fl; Flong = Math.max(-rest, Math.min(rest, Flong)); } else { Flat *= lim / tot; Flong *= lim / tot; } }   /* kart: la trasera agarra de lado antes que traccionar (no hace trompos al acelerar); al entrar muy rápido resbala un poco (pequeño derrape lateral) */
+        if (tot > lim) { if ((this.kartMode || FI) && !w.steer || (FI && braking)) { const fl = Math.sign(Flat) * Math.min(Math.abs(Flat), w.steer ? lim * 0.86 : lim)   /* frenando, las de delante siguen girando */, rest = Math.sqrt(Math.max(0, lim * lim - fl * fl)) * lk; Flat = fl; Flong = Math.max(-rest, Math.min(rest, Flong)); } else { Flat *= lim / tot; Flong *= lim / tot; } }   /* kart: la trasera agarra de lado antes que traccionar (no hace trompos al acelerar); al entrar muy rápido resbala un poco (pequeño derrape lateral) */
         // suspensión en el punto real; tracción/agarre aplicados cerca de la altura del centro de masas
         // (truco arcade para que no vuelque en cada curva, como en el original)
         const Fsus = V.mul(up, Fs), Ftire = V.add(V.mul(fw, Flong), V.mul(lat, Flat));
@@ -553,6 +561,11 @@
         else if (hv > 5) { const ex = Math.max(0, Math.abs(beta) - 0.04); T = V.madd(T, up, (-this.steerAng * vf / 3.2 - wy) * this.I[1] * 3 * Math.min(1, 0.35 + ex * 4 + (1 - DN.back)));   // agarrado: obedece al volante y no culea al salir del derrape
           if (vf > DN_TOP && !(this.nitroT > 0)) F = V.madd(F, fwd, -this.m * Math.min(4, (vf - DN_TOP) * 0.8)); } }
       if (DR && grounded && this.drAssist) F = V.madd(F, this.drAssist, this.m);   // ayudas del modo drift (seguir en la pista, imán del tándem): las pone el juego
+      // buggy lunar (giran las seis ruedas): al irse de lado en un bache daba un trompo sin remedio; ahora el morro vuelve solo hacia donde va
+      if (this.todas == null) this.todas = this.W.length > 4 && this.W.every(w => w.steer);
+      if (this.todas && vf > 4 && Math.abs(beta) > 0.05) { const wy = V.dot(this.w, up), ex = Math.sign(beta) * (Math.abs(beta) - 0.05); T = V.madd(T, up, (-ex * 9 - wy * Math.min(1, Math.abs(ex) * 5) * 2.5) * this.I[1] * (grounded ? 1 : 0.5)); }
+      // GP, F1 y karting: el morro obedece al volante enseguida y se endereza al soltarlo (sin latigazos)
+      if (FI && grounded > 1 && vf > 4 && !inp.handbrake) { const wy = V.dot(this.w, up), wT = -Math.sign(this.steerAng) * Math.min(Math.abs(Math.tan(this.steerAng)) * vf / this.wheelBase, this.latMax(vf) / vf); T = V.madd(T, up, (wT - wy) * this.I[1] * (this.kartMode ? 7 : 6) * Math.min(1, (vf - 4) / 6) * (offN ? 0.3 : 1)); }
       if (this.kartMode && grounded) { { const wr = V.dot(this.w, fwd); T = V.madd(T, fwd, -wr * this.I[2] * 6); }   // kart: amortigua el balanceo lateral (no se mece de lado a lado en las rectas)
         const ab = Math.abs(beta), wy = V.dot(this.w, up); if (ab > 0.1) T = V.madd(T, up, -wy * this.I[1] * 4.5 * Math.min(1, (ab - 0.1) * 5)); }   // kart: el derrape es corto y se recoge solo
       if (DR && !DB && !DN && grounded) { const ab = Math.abs(beta), hv = Math.hypot(this.v[0], this.v[2]), wy = V.dot(this.w, up);

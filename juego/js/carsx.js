@@ -34,6 +34,12 @@
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
     try { addLogo(r, extra, team); } catch (e) { console.warn(e); } return r; };
+  // vehículos un poco más pequeños (modelo, piloto, luces y caja de choque; la conducción no cambia): [escala, altura que se queda en su sitio]
+  const ESC = { HOVCAR: [0.87, -0.47], HOVERBIKE: [0.8, -0.05] };
+  { const carga = BRR.loadVehicle; BRR.loadVehicle = async (...a) => { const d = await carga(...a), E = d && ESC[String(a[1]).toUpperCase()]; if (!E || d.esc) return d; const [k, y0] = E, f = q => q && [q[0] * k, y0 + (q[1] - y0) * k, q[2] * k], M = new Set(), mesh = (m, o) => { if (!m || !m.groups || M.has(m)) return; M.add(m); for (const g of m.groups.values()) for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] *= k; g.pos[i + 1] = o + (g.pos[i + 1] - o) * k; g.pos[i + 2] *= k; } };
+      mesh(d.mesh, y0); mesh(d.brake, y0); d.decoParts = (d.decoParts || []).map(x => { mesh(x.mesh, 0); return { ...x, p: f(x.p) }; });
+      const B = d.hitBox || d.box; d.hitBox = { c: f(B.c), h: B.h.map(v => v * k) }; for (const n of ['nitro', 'headPos', 'head']) d[n] = f(d[n]) || d[n]; for (const n of ['brakeSpots', 'headl']) if (d[n]) d[n] = d[n].map(f);
+      if (d.vol) d.vol = { ...d.vol, c: f(d.vol.c), r: d.vol.r * k }; d.riderK = (d.riderK || 1) * k; d.esc = f; return d; }; }
   // ruedas de serie de cada coche: las llantas de llantas.js (las mismas que se pueden elegir en el garaje) [estilo, color, tamaño]
   const PLATA = [0.78, 0.8, 0.83], GRAFITO = [0.33, 0.34, 0.37], ORO = [0.8, 0.62, 0.24], BLANCA = [0.92, 0.92, 0.9], NEGRA = [0.1, 0.1, 0.11], BRONCE = [0.55, 0.38, 0.2];
   const RUEDAS = { CIVICO4: ['clasica8', BLANCA, 0.68], CIVICO: ['comp10', PLATA, 0.72], CIVICO9: ['jdm6', BLANCA, 0.72], SUPREMO: ['radios5', PLATA, 0.76], HORIZONTE: ['ysp', GRAFITO, 0.76], ROTATIVO: ['doble5', PLATA, 0.74], VILSIA13: ['multi', PLATA, 0.73],

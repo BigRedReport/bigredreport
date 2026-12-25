@@ -40,15 +40,19 @@
     }
     // karting: la trazada sale de la propia pista (el centro, tensado hacia el interior de las curvas sin salirse del asfalto), siempre en su orden:
     // buscando camino por el mapa se colaba entre tramos vecinos (en Oriokart los rivales no acababan ni una vuelta)
-    if (mode === 'ground' && lvl.roadSS && lvl.custom && lvl.custom.kind === 'kart') {
+    // GP y F1: igual (trazada de carreras: por fuera, al vértice y por fuera)
+    if (mode === 'ground' && lvl.roadSS && lvl.custom && (lvl.custom.kind === 'kart' || (lvl.custom.kind === 'gp' && lvl.custom.hd))) {
       const SS = lvl.roadSS, CS = lvl.size / 256, step = 3, C0 = [], m = SS.length; let tot = 0; const cum = [0];
       for (let i = 0; i < m; i++) { const a = SS[i], b = SS[(i + 1) % m]; tot += Math.hypot(b.x - a.x, b.z - a.z) * CS; cum.push(tot); }
       const N = Math.max(8, Math.round(tot / step)), st = tot / N; let k = 0;
       for (let i = 0; i < N; i++) { const d = i * st; while (k < m - 1 && cum[k + 1] <= d) k++; const a = SS[k], b = SS[(k + 1) % m], u = (d - cum[k]) / Math.max(1e-6, cum[k + 1] - cum[k]); C0.push([(a.x + (b.x - a.x) * u) * CS, 0, -(a.z + (b.z - a.z) * u) * CS]); }
-      const lim = Math.max(0.5, lvl.roadHalf - 1.5), Q = C0.map(p => p.slice()), nor = C0.map((p, i) => { const a = C0[(i - 1 + N) % N], b = C0[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [-(b[2] - a[2]) / l, (b[0] - a[0]) / l]; }), off = new Float32Array(N);
-      for (let it = 0; it < 900; it++) for (let i = 0; i < N; i++) { const a = Q[(i - 1 + N) % N], b = Q[(i + 1) % N], p = Q[i], tx = (a[0] + b[0]) / 2 - p[0], tz = (a[2] + b[2]) / 2 - p[2];   // cada punto se mueve solo de lado a lado de su sitio de la pista
-        off[i] = Math.max(-lim, Math.min(lim, off[i] + (tx * nor[i][0] + tz * nor[i][1]) * 0.6)); p[0] = C0[i][0] + nor[i][0] * off[i]; p[2] = C0[i][2] + nor[i][1] * off[i]; }
-      let seg = null; const out = Q.map((p, i) => { const pr = race.project(p, seg == null ? {} : { near: seg }); seg = pr.i; const r = Math.max(0.6, lvl.roadHalf - 1.2 - Math.abs(off[i])); return { p, w: 30, vh: lvl.courseV[pr.i] || 3000, roomL: r, roomR: r, s: pr.s }; });
+      const lim = Math.max(0.5, lvl.roadHalf - (lvl.custom.kind === 'kart' ? 1.3 : 1.7)), Q = C0.map(p => p.slice()), nor = C0.map((p, i) => { const a = C0[(i - 1 + N) % N], b = C0[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [-(b[2] - a[2]) / l, (b[0] - a[0]) / l]; }), off = new Float32Array(N);
+      // curvatura mínima (la curva más abierta posible dentro del asfalto), de lo grueso a lo fino
+      for (const h of [16, 8, 4, 2, 1]) { const at = i => Q[((i % N) + N) % N], it = h === 1 ? 60 : 260;
+        for (let q = 0; q < it; q++) for (let i = 0; i < N; i += h) { const a = at(i - 2 * h), b = at(i - h), p = Q[i], c = at(i + h), e = at(i + 2 * h), n = nor[i];
+          const g = (a[0] - 4 * b[0] + 6 * p[0] - 4 * c[0] + e[0]) * n[0] + (a[2] - 4 * b[2] + 6 * p[2] - 4 * c[2] + e[2]) * n[1]; off[i] = Math.max(-lim, Math.min(lim, off[i] - g / 6)); p[0] = C0[i][0] + n[0] * off[i]; p[2] = C0[i][2] + n[1] * off[i]; }
+        if (h > 1) for (let i = 0; i < N; i += h) { const j = i + h >= N ? 0 : i + h, m = Math.min(h, N - i); for (let k = 1; k < m; k++) { off[i + k] = off[i] + (off[j] - off[i]) * k / m; Q[i + k][0] = C0[i + k][0] + nor[i + k][0] * off[i + k]; Q[i + k][2] = C0[i + k][2] + nor[i + k][1] * off[i + k]; } } }
+      let seg = null; const out = Q.map((p, i) => { const pr = race.project(p, seg == null ? {} : { near: seg }); seg = pr.i; const r = lvl.roadHalf - 1.2; return { p, w: 30, vh: lvl.courseV[pr.i] || 3000, roomL: Math.max(0.6, r + off[i]), roomR: Math.max(0.6, r - off[i]), s: pr.s }; });
       out.forEach((q2, i) => { const nx = out[(i + 1) % N].p; q2.t = V.norm([nx[0] - q2.p[0], 0, nx[2] - q2.p[2]]); });
       return lvl.aiLine = lvl.aiLines[mode] = { mode, cache: { x0: 0, z0: 0, W: 1, H: 1, cmask: new Uint8Array(1) }, pts: out, step: st, N, total: tot, ms: 0, corridorAt: () => false };
     }
@@ -255,7 +259,7 @@
       for (const [o, rm] of [[3, 1.2], [1.6, 0.2]]) { const Q = P.map(q => ({ p: [q.p[0] - q.t[2] * o * sg, 0, q.p[2] + q.t[0] * o * sg], t: q.t })); for (const i of BRR.lineBlocked(lvl, { pts: Q }, 0.5)) for (let k = -12; k <= 1; k++) { const j = (i + k + n) % n; room[j] = Math.min(room[j], rm); } }
       P.forEach((q, i) => { q[sg > 0 ? 'roomR' : 'roomL'] = Math.min(sg > 0 ? q.roomR : q.roomL, room[i]); }); } return line; };
   // caché en IndexedDB de la trazada (tarda unos segundos en calcularse la primera vez)
-  const AIV = 'v23';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
+  const AIV = 'v24';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
   // (antes) v13:   // v13: suelo, objetos apoyados y lanchas sin montañas: las trazadas se recalculan
   const aidb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr_ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('l'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
   const rle = a => { const o = []; let v = a[0], n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { o.push(n); v = a[i]; n = 1; } } o.push(n); return { first: a[0], runs: o }; };
@@ -280,16 +284,18 @@
   const SURF_MU = { asfalto: 1.0, tierra: 0.9, arena: 0.78, nieve: 0.7, agua: 0.6 };
   BRR.aiProfile = function (line, car, P) {
     const N = line.N, st = line.step, vtop = car.topSpeed * P.pace * (car.K.fly ? 1.1 : 1);
-    const mu = (car.K.fly ? 2.5 : car.K.boat ? 0.6 : car.K.thrust ? 0.55 : 1.0) * P.corner * (car.gpMode ? (car.def.name === 'F1' ? 1.6 : 1.32) : car.kartMode ? 1.45 : 1), out = new Float32Array(N);   // karting: al límite del agarre (derrapa un poco al entrar)   // GP: gomas de carreras y apoyo aerodinámico
+    const mu = (car.K.fly ? 2.5 : car.K.boat ? 1.0 : car.K.thrust ? 0.95 : 1.0) * P.corner * (car.gpMode ? (car.def.name === 'F1' ? 1.6 : 1.32) : car.kartMode ? 1.45 : 1), out = new Float32Array(N);   // karting: al límite del agarre (derrapa un poco al entrar)   // GP: gomas de carreras y apoyo aerodinámico
     for (let i = 0; i < N; i++) {
-      const a = line.pts[(i - 5 + N) % N].t, b = line.pts[(i + 5) % N].t, ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[2] * b[2])));
+      const kw = car.fina ? 2 : 5, a = line.pts[(i - kw + N) % N].t, b = line.pts[(i + kw) % N].t, ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[2] * b[2])));
       // agarre del suelo en ese punto (arena, nieve... agarran menos que el asfalto): la curva se toma más despacio
       let ms = 1; if (!car.K.fly && !car.K.floats && car.lvl && car.lvl.surface) { const p = line.pts[i].p, sf = car.lvl.surface(p[0], p[2]); ms = SURF_MU[sf ? sf.type : 'asfalto'] || 0.95; }
-      const k = ang / (10 * st); out[i] = Math.min(vtop, Math.sqrt(mu * ms * 9.81 / Math.max(k, 1e-5)));
+      const k = ang / (2 * kw * st);
+      if (car.fina) { let v = vtop; const pk = (car.kartMode ? 0.8 : 0.76) * P.corner / BRR.AI_PROFILES.experto.corner; for (let q = 0; q < 12 && k > 1e-5; q++) v = Math.min(vtop, (v + Math.sqrt(pk * ms * car.latMax(v) / k)) / 2); out[i] = v; continue; }   // GP, F1 y karting: lo que aguantan de verdad las gomas, con el apoyo aerodinámico
+      out[i] = Math.min(vtop, Math.sqrt(mu * ms * 9.81 / Math.max(k, 1e-5)));
     }
     // límite de la dirección: a más velocidad, menos ángulo de giro (como en el original); no se puede entrar a una curva
     // más rápido de lo que deja girar el volante a esa velocidad
-    if (!car.K.fly && !car.K.yaw && car.def && car.def.steer) { const L = car.wheelBase, kmax = [], SK = BRR.SPEED_K || 1;
+    if (!car.K.fly && !car.K.yaw && !car.fina && car.def && car.def.steer) { const L = car.wheelBase * (car.W.length > 4 && car.W.every(w => w.steer) ? 0.5 : 1), kmax = [], SK = BRR.SPEED_K || 1;
       for (let v = 0; v <= 70; v++) { const def = car.def, sp = v / SK, [s1, a1, s2, a2] = def.steer, tt = Math.min(1, Math.max(0, (sp - s1) / (s2 - s1))); kmax.push(Math.tan((a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (car.kartMode ? 1.2 / (1 + (v / 30) ** 2) + 0.1 : 1)) / L); }   // kart de karting: su dirección cambia con la velocidad
       for (let i = 0; i < N; i++) { const a = line.pts[(i - 5 + N) % N].t, b = line.pts[(i + 5) % N].t, ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[2] * b[2]))), k = ang / (10 * st) * 1.25;
         let v = Math.min(70, Math.floor(out[i])); while (v > 7 && kmax[v] < k) v--; out[i] = Math.min(out[i], Math.max(7, v)); } }
@@ -345,7 +351,7 @@
       else if (car.kartMode && !this.kartSet) { this.kartSet = true; const r = Math.random;   // karting: pilotos de carne y hueso: cada uno con su manera de trazar, se pasan de frenada a veces y derrapan
         this.base = this.P = { ...this.P, corner: (this.P.corner || 1) * (0.97 + r() * 0.08), cut: 0.15 + r() * 0.5, mistake: 2.5 + r() * 2, overtake: 0.8 + r() * 0.2, laneJitter: 0.18 + r() * 0.2, wobble: Math.max(0.04, this.P.wobble || 0), brakeK: 0.95 + r() * 0.25, defend: 0.2 + r() * 0.5 };
         this.S = { draft: 1.045, gap: 0.72, rate: 3, dive: 1, diveK: 1.06, room: 0.3, defHold: 1, defMove: 0.45, stagger: 0.4, moods: true, flick: 0 };
-        this.kA = 0.13 + r() * 0.1; this.kPh = [r() * 7, r() * 7]; this.kLap = 0; this.vprof = null;
+        this.kA = 0.05 + r() * 0.05; this.kPh = [r() * 7, r() * 7]; this.kLap = 0; this.vprof = null;
         if (this.skill < 0.9) { this.skill *= 0.87; this.base.mistake *= 1.4; this.base.brakeK *= 0.92; this.kA *= 0.7; } }   /* karting en fácil: bastante más lentos (se les podía ganar a duras penas) */
       if (race.phase === 'race' && (!car.gpMode || (this.S && this.S.moods))) { this.moodT -= dt; if (this.moodT <= 0) {   // cambia de «momento»: casi siempre conducir bien; a ratos atacar o defender
           const b = this.base, r = Math.random(); this.mood = r < 0.22 + b.aggro * 0.2 ? 'ataque' : r < 0.45 ? 'defensa' : null; this.moodT = this.mood ? 5 + Math.random() * 9 : 10 + Math.random() * 30;
@@ -362,7 +368,7 @@
       // rubber banding suave: según la distancia (en controles) al jugador
       if (playerScore != null) {
         const gap = race.score() - playerScore;                 // >0: va por delante del jugador
-        const want = gap > 0 ? 1 - Math.min(0.08, gap * 0.04) : 1;   // por detrás ya no acelera de más (era injusto)
+        const want = gap > 0 ? 1 - Math.min(1, gap * 0.5) * (this.skill > 0.955 ? 0.015 : this.skill > 0.905 ? 0.045 : 0.08) : 1;   /* (en difícil casi no esperan al jugador) */   // por detrás ya no acelera de más (era injusto)
         this.rubber += (want - this.rubber) * Math.min(1, dt * 0.5);
       }
       // curva por delante: sentido y fuerza
@@ -372,7 +378,7 @@
       // carril: propio + variaciones de la personalidad + recorte por el interior de la curva
       this.laneT -= dt;
       if (this.laneT <= 0) { this.laneT = 2 + Math.random() * 4; this.laneTarget = Math.max(-0.7, Math.min(0.7, this.baseLane + (Math.random() - .5) * 2 * P.laneJitter)); }
-      let lane = this.laneTarget + turnSign * P.cut * Math.min(1, turn * 1.5) * 0.8;
+      let lane = this.S && !(car.lvl && car.lvl.kanjo) ? this.laneTarget * 0.22 : this.laneTarget + turnSign * P.cut * Math.min(1, turn * 1.5) * 0.8;   // (GP, F1 y karting: la trazada ya va por el sitio bueno)
       const KJL = car.lvl && car.lvl.kanjo ? [-0.92, -0.31, 0.31, 0.92] : null;   // Kanjo Loop: cuatro carriles; cada piloto lleva el suyo y cambia de vez en cuando
       if (KJL) { if (this.kjLane == null) { this.kjLane = (BRR.AIDriver._kj = ((BRR.AIDriver._kj || 0) + 1)) % 4; this.kjT = 6 + Math.random() * 14; }
         this.kjT -= dt; if (this.kjT <= 0) { this.kjT = 7 + Math.random() * 16; this.kjLane = Math.max(0, Math.min(3, this.kjLane + (Math.random() < 0.5 ? -1 : 1))); }
@@ -400,7 +406,7 @@
               sep = sep == null ? l2 : (sg > 0 ? Math.min(sep, l2) : Math.max(sep, l2)); } }
           if (ahead > 0 && ahead < 18 + v * 0.7 && Math.abs(side) < lap + 1.4 && (!tgt || ahead < tgt.ahead)) tgt = { o, ahead, side, vo, lap, cl };
           // (sin frenar por el de delante: si se topan por detrás, se topan; solo en la salida se levanta el pie para no embestir)
-          if (clean && ahead > 0 && ahead < hl * 2 + 4.5 && Math.abs(side) < lap) { const bs = Math.max(0, vo - 0.5); blockSpeed = blockSpeed == null ? bs : Math.min(blockSpeed, bs); }
+          if (clean && ahead > 0 && ahead < hl * 2 + 1.5 + Math.max(0, cl) * 0.9 && Math.abs(side) < lap && cl > 0.3) this.lift = Math.max(this.lift || 0, cl > 5 ? 2 : 1);   /* (levantar no es frenar: solo se frena si de verdad se lo come) */
           // defensa: al que viene por detrás más rápido se le tapa el hueco (F1: un solo movimiento; GP y karts: más sucio)
           if (!clean && !KJL && ahead < -hl * 2 && ahead > -15 && Math.abs(side) < 4.5 && cl < -0.4 && this.defT <= 0 && this.passT <= 0 && !(tgt && tgt.ahead < hl * 2 + 8) && Math.random() < (P.defend || 0) * dt * 2.5) {
             this.defLane = Math.max(-0.85, Math.min(0.85, this.lane + Math.sign(side || (turnSign || 1)) * S.defMove)); this.defT = S.defHold; this.defMoveT = 1.3; }
@@ -435,11 +441,11 @@
           const d = V.sub(o.p, car.p), ahead = V.dot(d, here.t), side = d[0] * -here.t[2] + d[2] * here.t[0], vo = V.dot(o.v, here.t);
           if (ahead > 3 && ahead < 26 && Math.abs(side) < 2.6) this.draft = true;
           if (!(ahead > 0 && ahead < 14 + v * 0.6 && Math.abs(side) < 3.4)) continue;
-          if (clean) { if (ahead < 9 && Math.abs(side) < 2.4) blockSpeed = Math.max(0, vo - 0.5); continue; }   // en la salida: levantar el pie, no embestir
+          if (clean) { const cl = v - vo; if (ahead < car.def.box.h[2] * 2 + 1.5 + Math.max(0, cl) * 0.9 && Math.abs(side) < 2.4 && cl > 0.3) this.lift = Math.max(this.lift || 0, cl > 5 ? 2 : 1); continue; }   // en la salida: levantar el pie, no embestir
           if (!car.gpMode && P.aggro > 0.6 && o.isPlayer && Math.random() < P.aggro * dt * 3) { lane = (side / Math.max(1, half)) * 0.9; continue; }   // ir a por el jugador
           if (this.passT <= 0 && Math.random() < dt * (0.8 + 2.5 * P.overtake)) {   // decidir el adelantamiento: por el lado libre o, si va justo delante, por el interior de la próxima curva
             this.passSide = Math.abs(side) > 1.3 ? -Math.sign(side) : (turnSign || (Math.random() < 0.5 ? -1 : 1)); this.passT = 3 + Math.random() * 2.5; }
-          if (ahead < 4 + v * 0.28 && Math.abs(side) < 1.9) blockSpeed = Math.max(0, vo - (car.gpMode ? 0.6 : 0.4));   // justo delante y encima: no comérselo
+          if (ahead < 4 + v * 0.28 && Math.abs(side) < 1.9) { const cl = v - vo; if (KJL) blockSpeed = Math.max(0, vo - 0.4); else if (cl > 0.3) this.lift = Math.max(this.lift || 0, cl > 5 ? 2 : 1); }   // justo delante y encima: no comérselo
         }
         if (this.passT > 0 && !clean) lane = Math.max(-0.85, Math.min(0.85, this.passSide * 0.75));
         if (car.gpMode) { for (const o of others) { if (o === car) continue; const d = V.sub(o.p, car.p), ah = V.dot(d, here.t), sd = d[0] * -here.t[2] + d[2] * here.t[0]; if (Math.abs(ah) < 5.5 && Math.abs(sd) < 3.2) lane = Math.max(-0.9, Math.min(0.9, this.lane - Math.sign(sd || 1) * 0.35)); }   // rueda con rueda: dejar sitio
@@ -476,7 +482,7 @@
         this.vprof = BRR.aiProfile(line, car, P);
       }
       // punto objetivo (persecución pura) con visión directa: si una valla lo tapa, uno más cercano
-      let look = 7 + v * 0.55, tg = BRR.aiAt(line, s + look);
+      let look = S && !KJL ? 5 + v * 0.42 : 7 + v * 0.55, tg = BRR.aiAt(line, s + look);
       const eye = V.add(car.p, [0, 0.9, 0]);
       for (const f of [1, 0.6, 0.35]) {
         tg = BRR.aiAt(line, s + look * f); const tp0 = [tg.p[0], car.lvl.terrain(tg.p[0], tg.p[2]) + 0.9, tg.p[2]], dd = V.sub(tp0, eye), L = V.len(dd);
@@ -489,7 +495,7 @@
       let err = Math.atan2(fw[0] * d[2] - fw[2] * d[0], fw[0] * d[0] + fw[2] * d[2]);   // + = derecha
       err += P.wobble * Math.sin(performance.now() / 700 + this.phase) * 0.6;
       // ángulo de dirección necesario (geometría de Ackermann) / tope de giro a esta velocidad
-      const delta = Math.atan2(2 * car.wheelBase * Math.sin(err), ld), lock = Math.max(0.05, car.steerLock());
+      const delta = Math.atan2(2 * car.wheelBase * (car.todas ? 0.5 : 1) * Math.sin(err), ld), lock = Math.max(0.05, car.steerLock());
       const want = car.K.yaw ? Math.max(-1, Math.min(1, err * 2.2)) : Math.max(-1, Math.min(1, delta / lock * 1.1));
       this.steerOut += (want - this.steerOut) * Math.min(1, dt / Math.max(0.02, P.react));
       inp.steer = this.steerOut;
@@ -508,14 +514,18 @@
           // pasado el sitio donde se atascó, vuelve a su trazada (con carrerilla de sobra para el siguiente salto)
           if (pj && car.nitros > 0 && this.homeN < 5 && (this.runT || 0) - this.homeT > 12 && pj.d < 5 && Math.abs(car.p[1] - jl.pts[ij].p[1]) < 3 && V.dot(car.forward(), jl.pts[ij].t) > 0.9 && Math.hypot(car.p[0] - this.homeP[0], car.p[2] - this.homeP[2]) > 120 && !this.jumps.some(j => md(j.i - ij) * jl.step < 130 || md(ij - j.i) * jl.step < 60)) {
             this.line = jl; this.homeLine = null; this.homeN++; this.vprof = null; this.li = null; this.recovers = 0; this.recStreak = 0; this.lastRecS = null; } } }
+      const lift = this.lift || 0; this.lift = 0;
       let vt = vp * this.skill * this.rubber * (P.pace || 1) / BRR.AI_PROFILES.experto.pace * (this.draft && race.t > 6 ? (S ? (turn < 0.3 ? S.draft : 1.015) : 1.035) : 1);
       if (S && this.passing) vt *= (1.012 + 0.02 * (P.overtake || 0)) * (this.dive && vp < v ? S.diveK : 1);   // adelantando: empuja más y, si va por el interior, frena más tarde (a veces se pasa)
       if (this.kA) { if (race.lap !== this.kLap) { this.kLap = race.lap; this.kPh = [Math.random() * 7, Math.random() * 7]; }   // karting: en unas curvas entra pasado (y derrapa), en otras se queda corto; cambia cada vuelta
         vt *= 1 + this.kA * (0.6 * Math.sin(s / 37 + this.kPh[0]) + 0.4 * Math.sin(s / 91 + this.kPh[1])); }   // ritmo propio y rebufo
+      // se abre demasiado en una curva con el volante ya a fondo: levantar un poco (y no salirse a la hierba)
+      if (S && !KJL && Math.abs(this.steerOut) > 0.85) { const nx = -here.t[2], nz = here.t[0], lo = (car.p[0] - here.p[0]) * nx + (car.p[2] - here.p[2]) * nz, sg = Math.sign(this.steerOut), rm = sg > 0 ? here.roomL : here.roomR; if (-sg * lo > 0.7 && v > 8) vt = Math.min(vt, v * (-sg * lo > rm - 0.5 ? 0.9 : 0.975)); }
       if (jump) { vt = 99; this.mistake = null; }
       // muy desviado (cruzado o mirando hacia atrás): frenar de verdad para poder girar; si no hay manera, maniobra
-      const ae = Math.abs(err);
-      if (ae > 0.45 && v > 8) vt = Math.min(vt, Math.max(6, v * (1.3 - ae)));   // no consigue seguir la curva: levantar y frenar ya
+      const mis = Math.abs(Math.atan2(fw[0] * here.t[2] - fw[2] * here.t[0], fw[0] * here.t[0] + fw[2] * here.t[2]));
+      const ae = !KJL && !S ? Math.min(Math.abs(err), mis + 0.3) : S && !KJL ? Math.abs(Math.atan2(fw[0] * here.t[2] - fw[2] * here.t[0], fw[0] * here.t[0] + fw[2] * here.t[2])) : Math.abs(err);   /* carreras: lo cruzado que va respecto a la pista (en una horquilla el punto al que mira queda muy de lado y frenaba sin motivo) */
+      if (ae > (S ? 0.6 : 0.45) && v > 8) vt = Math.min(vt, Math.max(6, v * (1.3 - ae)));   // no consigue seguir la curva: levantar y frenar ya
       if (ae > 0.9) vt = Math.min(vt, Math.max(4, 9 - (ae - 0.9) * 5));
       // aprende: si se pasa en una curva, la próxima vuelta llega más despacio a ese tramo
       if (ae > 0.8 && !this.overT && this.vprof) { this.overT = 3; const N0 = line.N, back = Math.round(45 / line.step);
@@ -528,12 +538,17 @@
       this.dbg = { err: +err.toFixed(2), vt: +vt.toFixed(1), lat: +latOff.toFixed(1), look: +look.toFixed(1), blk: blockSpeed, half: +half.toFixed(1) };
       // gas y freno progresivos (sin toquecitos): según lo que sobra de velocidad, filtrados para que la frenada sea continua
       const dv = vt - v, flat = car.gpMode && this.skill >= 0.9 && this.vprof && this.vprof.vtop && vp >= this.vprof.vtop * 0.97 && turn < 0.12 && !this.mistake && blockSpeed == null && ae < 0.2,   /* GP y F1: en recta, a fondo (antes iba a medio gas cerca de la punta) */
-        thrT = flat && vt / Math.max(0.5, this.rubber) - v > -4 ? 1 :   /* (el pelotón los frena en las curvas, no en las rectas) */ dv > 0 ? Math.min(1, 0.4 + dv * 0.3) : dv > -1.2 ? 0.12 : 0, brkT = car.kartMode ? (dv < -0.6 ? Math.min(1, 0.55 + (-dv - 0.6) / 1.5) : 0) : dv < -0.8 ? Math.min(1, (-dv - 0.8) / (car.gpMode ? 4 : 5) + (ae > 0.9 ? 0.3 : 0)) : 0;   // el kart frena tarde y a fondo
+        thrT = flat && vt / Math.max(0.5, this.rubber) - v > -4 ? 1 :   /* (el pelotón los frena en las curvas, no en las rectas) */ dv > 0 ? Math.min(1, 0.4 + dv * 0.3) : dv > -1.2 ? 0.12 : 0; let brkT = car.kartMode ? (dv < -0.6 ? Math.min(1, 0.55 + (-dv - 0.6) / 1.5) : 0) : dv < -0.8 ? Math.min(1, (-dv - 0.8) / (car.gpMode ? 4 : 5) + (ae > 0.9 ? 0.3 : 0)) : 0;   // el kart frena tarde y a fondo
             this.brk = (this.brk || 0) + (brkT - (this.brk || 0)) * Math.min(1, dt * (brkT > (this.brk || 0) ? 9 : 5)); this.thr = (this.thr || 0) + (thrT - (this.thr || 0)) * Math.min(1, dt * 8);
+      // GP, F1 y karting: solo se frena si hace falta de verdad (se mira la frenada que pide lo que viene); si sobra poca velocidad, basta con levantar
+      if (S && !KJL && brkT > 0 && ae < 0.6) { const kv = vt / Math.max(1, vp), bk = this.vprof.brake || 8; let need = 0; for (let k = 1; k * line.step < 12 + v * 2.6; k++) { const vj = this.vprof[(i0 + k) % N] * kv; if (vj < v) need = Math.max(need, (v * v - vj * vj) / (2 * k * line.step)); }
+        if (need < bk * 0.45 || race.t < 2.5) { brkT = 0; } else brkT = Math.min(1, Math.max(brkT, need / bk * 0.8)); this.brk = Math.min(this.brk || 0, brkT); }
+      if (lift === 1) this.thr = Math.min(this.thr, 0.35); else if (lift === 2) { this.thr = 0; this.brk = Math.max(this.brk || 0, 0.35); }
       inp.brake = this.brk > 0.05 ? this.brk : 0; inp.throttle = inp.brake > 0.12 ? 0 : this.thr;
+      if (car.K.thrust && !car.K.fly && this.skill < 0.96) inp.throttle *= this.skill > 0.9 ? 0.94 : 0.8;   // agua y luna: en fácil y normal no van a tope de motor
       { const o = car.bumpBy, tn = performance.now() / 1000; if (o && tn - (car.bumpT || 0) < 0.7 && o.p) {   // tocando a otro coche: levanta y se aparta (no lo arrastra)
         const d = V.sub(o.p, car.p), fw = car.forward(), ahead = V.dot(d, fw), side = d[0] * fw[2] - d[2] * fw[0];
-        if (ahead > -1.5) { inp.throttle *= ahead > 0.5 ? 0.25 : 0.55; const away = -Math.sign(side || 1) * 0.25; inp.steer = Math.max(-1, Math.min(1, inp.steer + away)); } } }
+        if (ahead > -1.5) { inp.throttle *= S ? (ahead > 0.5 ? 0.6 : 1) : ahead > 0.5 ? 0.25 : 0.55; const away = -Math.sign(side || 1) * 0.25; inp.steer = Math.max(-1, Math.min(1, inp.steer + away)); } } }
       // GP: a veces, en curvas cerradas, frena fuerte y da un toque de freno de mano para colocar el coche de lado (no en todas)
       if (car.gpMode && v > 14) { const ck = Math.floor(s / 40); if (this.hbCk !== ck) { this.hbCk = ck; this.hbGo = turn > 0.85 && race.t > 8 && Math.random() < (S ? S.flick : 0.4); }
         if (this.hbGo && inp.brake > 0.45 && Math.abs(this.steerOut) > 0.25 && !(this.hbT > 0)) { this.hbT = 0.22; this.hbGo = false; } }
@@ -558,7 +573,7 @@
       this.stuckT += dt;
       // fuera de la vista del jugador se recoloca antes (sin que se note)
       const hidden = this.hidden();
-      if (this.stuckT > (hidden ? 1.4 : 2.5)) {
+      if (this.stuckT > (hidden ? 1.4 : 1.8)) {
         const prog = this.lastS == null ? 99 : ((s - this.lastS) % line.total + line.total) % line.total;
         if (prog < 4) { this.fails++; if (this.fails >= (car.def.agile && car.lvl.custom ? (hidden ? 1 : 2) : hidden ? 2 : 4)) { this.recover(s); this.fails = 0; } else { this.revT = 1.2; this.revSteer = this.fails % 2 ? 1 : -1; } }   // a la vista intenta salir solo mucho más tiempo antes de recolocarse
         else this.fails = 0;

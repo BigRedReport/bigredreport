@@ -434,10 +434,11 @@
     KART: { seat: [-0.585, 0.19], grip: [0.118, -0.345, -0.18], foot: [0.12, -0.56, -0.62], lean: -0.2, knee: 0.25, elbow: 0.7, toe: 0.7 },
     F1: { seat: [-0.555, 0.02], grip: [0.12, -0.2, -0.56], foot: [0.09, -0.4, -1.0], lean: -0.25, knee: 0.15, elbow: 0.5, toe: 0.7 },
     MOWER: { seat: [0.86, 0.8], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
+  const riderT = def => { const T = def && RIDER[def.name]; if (!T || !def.esc) return T; const s = def.esc([0, T.seat[0], T.seat[1]]); return { ...T, seat: [s[1], s[2]], grip: def.esc(T.grip), foot: def.esc(T.foot) }; };   // (vehículos a escala)
   // articulaciones de los dos cuerpos del juego (hombro, codo, puño, cadera, rodilla y tobillo), en las unidades del modelo y contando la altura desde arriba
   const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };
   function pilotoNuevo(c, team, paint, def) {
-    const C = BRR.personaTalla(c.b === 'WOMAN', c.al, c.go), T = def && RIDER[def.name], mb = new BRR.MeshBuilder(null); let J;
+    const C = BRR.personaTalla(c.b === 'WOMAN', c.al, c.go), T = riderT(def), mb = new BRR.MeshBuilder(null); let J;
     if (T) { const hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), grip = s => loc([T.grip[0] * s, T.grip[1], T.grip[2]]), cad = loc([0, T.seat[0], T.seat[1]]); cad[1] += 0.085; let inc = T.lean || 0;
       const lejos = i => { const y = C.sy - C.cy, S = [C.sx, cad[1] + y * Math.cos(i), cad[2] - y * Math.sin(i)], g = grip(1); return Math.hypot(S[0] - g[0], S[1] - g[1], S[2] - g[2]) > (C.b1 + C.b2) * 0.96; }; while (inc < 0.95 && lejos(inc)) inc += 0.03;   // si no llega con los brazos, se echa hacia delante
       const vol = /KART|F1|MOWER/.test(def.name), toe = T.toe || 0;
@@ -478,7 +479,7 @@
       const pal = skinPal(charPalFor(team, paint), c.sk), tm = n => A.get(n + '.TM'), mk = t => { const mb = new BRR.MeshBuilder(pal); mb.addModel(t, v => place(bxf(v)), tm); mb.addModel(hatHead(c, head, v => place(hxf(v))), v => place(hxf(v)), tm); addAccs(mb, c, usedV(head).map(v => place(hxf(v)))); return R.upload(mb); };
       if (!JN) out = mk(torso); else {
         // postura con articulaciones: la cadera va al asiento, las manos a los puños y los pies a los estribos; codos y rodillas salen de lo que miden sus brazos y piernas (vale para cualquier personaje)
-        const T = RIDER[def.name], hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), P0 = v => place(bxf(v)), V0 = body.verts, U0 = body0.verts.length === V0.length ? body0.verts : V0, J = V0.slice(-6), I = U0.slice(-6), u = Math.abs(P0([0, 1, 0])[1] - P0([0, 0, 0])[1]);
+        const T = riderT(def), hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), P0 = v => place(bxf(v)), V0 = body.verts, U0 = body0.verts.length === V0.length ? body0.verts : V0, J = V0.slice(-6), I = U0.slice(-6), u = Math.abs(P0([0, 1, 0])[1] - P0([0, 0, 0])[1]);
         const add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w), sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
         const rx = (q, a) => [q[0], q[1] * Math.cos(a) - q[2] * Math.sin(a), q[1] * Math.sin(a) + q[2] * Math.cos(a)];
         const turn = (A, B) => { const a = unit(A), b = unit(B), w = cross(a, b), c = dot(a, b), k = 1 / (1 + Math.max(-0.999, c)); return q => { const wq = cross(w, q), ww = cross(w, wq); return [0, 1, 2].map(i => q[i] + wq[i] + ww[i] * k); }; };   // giro más corto que lleva A a B
@@ -3079,7 +3080,7 @@
   const EYE_Z = { QUAD: 0.45, DIRTBIKE: 0.4, KART: 0.3, F1: -0.1, SNOWBIKE: 0, JETSKI: 0, MOWER: 0 };
   // primera persona de motos, karts y cortacésped: los ojos se ponen respecto al sitio real de su manillar o volante (alto, fondo), para que el nuevo quede encima de la moto y no flotando
   const EYE = { AVISPA: [0.59, 0.37], DIRTBIKE: [0.69, 0.32], QUAD: [0.61, 0.35], SNOWBIKE: [0.78, 0.68], JETSKI: [0.99, 0.32], HOVERBIKE: [1.0, 0.55], KART: [0.08, 0.28], MOWER: [1.4, 0.83] };
-  const eyeOf = d => EYE[d.name] && d.openCab ? [0, EYE[d.name][0] - 0.25, EYE[d.name][1]] : d.openCab && d.headPos ? [d.headPos[0], d.headPos[1] + 0.02, d.headPos[2] + (EYE_Z[d.name] ?? 0.1)] : d.head;   // sitio de los ojos (en karts, fórmulas y motos, donde va el casco)
+  const eyeOf = d => EYE[d.name] && d.openCab ? (d.esc || (q => q))([0, EYE[d.name][0] - 0.25, EYE[d.name][1]]) : d.openCab && d.headPos ? [d.headPos[0], d.headPos[1] + 0.02, d.headPos[2] + (EYE_Z[d.name] ?? 0.1)] : d.head;   // sitio de los ojos (en karts, fórmulas y motos, donde va el casco)
   function camShare() { BRR.aiCams = humans.map(h => { const f = V.sub(h.cam.look, h.cam.pos), L = V.len(f) || 1; return { p: h.cam.pos, f: V.mul(f, 1 / L) }; }); }
   const mm3 = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
   // interior original (cámara de cabina): el salpicadero y el volante, colocados en la cabeza del piloto

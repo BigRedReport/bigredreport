@@ -69,9 +69,11 @@
         for (let b = 0; b < st; b++) for (let a = 0; a < st; a++) { const i = (31 - (y * st + b)) * 32 + x * st + a; let m = -1e9, s = 0; for (let k = 0; k < NG; k++) m = Math.max(m, F[k][i]); for (let k = 0; k < NG; k++) s += Math.exp((F[k][i] - m) * 3); for (let k = 0; k < NG; k++) acc[k] += Math.exp((F[k][i] - m) * 3) / s; }
         for (let k = 0; k < NG; k++) o[(y * R + x) * NG + k] = acc[k] / (st * st) * 255 + .5; }
       return o; };
+    // casillas lisas de relleno (bajo la meta, bajo los edificios): el suelo de la casilla normal más cercana
+    const LISA = new Set([224, 240, 13]), puro = new Map(), vecino = (x, z) => { for (let r = 1; r < 14; r++) { const V = new Float32Array(NG); let n = 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const X = x + a, Y = z + b; if (X < 0 || Y < 0 || X > 255 || Y > 255) continue; const t = T[512 + C[Y * 256 + X]]; if (t === 255 || t >= NT || keep[t]) continue; if (!puro.has(t)) { const o = seg(t), s = new Float32Array(NG); for (let i = 0; i < o.length; i++) s[i % NG] += o[i]; puro.set(t, s.indexOf(Math.max(...s))); } const k = puro.get(t); if (G[k].t > 7) continue; V[k]++; n++; } if (n) return V.indexOf(Math.max(...V)); } return 0; };
     const M = new Uint8Array(W * H * NG), kept = new Uint8Array(cw * ch);
     for (let z = 0; z < ch; z++) for (let x = 0; x < cw; x++) { const c = C[(z + z0) * 256 + x + x0]; let t = T[512 + c], key = t; if (t === 255 || t >= NT) key = 1000 + T[c]; let o = cache.get(key);
-      if (!o) { if (key >= 1000) { const p = T[c], dk = pal[p * 3] + pal[p * 3 + 1] + pal[p * 3 + 2] < 45; o = one(asph >= 0 && dk ? NG - 1 : nearest(p)); } else if (keep[t]) o = one(-1); else { const g = G.findIndex(q => q.ids.includes(t)); o = seg(t); } cache.set(key, o); }
+      if (!o) { if (key >= 1000) { const p = T[c], dk = pal[p * 3] + pal[p * 3 + 1] + pal[p * 3 + 2] < 45; o = one(asph >= 0 && dk ? NG - 1 : LISA.has(p) ? vecino(x + x0, z + z0) : nearest(p)); if (LISA.has(p)) { for (let y = 0; y < R; y++) M.set(o.subarray(y * R * NG, (y + 1) * R * NG), ((z * R + y) * W + x * R) * NG); continue; } } else if (keep[t]) o = one(-1); else { const g = G.findIndex(q => q.ids.includes(t)); o = seg(t); } cache.set(key, o); }
       if (key < 1000 && keep[t]) kept[z * cw + x] = 1;
       for (let y = 0; y < R; y++) M.set(o.subarray(y * R * NG, (y + 1) * R * NG), ((z * R + y) * W + x * R) * NG); }
     // se redondean las esquinas y las diagonales en todo el mapa (también entre una baldosa y la siguiente)
@@ -118,7 +120,7 @@
     // 3 asfalto: árido fino, parches y alguna grieta
     { const cr = cells(3, 77); todo((x, y) => { const g = n1(x * 170, y * 170, 170), h = n2(x * 256, y * 256, 256), a = fbm(n1, x, y, 3, 4), e = cr(x + (fbm(n2, x, y, 8, 3) - .5) * .12, y + (fbm(n1, x, y, 8, 3) - .5) * .12)[0], c = e < .010 && a > .47 ? .5 : 1; return [(g * .5 + h * .3) * .5 * c, (.58 + g * .34 + h * .3 + (a - .5) * .5) * (c < 1 ? .55 : 1)]; }); pon(3, 1.7); }
     // 4 roca: estratos rotos y fisuras
-    { const cr = cells(4, 5), c2 = cells(11, 19); todo((x, y) => { const wx = x + (fbm(n1, x, y, 4, 4) - .5) * .22, wy = y + (fbm(n2, x, y, 4, 4) - .5) * .22, A = cr(wx, wy), B = c2(wx, wy), r = 1 - Math.abs(fbm(n1, x, y, 5, 6, .55) * 2 - 1), f = fbm(n2, x, y, 24, 3); const h = A[1] * .3 + B[1] * .16 + r * .35 + f * .1 - (A[0] < .05 ? (.05 - A[0]) * 5 : 0); return [h, .34 + h * .95 + f * .25 - (A[0] < .035 ? .22 : 0) - (B[0] < .04 ? .07 : 0)]; }); pon(4, 3.6); }
+    { const cr = cells(4, 5), c2 = cells(11, 19); todo((x, y) => { const wx = x + (fbm(n1, x, y, 5, 4) - .5) * .11, wy = y + (fbm(n2, x, y, 5, 4) - .5) * .11, A = cr(wx, wy), B = c2(wx, wy), r = fbm(n1, x, y, 7, 6, .58), f = fbm(n2, x, y, 24, 3); const h = A[1] * .3 * Math.min(1, A[0] * 5) + B[1] * .2 * Math.min(1, B[0] * 4) + r * .34 + f * .14 - (A[0] < .05 ? (.05 - A[0]) * 5 : 0); return [h, .34 + h * .95 + f * .25 - (A[0] < .035 ? .22 : 0) - (B[0] < .04 ? .07 : 0)]; }); pon(4, 3.6); }
     // 5 nieve: ondulada, con brillo muy suave
     todo((x, y) => { const a = fbm(n1, x, y, 3, 5), g = n2(x * 256, y * 256, 256); return [a * .8, .93 + a * .12 + g * .05]; }); pon(5, 3.2);
     // 6 acera: losas de 2 m con su junta
