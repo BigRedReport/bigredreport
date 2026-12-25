@@ -244,7 +244,7 @@
   }
   const tileUV = t => { const { cols, P, W, H } = atlasInfo, ox = (t % cols) * P + 2, oy = (t / cols | 0) * P + 2; return [ox / W, oy / H, (ox + 32) / W, (oy + 32) / H]; };
   function freeUp(up) { if (!up) return; for (const b of up) b.tex = null; R.free(up); }
-  function uploadAtl(mb) { mb.textures.set('E3ATL', { w: 1, h: 1, data: new Uint8Array([255, 255, 255, 255]) }); const up = R.upload(mb); for (const b of up) if (b.key !== 'COLOR' && b.tex) { R.gl.deleteTexture(b.tex); const i = (R.allTex || []).indexOf(b.tex); if (i >= 0) R.allTex.splice(i, 1); b.tex = atlasTex; } return up; }
+  function uploadAtl(mb) { mb.textures.set('E3ATL', { w: 1, h: 1, data: new Uint8Array([255, 255, 255, 255]) }); const up = R.upload(mb); for (const b of up) if (b.key !== 'COLOR' && b.tex && !b.tex._keep) { R.gl.deleteTexture(b.tex); const i = (R.allTex || []).indexOf(b.tex); if (i >= 0) R.allTex.splice(i, 1); b.tex = atlasTex; } return up; }
   const CH = 32;   // casillas por trozo (8×8 trozos)
   function chunkMesh(ci, cj) {
     const mb = new BRR.MeshBuilder(null), g = mb.group('tex:E3ATL'), x0 = ci * CH, z0 = cj * CH;

@@ -231,8 +231,8 @@ def drift():
     for i in (-2, -1, 0): edgeobj('BOXES', 1, i * 37 - 4, 14)
     edgeobj('JUECES', 1, 36, 6); edgeobj('GRADA', 1, 62, 10); edgeobj('GRADA', 1, 92, 10)
     for i in range(12): edgeobj('CARPA', 1, -98 + i * 7.4, 3) if i % 3 == 0 else edgeobj('PLAZA', 1, -98 + i * 7.4, 3)
-    for i in range(-11, 12): edgeobj(['NOBORI_R', 'NOBORI_A', 'NOBORI_M'][i % 3], 0, i * 9.5, 2.5)
-    for i in range(-5, 6): edgeobj(['NOBORI_M', 'NOBORI_R', 'NOBORI_A'][i % 3], 2, i * 9, 2.5); edgeobj(['NOBORI_M', 'NOBORI_R', 'NOBORI_A'][i % 3], 3, i * 9, 2.5)
+    for i in range(-11, 12): edgeobj(['BANDE_R', 'BANDE_A', 'BANDE_M'][i % 3], 0, i * 9.5, 2.5)
+    for i in range(-5, 6): edgeobj(['BANDE_M', 'BANDE_R', 'BANDE_A'][i % 3], 2, i * 9, 2.5); edgeobj(['BANDE_M', 'BANDE_R', 'BANDE_A'][i % 3], 3, i * 9, 2.5)
     for sx in (-1, 1):
         for sy in (-1, 1): p = c + np.array([sx * (e[0] + 6), sy * (e[1] + 6)]); s.put('FOCO', p, c - p, k=1.5); [s.put(['CONTEN_R', 'CONTEN_A', 'CONTEN_V'][j % 3], p + np.array([sx * (8 + (j // 3) * 0), sy * (2 + (j % 3) * 2.7)]), np.array([0, 1.]), y=2.6 * (j // 3)) for j in range(5)]
     edgeobj('MAQ_R', 1, 26, 3); edgeobj('MAQ_A', 1, 27.4, 3); edgeobj('TORII', 1, 118, 16)
@@ -305,7 +305,7 @@ def small(key, id, seed, th, w=20):
 GR, BX = ('GRADA', 29.2, 9), ('BOXES', 37, 14)
 def ye():
     P = [('CARPA', 7, 4), ('PUBLICO_1', 6.4, 3), ('PUBLICO_2', 6.4, 3), ('CARPA', 7, 4), ('PUBLICO_3', 6.4, 3), ('CARAVANA', 10, 7)]
-    s = small('ye', 'brrdrift-ye', 41, dict(amp=(8, 34), g=([58, 88, 38], [44, 70, 30], [92, 110, 52]), ar=[112, 108, 98], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['NOBORI_R', 'NOBORI_M'], lados=[[GR], [('JUECES', 10, 6), BX, GR], P, P], islas=[], ai=[('PIEDRA_G1', .6, 1.4), ('MXT_PI3', 3, 5)], ni=60, arb=[('PI', 21, 7, 14), ('PI', 21, 7, 14), ('HO', 20, 6, 10)], nt=1100, lejos=(330, ([40, 64, 30], [58, 84, 40]), 190)))
+    s = small('ye', 'brrdrift-ye', 41, dict(amp=(8, 34), g=([58, 88, 38], [44, 70, 30], [92, 110, 52]), ar=[112, 108, 98], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['BANDE_R', 'BANDE_M'], lados=[[GR], [('JUECES', 10, 6), BX, GR], P, P], islas=[], ai=[('PIEDRA_G1', .6, 1.4), ('MXT_PI3', 3, 5)], ni=60, arb=[('PI', 21, 7, 14), ('PI', 21, 7, 14), ('HO', 20, 6, 10)], nt=1100, lejos=(330, ([40, 64, 30], [58, 84, 40]), 190)))
     return s, dict(name='La Ye', base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=11.4, lat=47.2, placeName='La Ye', place='Austria', desc='Circuito en forma de Y al pie de los Alpes: cinco horquillas seguidas, sin respiro')
 def patio(s):
     # patio de contenedores: calles rectas, con pilas de una a tres alturas
@@ -320,15 +320,15 @@ def patio(s):
     s.objs = [o for o in s.objs if not (o['n'].startswith('MXT') and any(abs(o['x'] * 8 - q[0]) < 17 and abs(o['z'] * 8 - q[1]) < 9 for q in keep))]
 def poligono():
     K = [('CONTEN_R', 7, 5), ('CONTEN_A', 7, 5), ('PUBLICO_1', 7, 3), ('CONTEN_V', 7, 5), ('CONTEN_A', 7, 5), ('PUBLICO_2', 7, 3)]
-    s = small('poligono', 'brrdrift-poligono', 53, dict(extra=patio, pad=-400, amp=(0, 3), g=([104, 103, 98], [90, 89, 86], [112, 108, 92]), ar=[86, 86, 86], bar=['JERSEY_W', 'JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['NOBORI_A', 'NOBORI_M'], lados=[[BX, ('CONTEN_A', 7, 6), ('CONTEN_R', 7, 6)], [GR, ('CONTEN_V', 7, 6)], K, K], islas=[('CONTEN_R', 3.2), ('CONTEN_A', 3.2), ('JUECES', 3.5), ('CONTEN_V', 3.2)], ai=[('PILAN', 1, 1.2), ('CONO', 1, 1.3)], ni=70, arb=[('HO', 20, 6, 9), ('HO', 20, 6, 9), ('HO', 20, 5, 8)], nt=130, lejos=(26, ([96, 104, 74], [112, 116, 84]), 0)))
+    s = small('poligono', 'brrdrift-poligono', 53, dict(extra=patio, pad=-400, amp=(0, 3), g=([104, 103, 98], [90, 89, 86], [112, 108, 92]), ar=[86, 86, 86], bar=['JERSEY_W', 'JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['BANDE_A', 'BANDE_M'], lados=[[BX, ('CONTEN_A', 7, 6), ('CONTEN_R', 7, 6)], [GR, ('CONTEN_V', 7, 6)], K, K], islas=[('CONTEN_R', 3.2), ('CONTEN_A', 3.2), ('JUECES', 3.5), ('CONTEN_V', 3.2)], ai=[('PILAN', 1, 1.2), ('CONO', 1, 1.3)], ni=70, arb=[('HO', 20, 6, 9), ('HO', 20, 6, 9), ('HO', 20, 5, 8)], nt=130, lejos=(26, ([96, 104, 74], [112, 116, 84]), 0)))
     return s, dict(name='El Polígono', base='CITY1', laps=4, off='asfalto', kerbs=1, hora='dia', lon=4.4, lat=51.9, placeName='El Polígono', place='Países Bajos', desc='Entre contenedores del puerto: recta larga, espiral cerrada y mucho hormigón')
 def mixto():
     P = [('PUBLICO_1', 6.4, 3), ('PUBLICO_3', 6.4, 3), ('CARPA', 7, 4), ('CARAVANA', 10, 7), ('PUBLICO_2', 6.4, 3)]; D = (.372, .86)
-    s = small('mixto', 'brrdrift-mixto', 67, dict(dirt=[D], amp=(3, 16), g=([82, 92, 44], [66, 78, 36], [128, 104, 66]), ar=[116, 100, 78], bar=['JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['NOBORI_R', 'NOBORI_A'], lados=[P, [GR, BX, ('JUECES', 10, 6)], P, P], islas=[('DEPOSITO', 3), ('CHATARRA', 2.4)], ai=[('PIEDRA_G1', .5, 1.2), ('MXT_HO4', 2.5, 4), ('PILAN', 1, 1.2)], ni=70, arb=[('PI', 21, 7, 13), ('HO', 20, 6, 11), ('OT', 8, 6, 10), ('AM', 3, 6, 10)], nt=1000, lejos=(90, ([52, 72, 34], [72, 90, 42]), 0)))
+    s = small('mixto', 'brrdrift-mixto', 67, dict(dirt=[D], amp=(3, 16), g=([82, 92, 44], [66, 78, 36], [128, 104, 66]), ar=[116, 100, 78], bar=['JERSEY_W', 'JERSEY_R'], chev='CHEV_', ban=['BANDE_R', 'BANDE_A'], lados=[P, [GR, BX, ('JUECES', 10, 6)], P, P], islas=[('DEPOSITO', 3), ('CHATARRA', 2.4)], ai=[('PIEDRA_G1', .5, 1.2), ('MXT_HO4', 2.5, 4), ('PILAN', 1, 1.2)], ni=70, arb=[('PI', 21, 7, 13), ('HO', 20, 6, 11), ('OT', 8, 6, 10), ('AM', 3, 6, 10)], nt=1000, lejos=(90, ([52, 72, 34], [72, 90, 42]), 0)))
     return s, dict(name='Mixto', dirt=[list(D)], base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=25.7, lat=62.2, placeName='Mixto', place='Finlandia', desc='Mitad asfalto y mitad tierra: sales del asfalto negro y sigues de lado entre polvo')
 def espiral():
-    P = [('CARPA', 7, 4), ('PUBLICO_2', 6.4, 3), ('NOBORI_M', 3, 3), ('PUBLICO_1', 6.4, 3), ('PUBLICO_3', 6.4, 3), ('MAQ_R', 3, 3)]
-    s = small('espiral', 'brrdrift-espiral', 79, dict(amp=(4, 18), g=([64, 100, 42], [50, 82, 34], [78, 112, 48]), ar=[120, 117, 110], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['NOBORI_R', 'NOBORI_A', 'NOBORI_M'], lados=[[GR, GR, ('PANTALLA', 14, 10)], [BX, GR, ('JUECES', 10, 6)], [GR, ('PUBLICO_1', 6.4, 3)], P], islas=[('MOLINO', 2)], ai=[('MXT_HO2', 2.5, 4.5), ('MXT_AM1', 2.5, 4), ('PIEDRA_G1', .5, 1)], ni=50, arb=[('HO', 20, 6, 11), ('PI', 21, 7, 12), ('AM', 3, 6, 9)], nt=800, lejos=(110, ([54, 82, 36], [74, 102, 48]), 0)))
+    P = [('CARPA', 7, 4), ('PUBLICO_2', 6.4, 3), ('BANDE_M', 3, 3), ('PUBLICO_1', 6.4, 3), ('PUBLICO_3', 6.4, 3), ('MAQ_R', 3, 3)]
+    s = small('espiral', 'brrdrift-espiral', 79, dict(amp=(4, 18), g=([64, 100, 42], [50, 82, 34], [78, 112, 48]), ar=[120, 117, 110], bar=['JERSEY_R', 'JERSEY_W'], chev='CHEVR_', ban=['BANDE_R', 'BANDE_A', 'BANDE_M'], lados=[[GR, GR, ('PANTALLA', 14, 10)], [BX, GR, ('JUECES', 10, 6)], [GR, ('PUBLICO_1', 6.4, 3)], P], islas=[('MOLINO', 2)], ai=[('MXT_HO2', 2.5, 4.5), ('MXT_AM1', 2.5, 4), ('PIEDRA_G1', .5, 1)], ni=50, arb=[('HO', 20, 6, 11), ('PI', 21, 7, 12), ('AM', 3, 6, 9)], nt=800, lejos=(110, ([54, 82, 36], [74, 102, 48]), 0)))
     return s, dict(name='La Espiral', base='CITY1', laps=4, off='tierra', kerbs=1, hora='dia', lon=9.9, lat=51.3, placeName='La Espiral', place='Alemania', desc='Curvas largas que se van cerrando hacia el centro, con las gradas encima')
 
 F = {'rr': redrock, 'km': kami, 'dt': drift, 'ye': ye, 'pg': poligono, 'mx': mixto, 'es': espiral}; CF = H + '/pistas.json'; T = json.load(open(CF)) if os.path.exists(CF) else {}

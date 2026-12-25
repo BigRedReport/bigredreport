@@ -205,6 +205,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
         if (key !== 'COLOR') {
           const name = (key.startsWith('tex:') ? key.slice(4) : key).split('#')[0], img = mb.textures.get(name);
           if (!img) continue;
+          if (img.shared && img.gl) texs.set(name, img.gl);   // una textura común a muchas mallas (vallas publicitarias)
           if (!texs.has(name)) {
             const w = img.w || 256, h = img.h || 192, data = img.data || img;
             const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -213,7 +214,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, (img.terrain ? 3 : 2) + Math.max(0, Math.round(Math.log2(w / (img.terrain ? 768 : 256)))));   /* texturas nítidas ×2/×4: más niveles de mipmap */
             if (img.wrap) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 8); }   // se repite (asfalto de los circuitos propios)
             gl.generateMipmap(gl.TEXTURE_2D);
-            if (img.smooth) t._smooth = true; if (img.led) t._led = true; if (img.gdet) t._gd = true; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t);
+            if (img.smooth) t._smooth = true; if (img.led) t._led = true; if (img.gdet) t._gd = true; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t); if (img.shared) { img.gl = t; t._keep = true; const X = gl.getExtension('EXT_texture_filter_anisotropic'); if (X) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
           }
           tex = texs.get(name);
         }
@@ -227,14 +228,14 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
         out.push({ vao, n: g.pos.length / 3, tex, pbuf, bufs, base: g.pos, key });   // base/pbuf: para abollar la carrocería
       }
       gl.bindVertexArray(null);
-      (this.allTex = this.allTex || []).push(...texs.values());
+      (this.allTex = this.allTex || []).push(...[...texs.values()].filter(t => !t._keep));
       return out;
     }
     // libera en la tarjeta gráfica lo que subió upload() (mallas y texturas del circuito anterior). Sin esto cada carrera dejaba
     // sus texturas ocupando memoria de vídeo (unos 80 MB con las texturas HD) hasta que el navegador quisiera limpiarlas
     free(up) {
       const gl = this.gl; if (!up) return; const texs = new Set();
-      for (const m of up) { if (!m || m.freed) continue; m.freed = true; if (m.vao) gl.deleteVertexArray(m.vao); for (const b of m.bufs || []) gl.deleteBuffer(b); if (m.tex) texs.add(m.tex); m.vao = null; m.bufs = null; m.pbuf = null; m.base = null; m.n = 0; }
+      for (const m of up) { if (!m || m.freed) continue; m.freed = true; if (m.vao) gl.deleteVertexArray(m.vao); for (const b of m.bufs || []) gl.deleteBuffer(b); if (m.tex && !m.tex._keep) texs.add(m.tex); m.vao = null; m.bufs = null; m.pbuf = null; m.base = null; m.n = 0; }
       for (const t of texs) { gl.deleteTexture(t); if (this.allTex) { const i = this.allTex.indexOf(t); if (i >= 0) this.allTex.splice(i, 1); } }
     }
     setFilter(t) {
@@ -391,9 +392,9 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);
       for (const b of batches) {
         if (!b.vao) continue;   // (malla ya liberada)
-        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && this.relief ? 1 : 0);
+        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && this.relief ? 1 : 0); const flat = b.tex && b.tex._keep && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
-        gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+        gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); if (flat) gl.uniform1f(this.U.relief, this.relief);
       }
     }
   };

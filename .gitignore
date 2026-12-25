@@ -2,3 +2,4 @@ descargas/
 tools/drift/pistas.json
 tools/gp/pistas.json
 tools/karts/pistas.json
+__pycache__/

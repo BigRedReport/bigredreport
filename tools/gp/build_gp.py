@@ -132,7 +132,7 @@ def suzuka():
             if s.dist(q) > 60: break
         for v in range(26, s.n - 30, 58):
             for sg in (1, -1): p = s.side(v, sg * (E['ro'][sg][v] + 7)); s.dist(p) > 20 and s.rnd.random() < .45 and not any(math.hypot(p[0] - q[0], p[1] - q[1]) < q[2] + 3 for q in s.block) and s.put('SAKURA', p, k=s.rnd.uniform(1.2, 1.9))
-        for v in range(20, 420, 17): p = s.side(v, -E['ps'] * (E['ro'][-E['ps']][v] + 1.8)); s.put(['NOBORI_R', 'NOBORI_A', 'NOBORI_M'][v % 3], p, -s.T[v])
+        for v in range(20, 420, 17): p = s.side(v, -E['ps'] * (E['ro'][-E['ps']][v] + 1.8)); s.put(['BANDE_R', 'BANDE_A', 'BANDE_M'][v % 3], p, -s.T[v])
         return E['img']
     s = track('suz', 'brrgp-suzuka', dict(k=1.0, w=14, seed=101, bridge=6, hills=(7, 22, 0), rail=9, esc=13, g=([62, 96, 38], [48, 80, 30], [84, 112, 48]), mow=[82, 122, 50], gravel=[176, 164, 138], ar=[118, 114, 102], pit=-1, pits=(-130, 120), extra=ex, crowd=.8, arb=[(2700, 26, [HO, HO, PI, OT, AM], 4, bosque(.44))], far=far(120, 8, 5), fc=([46, 76, 32], [66, 98, 44], [96, 104, 90], 0)))
     return s, dict(name='Suzuka', laps=2, bridge=1, bridgeH=6, lon=136.5, lat=34.8, place='Japón', desc='El ocho japonés: eses rápidas, puente sobre la pista y la noria junto a la recta')
