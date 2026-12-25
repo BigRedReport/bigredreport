@@ -8,6 +8,12 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.7.2**
+- Motocross: new trees, cacti, palms and rocks on all ten maps, with shadows.
+- Motocross: detailed grass, dirt, sand and rock ground, and water with waves and foam on the maps with a sea.
+- Routes, jumps and records stay the same. The "Ground and edges" and "Trees and plants" options now cover motocross too.
+- Fixed: the copy saved for offline play was missing the renewed maps' files.
+
 **What's new in 1.7.1**
 - Rivals: better lines in Grand Prix, F1 and karting, hardly any needless braking, and clean starts. On the water and space maps they are faster, and the chosen difficulty matters more.
 - Karting, Grand Prix and F1 handling: the steering responds across its whole range, the car straightens up sooner and turns better under braking. There is a little more grip, so lap times may drop slightly.

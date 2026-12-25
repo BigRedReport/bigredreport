@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.7.2:** árboles, piedras, suelos y agua nuevos en los mapas de motocross.
 - **1.7.1:** rivales más listos, mejor conducción en karting, Grand Prix y F1, lava animada y arreglos en montañas, pirámides y puentes.
 - **1.7:** mapas originales renovados (suelos, árboles, objetos, edificios, paisaje y ambiente), agua nueva y cada parte a elegir entre nueva o como en 1995.
 - **1.6:** vehículos y personajes rehechos (los de 1995 siguen ahí), circuitos de Grand Prix, F1 y karting rehechos, Mónaco, pistas nuevas de Drift, llantas nuevas y menú de Navidad.
