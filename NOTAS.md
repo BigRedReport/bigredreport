@@ -7,6 +7,13 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.1**
+- Garaje rediseñado: vista grande del coche que se gira arrastrando, apartados, llantas con miniatura, colores a la vista y botones «Al azar», «De serie» y «Copiar a todos los vehículos». Solo aparecen los cambios que le van a cada vehículo.
+- Semáforos de salida: rojo, ámbar y verde con el 3, 2, 1 en los 20 mapas originales que los tienen, y también en el pórtico del creador de circuitos.
+- Marte y Venus: los puentes ya se ven al pasar por debajo, los tubos llegan de torre a torre y las torres tienen su base.
+- El Bambino y el Montés 4x4 recuperan sus proporciones, la lancha neumática se lleva solo con la palanca del motor, y los dos cascos son nuevos.
+- Los paneles de flecha vuelven a ser negros y blancos. Los choques y los récords son los mismos.
+
 **Novedades de la 1.8**
 - Mapas originales: las vallas de madera, los anuncios, los paneles de flecha y los guardarraíles forman filas continuas que siguen la cuesta, sin escalones ni huecos, y sus postes llegan al suelo.
 - Señales de dirección nuevas: flechas y galones blancos sobre rojo, y rombos amarillos y negros. Los anuncios se ven lisos, como impresos.
