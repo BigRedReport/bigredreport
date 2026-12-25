@@ -266,4 +266,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Drift: Red Rock Canyon nuevo, Kami Road y Drift track rehecho (1.5)
 - [x] Vehículos, personajes y llantas con modelos nuevos, circuitos de GP, F1 y karting rehechos, Mónaco y menú de Navidad (1.6)
 - [x] Mapas originales renovados: suelos, árboles, objetos, edificios, paisaje, ambiente y agua (1.7)
+- [x] Rivales y conducción de karting, Grand Prix y F1 mejorados, lava animada y arreglos de los mapas (1.7.1)
 - [ ] Ideas: modo fútbol (tipo Rocket League)

@@ -8,6 +8,15 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.7.1**
+- Rivals: better lines in Grand Prix, F1 and karting, hardly any needless braking, and clean starts. On the water and space maps they are faster, and the chosen difficulty matters more.
+- Karting, Grand Prix and F1 handling: the steering responds across its whole range, the car straightens up sooner and turns better under braking. There is a little more grip, so lap times may drop slightly.
+- The lunar buggy no longer spins on bumps.
+- Animated lava, with glow, embers and smoke.
+- New chequered finish line, and no more trees on the track.
+- Mountains without stretched textures, Egyptian pyramids without loose corners, rebuilt bridges on the water maps and round stars on the Moon.
+- The two small city cars and the Mínimo 50 have their proportions back; the hovercraft and the hoverbike are slightly smaller, and the hovercraft fits under the bridges.
+
 **What's new in 1.7**
 - All 25 maps from the original game, renewed: detailed ground, natural edges, new trees, plants and trackside objects. Routes and records stay the same.
 - New buildings in cities and villages, with windows that light up at night.
