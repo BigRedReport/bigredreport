@@ -287,7 +287,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, (img.terrain ? 3 : 2) + Math.max(0, Math.round(Math.log2(w / (img.terrain ? 768 : 256)))));   /* texturas nítidas ×2/×4: más niveles de mipmap */
             if (img.wrap) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 8); }   // se repite (asfalto de los circuitos propios)
             gl.generateMipmap(gl.TEXTURE_2D);
-            if (img.smooth) t._smooth = true; if (img.tinte) t._tin = true; if (img.led) t._led = true; if (img.gdet) t._gd = img.agua ? 2 : 1; if (img.suelo) t._su = this.subeSuelo(img.suelo); if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t); if (img.shared) { img.gl = t; t._keep = true; const X = gl.getExtension('EXT_texture_filter_anisotropic'); if (X) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
+            if (mb.planos && mb.planos.has(name)) t._plano = true; if (img.smooth) t._smooth = true; if (img.tinte) t._tin = true; if (img.led) t._led = true; if (img.gdet) t._gd = img.agua ? 2 : 1; if (img.suelo) t._su = this.subeSuelo(img.suelo); if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t); if (img.shared) { img.gl = t; t._keep = true; const X = gl.getExtension('EXT_texture_filter_anisotropic'); if (X) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
           }
           tex = texs.get(name);
         }
@@ -483,7 +483,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);
       for (const b of batches) {
         if (!b.vao || (b.esf && !this.seVe(b.esf))) continue;   // (malla ya liberada, o fuera de la vista)
-        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : b.tex._tin ? 4 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && b.tex._keep && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
+        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : b.tex._tin ? 4 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && (b.tex._keep || b.tex._plano) && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
         const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, su.foto ? 2 : 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
         gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); if (flat) gl.uniform1f(this.U.relief, this.relief); if (su) gl.uniform1f(this.U.su, 0);
