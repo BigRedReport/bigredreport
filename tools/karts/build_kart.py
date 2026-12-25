@@ -132,14 +132,43 @@ def benidorm():
     return k.end(), dict(name='Benidorm', laps=8, lon=-.12, lat=38.55, place='Alicante', desc='Corto y sin respiro, con los rascacielos al fondo y barreras naranjas')
 
 def orihuela():
-    k = K('oh', 'brrkart-orihuela', dict(w=8.5, z=flat, seed=31, rail=3.2, hills=(.8, 2), g=([150, 134, 84], [128, 126, 68], [168, 146, 98]), ar=[164, 146, 108], kerb=(RED, WHI, None), far=far(80, 8, 13), fc=([154, 136, 88], [130, 128, 70], [142, 126, 96])))
-    k.barrier(lambda f, sg, e: [('KPILA_M', 0)] if e and int(f * 26) % 4 == 0 else [('KTUBO_R', 0)])
-    k.put('KTALLER_W', .0, -20, 13); k.put('KBAR_OH', .045, -20, 9); k.put('KFILA', .022, -11, 5); k.put('KMETA', .004, 8, 2); k.put('PANTALLA', .1, -15, 7, face=-k.s.T[k.i(.1)], k=.6)
-    for j, f in enumerate((.13, .3, .68, .8)): k.put('KCARTEL_%d' % (j * 2 + 1), f, 10.5 if f != .8 else 10.5, 3)
-    for f, o in ((.2, 13), (.4, -9.5), (.73, 13), (.86, -9), (.31, 13)): k.put('KFOCO', f, o, 2.5)
-    k.rowout('PALMERA', .07, .16, -1, 15, 14, k=.95); k.rowout('PALMERA', .55, .72, 1, 15, 14, k=.95)
-    k.trees(210, 8, [('PALMERA', 0, .7, 1.15), PI, HO, ('PINO', 0, .6, 1)], 6)
-    return k.end(), dict(name='Orihuela', laps=4, lon=-.72, lat=37.94, place='Alicante', desc='Dos rectas pegadas, horquillas a los dos lados y palmeras')
+    s_ = {}
+    def over(k):   # islas pintadas de verde y rejilla de salida
+        s = k.s; ro = np.where(k.sg > 0, k.off[1][s.Ii], k.off[-1][s.Ii]); ex = np.zeros((IM, IM), bool); st = IM // 256; g = np.array([[k.ext((x * s.px, y * s.px)) for x in range(0, IM, st)] for y in range(0, IM, st)]); ex = np.kron(g, np.ones((st, st))) > 0
+        k.paint([74, 124, 92], (~ex) * ss(k.half + 2.3, k.half + 3, s.Di) * .9)
+    k = K('oh', 'brrkart-orihuela', dict(w=8.5, z=flat, seed=31, rail=2.7, hills=(.6, .8), g=([142, 130, 88], [122, 122, 72], [156, 140, 100]), ar=[132, 126, 112], kerb=([206, 180, 82], [62, 116, 160], None), kw=1.75, over=over, far=far(45, 8, 13), fc=([146, 132, 90], [122, 124, 72], [142, 128, 100])))
+    s = k.s; n = s.n; A = s.C[0]; d = np.hypot(*(s.C - A).T); d[:n // 6] = 1e9; d[-n // 6:] = 1e9; jb = int(d.argmin()); fb = jb / n; print('  la otra recta pasa por', round(fb, 3), 'a', round(float(d[jb]), 1))
+    def st(f, sg, e):
+        c = 'KRAIL_Y' if int(f * n * s.L / s.L / 5) % 2 else 'KRAIL_A'
+        if e and .595 < f < .64: return [('JERSEY_R', 0)] if int(f * n) % 3 != 9 else None
+        if e and fb + .015 < f < .56: return [(c.replace('_', '_P'), 0)]
+        return [(c, 0)]
+    k.barrier(st)
+    # montones de ruedas en el vértice de las curvas
+    for a, b, m, q in s.curves(1 / 26, 4):
+        sg = -1 if q > 0 else 1
+        for o in (k.half + 4.9, k.half + 6.2):
+            p = s.side(m, sg * o)
+            if s.dist(p) > k.half + 4.3 and not k.ext(p): s.put('KMONTON', p, s.T[m]); s.put('KTORRER', p + s.R[m] * sg * 3, s.T[m]) if s.dist(p + s.R[m] * sg * 3) > k.half + 3.8 else None; break
+    mid = (A + s.C[jb]) / 2 + s.T[0] * 13;   # un poco después de la pancarta de salida
+    s.put('KPASA', mid, s.T[0]); s.block.append((*(A - s.R[0] * 24), 6)); s.block.append((*(s.C[jb] + s.R[0] * 24), 6)); s.block += [(*(A - s.R[0] * 15), 4), (*(s.C[jb] + s.R[0] * 15), 4)]
+    p = mid - s.T[jb] * -2.2; s.put('KMARCA', mid - s.T[jb] * 2.4, -s.T[jb])
+    # boxes cubiertos, bar y terraza, por fuera de la recta de meta
+    k.put('KTALLER_A', .045, -20, 13); k.put('KFILA', .038, -10.6, 5); k.put('KFILA', .052, -10.6, 5); k.put('KBAR_OH', .085, -19, 9)
+    for f, o in ((.075, -10.5), (.095, -10.8), (.105, -11.4), (.068, -11.4)): k.put('KSOMBRI', f, o, 1.5)
+    k.put('KMONO', .135, -27, 5); k.put('KMONO', .955, -24, 5); k.put('PANTALLA', .5, 0, 0) if 0 else None
+    k.rowout('KSETO', .13, .205, -1, 11.6, 1); k.rowout('KCUADROS', .562, .592, -1, 9.4, 1); k.rowout('KRED', .642, .77, -1, 15, 3)
+    k.put('KCASA', .475, -17, 8); k.put('KCASA', .805, -18, 8); k.put('KCASA', .54, -18, 8)
+    k.rowout(['MXT_HO1', 'MXT_HO5', 'MXT_HO9', 'MXT_HO12'], fb + .02, .56, -1, 15.5, 4, k=lambda: s.rnd.uniform(3, 4.6)); k.rowout(['MXT_HO3', 'MXT_HO7'], .78, .85, -1, 15.5, 4, k=lambda: s.rnd.uniform(3, 4.4))
+    for j, (f, o) in enumerate(((.18, -13.5), (.35, -12), (.6, -12.5), (.9, -12))): k.put('KCARTEL_%d' % (j * 2 + 1), f, o, 3)
+    for f, o in ((.02, -13), (.16, -14), (.33, -12.5), (.6, -15), (.73, -12), (.88, -13)): k.put('KFOCO', f, o, 2.5)
+    R = s.rnd
+    for q in range(34):   # urbanizaciones alrededor
+        a = R.uniform(0, 6.28); r = R.uniform(.4, .52) * s.L; p = np.clip(np.array([s.L / 2 + math.cos(a) * r, s.L / 2 + math.sin(a) * r]), 10, s.L - 12)
+        if s.dist(p) < 38 or any(math.hypot(p[0] - z[0], p[1] - z[1]) < z[2] + 9 for z in s.block): continue
+        s.put(R.choice(['EDIF_1', 'EDIF_2', 'KCASA', 'KCASA', 'EDIF_3']), p, s.C[int(s.tree.query(p)[1])] - p, k=R.uniform(.6, .85)); s.block.append((*p, 9))
+    k.trees(190, 9, [('PALMERA', 0, .7, 1.15), ('HO', 27, 2.4, 4), ('PI', 18, 1.8, 3), ('PALMERA', 0, .6, 1)], 6)
+    return k.end(), dict(name='Orihuela Costa', laps=4, lon=-.72, lat=37.94, place='Alicante', desc='Dos rectas pegadas bajo la pasarela de meta y curvas entre ruedas azules y amarillas')
 
 def lamanga():
     def over(k): k.paint([206, 186, 142], (np.hypot(k.X - k.p(140, 122)[0], k.Y - k.p(140, 122)[1]) < 16) * (k.s.Di > k.half + 1.8) * .9)
