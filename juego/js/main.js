@@ -6,7 +6,7 @@
   try { R = new BRR.Renderer(canvas); } catch (e) { $('err').textContent = e.message; return; }
 
   // ---------- opciones ----------
-  const DEF = { autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
+  const DEF = { autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
   let opt = { ...DEF };
   // perfiles: cada uno guarda sus ajustes, récords, campeonato y estadísticas aparte (claves con @perfil)
   let PROF = ''; try { PROF = localStorage.getItem('brr_profile') || ''; } catch (e) { }
@@ -26,6 +26,7 @@
   if (typeof opt.logo === 'string' && opt.logo.startsWith('x:') && !(BRR.LOGOS_EXTRA || []).some(l => 'x:' + l.id === opt.logo)) opt.logo = 0;
   opt.damage = '1';   // los daños son parte del juego (ya no es una opción)
   opt.menu = 'moderno';   // el menú clásico se retiró: siempre el menú moderno (el juego original sigue en «Juego original (1995)»)
+  if (!opt.pers) opt.pers = opt.vround === 'original' ? 'original' : 'nuevos'; if (opt.body === 2) { opt.body = 0; opt.alto = -100; } else if (opt.body === 3) { opt.body = 0; opt.gordo = 100; }   // (cuerpos de niño y grandullón de antes: ahora son la talla)
   setTimeout(() => applyAccess(), 0); BRR.texHD = opt.filter !== 'nearest'; BRR.flatGround = opt.ground === 'original'; BRR.roundCars = opt.vround !== 'original'; BRR.newClouds = opt.clouds !== 'originales';   BRR.menuImg = opt.menuImg || 'hd'; document.body.classList.toggle('img-pixel', BRR.menuImg === 'pixel');
   const save = () => ST.set('brr_opt', JSON.stringify(opt));
   function bindOptions() {
@@ -38,7 +39,7 @@
     for (const k of ['vsfx', 'vmusic', 'vvoice', 'vmaster', 'vengine', 'vui', 'vamb']) { const el = $('o_' + k); el.value = opt[k]; const sv = () => { const v = $('o_' + k + '_v'); if (v) v.textContent = opt[k] + '%'; }; sv(); el.oninput = () => { opt[k] = +el.value; sv(); applyVol(); save(); }; }
     // ajustes nuevos: listas y casillas que solo se guardan (se leen donde se usan)
     { const el = $('o_lang'); el.innerHTML = Object.entries(BRR.LANGS).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); el.value = BRR.lang(); el.onchange = () => BRR.setLang(el.value); }
-    for (const k of ['ssao', 'relief', 'bloom', 'gloss', 'engSnd', 'fxs', 'aa', 'parts', 'fpslim', 'hudw', 'hudstyle', 'aiPack', 'touch', 'speedo', 'rumble', 'msrc', 'rivLook', 'menuImg', 'cb', 'uiz', 'assist', 'ground', 'vround', 'clouds', 'modeMusic']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; save(); applyHud(); applyVol(); if (k === 'clouds') BRR.newClouds = opt.clouds !== 'originales'; if (k === 'fxs' && fx) fx.orig = opt.fxs !== 'moderno'; if (k === 'ssao') R.ssao = opt.ssao === 'no' ? 0 : 1; if (k === 'relief') R.relief = opt.relief === 'no' ? 0 : 1; if (k === 'bloom') R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9; if (k === 'vround') { BRR.roundCars = opt.vround !== 'original'; if (typeof qvLoad === 'function') qvLoad(); } if (k === 'ground') { BRR.flatGround = opt.ground === 'original'; if (BRR.lvlCache) BRR.lvlCache.clear && BRR.lvlCache.clear(); } if (k === 'cb' || k === 'uiz') { applyAccess(); showTeamHead(); renderHomeProf(); } if (k === 'menuImg') { document.body.classList.toggle('img-pixel', opt.menuImg === 'pixel'); $('o_menuImg_n').hidden = false; } if (k === 'aa') R.fxaa = opt.aa === '1'; if (k === 'msrc' && state === 'menu') { if (audio) audio.stopMusic(); menuMusic(); } }; }
+    for (const k of ['ssao', 'relief', 'bloom', 'gloss', 'engSnd', 'fxs', 'aa', 'parts', 'fpslim', 'hudw', 'hudstyle', 'aiPack', 'touch', 'speedo', 'rumble', 'msrc', 'rivLook', 'menuImg', 'cb', 'uiz', 'assist', 'ground', 'vround', 'pers', 'clouds', 'modeMusic']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; save(); applyHud(); applyVol(); if (k === 'clouds') BRR.newClouds = opt.clouds !== 'originales'; if (k === 'fxs' && fx) fx.orig = opt.fxs !== 'moderno'; if (k === 'ssao') R.ssao = opt.ssao === 'no' ? 0 : 1; if (k === 'relief') R.relief = opt.relief === 'no' ? 0 : 1; if (k === 'bloom') R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9; if (k === 'vround') { BRR.roundCars = opt.vround !== 'original'; if (typeof qvLoad === 'function') qvLoad(); } if (k === 'pers') { for (const q in front || {}) if (/^(hd|ch)[{\[]/.test(q)) delete front[q]; if (front) makeHeads().then(() => { showTeamHead(); renderHomeProf(); }); } if (k === 'ground') { BRR.flatGround = opt.ground === 'original'; if (BRR.lvlCache) BRR.lvlCache.clear && BRR.lvlCache.clear(); } if (k === 'cb' || k === 'uiz') { applyAccess(); showTeamHead(); renderHomeProf(); } if (k === 'menuImg') { document.body.classList.toggle('img-pixel', opt.menuImg === 'pixel'); $('o_menuImg_n').hidden = false; } if (k === 'aa') R.fxaa = opt.aa === '1'; if (k === 'msrc' && state === 'menu') { if (audio) audio.stopMusic(); menuMusic(); } }; }
     { const el = $('o_modeVol'); el.value = opt.modeVol ?? 80; const sv = () => $('o_modeVol_v').textContent = (opt.modeVol ?? 80) + '%'; sv(); el.oninput = () => { opt.modeVol = +el.value; sv(); save(); if (audio && audio.stream) { audio.streamK = opt.modeVol / 100; audio.setVolumes({}); } }; }
     $('o_modeMusic').addEventListener('change', () => { if (!audio || !(state === 'race' || state === 'pause') || !modeKind(curLevelId)) return; audio.stopMusic(); if (!modeMusic(curLevelId)) audio.playMusic(Math.abs([...String(curLevelId)].reduce((a, c) => a * 31 + c.charCodeAt(0), 0))); });   // se cambia al momento, también en pausa
     { const el = $('o_kjToon'); el.checked = !opt.kjNoToon; el.onchange = () => { opt.kjNoToon = !el.checked; save(); if (R && state === 'race') R.toon = !opt.kjNoToon && isKanjoLevel(curLevelId); }; }   /* cel shading en el Kanjo Loop: activado de serie */
@@ -267,9 +268,9 @@
   }
   // ---------- caras de los pilotos de cada equipo (TEAMS.TEA), renderizadas a imagen ----------
   // personajes: cuerpo (BLOKE/WOMAN + color del equipo) y cabeza (HEAD1x, 2, 3, 4x, 5, 6) de CHARSCN con su paleta (DRIVER.RAW)
-  const CHARS = [{ b: 'BLOKE', h: 'HEAD1', v: 1 }, { b: 'BLOKE', h: 'HEAD2' }, { b: 'BLOKE', h: 'HEAD3' }, { b: 'WOMAN', h: 'HEAD4', v: 1 }, { b: 'WOMAN', h: 'HEAD5' }, { b: 'BLOKE', h: 'HEAD6' },
+  const CHARS = [{ b: 'BLOKE', h: 'HEAD1', v: 1 }, { b: 'WOMAN', h: 'HEAD2' }, { b: 'BLOKE', h: 'HEAD3' }, { b: 'BLOKE', h: 'HEAD4', v: 1 }, { b: 'BLOKE', h: 'HEAD5' }, { b: 'WOMAN', h: 'HEAD6' },
     // cabezas nuevas de mujer hechas con las del original cambiando colores: pelo rubio (los amarillos del rubio) · piel clara y melena castaña (sin el color del equipo)
-    { b: 'WOMAN', h: 'HEAD5', r: { 47: 84 } }, { b: 'WOMAN', h: 'HEAD4', v: 1, hide: 1, r: {48: 146, 49: 146, 50: 146, 51: 146, 52: 146, 53: 146, 54: 156, 55: 156, 56: 156, 57: 156, 58: 156, 59: 156, 60: 166, 61: 166, 62: 166, 63: 166, 11: 241, 12: 242, 13: 243, 14: 244, 15: 245} },
+    { b: 'BLOKE', h: 'HEAD5', r: { 47: 84 } }, { b: 'BLOKE', h: 'HEAD4', v: 1, hide: 1, r: {48: 146, 49: 146, 50: 146, 51: 146, 52: 146, 53: 146, 54: 156, 55: 156, 56: 156, 57: 156, 58: 156, 59: 156, 60: 166, 61: 166, 62: 166, 63: 166, 11: 241, 12: 242, 13: 243, 14: 244, 15: 245} },
     { b: 'BLOKE', h: 'HELMET' }, { b: 'BLOKE', h: 'MXHELMET' }];   /* casco de motocross con gafas (modelo de mxhelmet_data.js) */   // casco de piloto integral, hecho aquí con caras planas como las cabezas del original
   // casco integral (hecho aquí con caras planas, como las cabezas del original): del color del equipo, con más polígonos y detalles:
   // visera oscura con reflejo y marco que sobresale, mentonera con rejillas, franjas por arriba, alerón trasero y cuello cerrado (sin agujeros)
@@ -316,10 +317,11 @@
   const headModel = (A, c, team) => c.h === 'HELMET' ? helmetModel(team | 0) : c.h === 'MXHELMET' && BRR.MXHELMET_MESH ? mxHelmetModel(team | 0) : smoothBody(remapFaces(BRR.parse3DW(A.get(c.h + (c.v ? team : '') + '.3DW')), c.r), 1, 0.6);   /* cabezas con más polígonos (redondeadas, sin perder el pelo ni la gorra) */
   const remapFaces = (m, r) => r ? { ...m, faces: m.faces.map(f => f.color != null && !f.tex && r[f.color] != null ? { ...f, color: r[f.color] } : f) } : m;
   // cabeza y cuerpo por separado: cualquier cabeza con cualquier cuerpo
-  const BODIES = ['BLOKE', 'WOMAN', 'BLOKE:kid', 'BLOKE:fat'];
+  const BODIES = ['BLOKE', 'WOMAN'];   // la talla va aparte: al (−1 niño … 1 alto) y go (−1 delgado … 1 grandullón)
   // cuerpos nuevos con el estilo del original: se sacan del cuerpo de hombre deformándolo (niño: bajito y cabezón; grande: ancho y con barriga)
   function morphBody(m, mod) {
-    if (!mod) return m; const V0 = m.verts.filter(Boolean), y0 = Math.min(...V0.map(v => v[1])), y1 = Math.max(...V0.map(v => v[1])), H = y1 - y0 || 1, hip = y0 + H * 0.5, legH = y1 - hip;
+    if (!mod) return m; if (mod.k != null) { const K = morphBody(m, 'kid').verts, F = morphBody(m, 'fat').verts, k = Math.max(-0.4, mod.k), g = Math.max(-0.35, mod.g); return { ...m, verts: m.verts.map((v, i) => v && v.map((x, a) => x + (K[i][a] - x) * k + (F[i][a] - x) * g)) }; }   // talla a medida
+    const V0 = m.verts.filter(Boolean), y0 = Math.min(...V0.map(v => v[1])), y1 = Math.max(...V0.map(v => v[1])), H = y1 - y0 || 1, hip = y0 + H * 0.5, legH = y1 - hip;
     const verts = m.verts.map(v => { if (!v) return v; const d = y1 - v[1], t = (v[1] - y0) / H;
       if (mod === 'kid') { const dn = d <= legH ? d * 0.62 : legH * 0.62 + (d - legH) * 0.8; return [v[0] * 0.86, y1 - dn, v[2] * 0.86]; }
       if (mod === 'fat') { const k = t < 0.12 ? 1.2 : t < 0.55 ? 1.5 : 1.25, kz = t < 0.12 ? 1.15 : t < 0.25 ? 1.6 : t < 0.58 ? 2.3 : 1.25; return [v[0] * k, v[1] + (t < 0.55 ? H * 0.02 : 0), v[2] * kz]; }
@@ -345,9 +347,11 @@
     const base = P.length, verts = P.concat(m.verts), faces = F.concat(extra.map(f => ({ ...f, idx: f.idx.map(i => i + base) })));
     return { ...m, verts, faces };
   }
-  const headScale = mod => mod === 'kid' ? 1.08 : mod === 'fat' ? 1.06 : 1;
+  const headScale = mod => mod && mod.k != null ? 1 + 0.08 * Math.max(0, mod.k) + 0.06 * Math.max(0, mod.g) : mod === 'kid' ? 1.08 : mod === 'fat' ? 1.06 : 1;
   const charOf = ci => ci && typeof ci === 'object' ? ci : CHARS[(ci | 0) % CHARS.length];
-  const specOf = (head, body, sk, hat, gl) => { const H = CHARS[(head | 0) % CHARS.length], o = { h: H.h, v: H.v, r: H.r, b: BODIES[(body | 0) % BODIES.length] }; if (sk != null && sk >= 0) o.sk = sk | 0; if (hat && accOf(hat)) o.hat = hat; if (gl && accOf(gl)) o.gl = gl; return o; };
+  const specOf = (head, body, sk, hat, gl, al, go) => { if (body === 2) { body = 0; al = -100; } if (body === 3) { body = 0; go = 100; }   /* los cuerpos sueltos de niño y grandullón de las versiones anteriores */
+    const H = CHARS[(head | 0) % CHARS.length], o = { h: H.h, v: H.v, r: H.r, b: BODIES[(body | 0) % BODIES.length] }; if (sk != null && sk >= 0) o.sk = sk | 0; if (hat && accOf(hat)) o.hat = hat; if (gl && accOf(gl)) o.gl = gl; if (al) o.al = Math.max(-1, Math.min(1, al / 100)); if (go) o.go = Math.max(-1, Math.min(1, go / 100)); return o; };
+  const modOf = c => c.al || c.go ? { k: -(c.al || 0), g: c.go || 0 } : undefined;
   // complementos (gorros, cascos y gafas): mallas de accessories_data.js colocadas sobre la cabeza, con un color por triángulo
   const accOf = id => (BRR.ACCESSORIES || []).find(a => a.id === id) || null, ACC_FIT = window.BRR_ACCFIT || {};
   const accMesh = id => { const A = accOf(id); if (!A) return null; if (A._m) return A._m; const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
@@ -370,7 +374,9 @@
     const sh = sk - mn[1], cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2 + fz * hd * (P.dz || 0), y0 = P.eye != null ? mn[1] + hw * P.eye - (A.h || 0) * k / 2 : P.top != null ? sk + sh * P.top - (A.h || 0) * k : sk - sh * (P.dy || 0);   // «top»: se coloca por arriba (cascos con correas o con orejeras que cuelgan)
     const g = mb.group('COLOR'), V = i => [cx + fz * M.v[i * 3] / M.sc * k, y0 + M.v[i * 3 + 1] / M.sc * k, cz + fz * M.v[i * 3 + 2] / M.sc * k];
     for (let t = 0; t < M.f.length / 3; t++) { const a = V(M.f[t * 3]), b = V(M.f[t * 3 + 1]), c = V(M.f[t * 3 + 2]), rgb = [M.c[t * 3] / 255, M.c[t * 3 + 1] / 255, M.c[t * 3 + 2] / 255];
-      for (const q of [a, b, c, a, c, b]) { g.pos.push(...q); g.lay.push(0); g.col.push(...rgb); } } }   // (por las dos caras)
+      const e = V3s(b, a), h = V3s(c, a), n = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]], l = Math.hypot(...n) || 1;
+      [a, b, c, a, c, b].forEach((q, i) => { g.pos.push(...q); g.lay.push(0); g.col.push(...rgb); if (g.nrm) g.nrm.push(...n.map(v => (i < 3 ? v : -v) / l)); }); } }   // (por las dos caras)
+  const V3s = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const addAccs = (mb, c, H) => { if (c.hat) addAcc(mb, c.hat, H); if (c.gl) addAcc(mb, c.gl, H); };
   // tonos de piel (cara, brazos y manos): cambia las dos gamas de piel de la paleta de los pilotos (240-245 clara, 10-15 oscura)
   const SKINS = [[250, 192, 140], [228, 150, 88], [176, 106, 56], [108, 62, 32]], SKIN_N = ['Clara', 'Media', 'Morena', 'Oscura'];
@@ -379,16 +385,27 @@
   const mySkin = () => opt.skin != null && opt.skin >= 0 ? opt.skin : -1;
   const myHead = () => opt.head != null ? opt.head : (opt.char || 0), myBody = () => opt.body != null ? opt.body : Math.max(0, BODIES.indexOf(CHARS[(opt.char || 0) % 6].b));
   const myHat = () => opt.hat || '', myGl = () => '';   /* (las gafas se quitaron: solo gorros) */
-  const mySpec = () => specOf(myHead(), myBody(), mySkin(), myHat(), myGl());
-  const specFrom = e => e.head != null || e.body != null ? specOf(e.head != null ? e.head : e.char || 0, e.body != null ? e.body : BODIES.indexOf(CHARS[(e.char || 0) % 6].b), e.skin, e.hat, e.gl) : null;
+  const mySpec = () => specOf(myHead(), myBody(), mySkin(), myHat(), myGl(), opt.alto, opt.gordo);
+  const specFrom = e => e.head != null || e.body != null ? specOf(e.head != null ? e.head : e.char || 0, e.body != null ? e.body : BODIES.indexOf(CHARS[(e.char || 0) % 6].b), e.skin, e.hat, e.gl, e.al, e.go) : null;
   let charArc = null, charPal = null; const charCache = new Map();
   // el color del equipo en los pilotos es la gama 32 + 16·equipo de su paleta: con color propio se cambia esa gama
   const charPalFor = (team, paint) => { if (!paint) return charPal; const P = BRR.paintPal(charPal, [], paint, 32 + 16 * team); for (let i = 32 + 16 * team; i < 48 + 16 * team; i++) if (BRR.isKey(P, i)) P[i * 3 + 1] = 12; return P; };   /* un color propio morado/rosa podía caer en el magenta «de recorte» y esa parte (la parte de arriba del casco) no se pintaba */
+  // pilotos con modelo propio (personajes.js); con «Personajes: Originales» salen los del juego de 1995
+  const nuevos = () => !!BRR.persona && opt.pers !== 'original';
+  const EQ_RGB = [[200, 22, 18], [30, 140, 48], [232, 184, 14], [28, 72, 200], [232, 104, 12], [120, 44, 180]];
+  const persOf = (c, team, paint, dirty, q) => ({ h: c.h, rubio: c.h === 'HEAD5' && !!c.r, clara: c.h === 'HEAD4' && !!c.r, sk: c.sk != null ? SKINS[c.sk] : null, eq: (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), gorro: c.hat, sucio: !!dirty, q,
+    mx: BRR.MXHELMET_MESH ? T => { const m = mxHelmetModel(team | 0), C = (paint || EQ_RGB[(team + 5) % 6]).map(v => v / 255), T0 = 32 + 16 * team, V = m.verts, lo = Math.max(...V.map(v => v[1])), k = 0.31 / (lo - Math.min(...V.map(v => v[1]))), Q = V.map(v => [v[0] * k, (lo - v[1]) * k - 0.02, -v[2] * k]), N = Q.map(() => [0, 0, 0]);
+      const n3 = (a, b, c) => { const u = V3(b, a), w = V3(c, a); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; }, V3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      for (const f of m.faces) { const n = n3(...f.idx.map(i => Q[i])), l = Math.hypot(...n) || 1, g = f.idx.reduce((s, i) => [s[0] + Q[i][0] / 3, s[1] + Q[i][1] / 3 - 0.045, s[2] + Q[i][2] / 3], [0, 0, 0]), sg = n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0 ? -1 / l : 1 / l; f._n = n.map(v => v * sg); }
+      for (const f of m.faces) { const c = f.color === 44 ? [0.05, 0.05, 0.07] : C.map(v => Math.min(1, v * (f.color === T0 + 10 ? 0.45 : f.color === T0 + 1 ? 1.12 : f.color === T0 + 3 ? 0.98 : 0.8))); const w = f.idx.map(i => Q[i]), o = f._n.map(v => -v); T.tri(...w, f._n, f._n, f._n, c, c, c); T.tri(...w, o, o, o, c, c, c); } } : null });
   async function charMesh(ci, color, dirty, headOnly, paint) {
-    const key = [JSON.stringify(ci), color, dirty, headOnly, paint || ''].join(); if (charCache.has(key)) return charCache.get(key);
+    const key = [JSON.stringify(ci), color, dirty, headOnly, paint || '', nuevos()].join(); if (charCache.has(key)) return charCache.get(key);
     if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
+    if (nuevos()) { const c = charOf(ci), mb = new BRR.MeshBuilder(null), { H } = BRR.persona(mb, persOf(c, color, paint, dirty, 1), headOnly ? null : BRR.personaPie(BRR.personaTalla(c.b === 'WOMAN', c.al, c.go))), P = mb.group('COLOR').pos; addAccs(mb, c, H);
+      if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); let a = 1e9, b = -1e9, w = 0; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); w = Math.max(w, Math.abs(P[i])); }
+      const out = { up: R.upload(mb), size: headOnly ? Math.max(b - a, w * 2) * 0.7 : Math.max(1.66, b - a) * 1.03, cy: headOnly ? (a + b) / 2 : Math.max(1.6, b - a) / 2 }; charCache.set(key, out); return out; }
     const c = charOf(ci), A = charArc, mb = new BRR.MeshBuilder(skinPal(charPalFor(color, paint), c.sk)), tm = n => A.get(n + '.TM');
-    const head = headModel(A, c, color), [bf, mod] = c.b.split(':'), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
+    const head = headModel(A, c, color), bf = c.b, mod = modOf(c), hs = headScale(mod) * (c.h === 'MXHELMET' ? 0.78 : 1);
     let top = 0;
     if (!headOnly) { const body = smoothBody(morphBody(BRR.parse3DW(A.get(bf + (dirty ? 'B' : '') + color + '.3DW')), mod)); top = Math.min(...body.verts.filter(Boolean).map(v => v[1])); mb.addModel(body, v => BRR.toGL(v[0], v[1], v[2]), tm); }
     const hb = Math.max(...head.verts.filter(Boolean).map(v => v[1]));
@@ -398,7 +415,7 @@
     let hsz = head.radius * 1.2 * BRR.S, hcy = 0;
     if (headOnly) { const G = head.verts.filter(Boolean).map(v => BRR.toGL(v[0] * hs, (v[1] - hb) * hs + top + 1, v[2] * hs)), ys = G.map(g => g[1]), xs = G.map(g => g[0]), zs = G.map(g => g[2]);   // encuadre por el contorno real de la cabeza (las de mujer salían pequeñas)
       for (let i = 0; i < AP.length; i += 9) ys.push(AP[i + 1]); hcy = (Math.max(...ys) + Math.min(...ys)) / 2;   /* (con el gorro dentro) */ hsz = Math.max(Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs)) * 0.7; }   // por la altura de la cara, no por la coleta o la melena
-    const out = { up: R.upload(mb), size: headOnly ? hsz : (Math.abs(top) + 18) * BRR.S, cy: headOnly ? hcy : (Math.abs(top) + 14) * 0.5 * BRR.S };
+    const out = { up: R.upload(mb), size: headOnly ? hsz : (Math.max(56, Math.abs(top)) + 18) * BRR.S, cy: headOnly ? hcy : (Math.max(56, Math.abs(top)) + 14) * 0.5 * BRR.S };
     charCache.set(key, out); return out;
   }
   // cabeza del piloto elegido para llevarla en el coche (en el sitio "head" del vehículo), a tamaño real (~30 cm)
@@ -417,13 +434,27 @@
     MOWER: { seat: [0.86, 0.8], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
   // articulaciones de los dos cuerpos del juego (hombro, codo, puño, cadera, rodilla y tobillo), en las unidades del modelo y contando la altura desde arriba
   const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };
+  function pilotoNuevo(c, team, paint, def) {
+    const C = BRR.personaTalla(c.b === 'WOMAN', c.al, c.go), T = def && RIDER[def.name], mb = new BRR.MeshBuilder(null); let J;
+    if (T) { const hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), grip = s => loc([T.grip[0] * s, T.grip[1], T.grip[2]]), cad = loc([0, T.seat[0], T.seat[1]]); cad[1] += 0.085; let inc = T.lean || 0;
+      const lejos = i => { const y = C.sy - C.cy, S = [C.sx, cad[1] + y * Math.cos(i), cad[2] - y * Math.sin(i)], g = grip(1); return Math.hypot(S[0] - g[0], S[1] - g[1], S[2] - g[2]) > (C.b1 + C.b2) * 0.96; }; while (inc < 0.95 && lejos(inc)) inc += 0.03;   // si no llega con los brazos, se echa hacia delante
+      const vol = /KART|F1|MOWER/.test(def.name), toe = T.toe || 0;
+      J = BRR.personaJ(C, { cadera: cad, inc, mano: s => grip(s), polo: s => [s * (T.elbow || 0.45), -1, 0.35], eje: vol ? s => [-s * 0.25, 0.9, 0.35] : s => [-s, 0.05, -0.12], pie: s => { const f = loc([T.foot[0] * s, T.foot[1], T.foot[2]]); f[1] += 0.074 * Math.cos(toe); f[2] += 0.074 * Math.sin(toe); return f; }, rod: s => [s * (T.knee || 0.3), 0.55, -1], punta: s => [s * 0.08, Math.sin(toe), -Math.cos(toe)], arriba: [0, Math.cos(toe), Math.sin(toe)] });
+      for (const L of J.lados) L.palma = vol ? [-L.s, 0, 0.2] : [0, -1, 0.2];
+    } else { const cad = [0, -0.2 - (C.ny - C.cy), 0.02], V = def && def.vol, cw = V && V.c.map((v, a) => (v - def.headPos[a]) / (def.riderK || 1)), mano = V ? s => [cw[0] + s * V.r * 0.95, cw[1] + 0.02, cw[2] + 0.012] : s => [s * 0.13, cad[1] + (C.sy - C.cy) - 0.13, -0.43 * (1 - 0.25 * C.nin)];
+      let inc = 0; if (V) { const y = C.sy - C.cy; while (inc < 0.32 && Math.hypot(C.sx - Math.abs(mano(1)[0]), cad[1] + y * Math.cos(inc) - mano(1)[1], cad[2] - y * Math.sin(inc) - mano(1)[2]) > (C.b1 + C.b2) * 0.97) inc += 0.03; }   // con las manos en el volante del coche
+      // sentado al volante, con las piernas estiradas hacia delante
+      J = BRR.personaJ(C, { cadera: cad, inc, mano, polo: s => [s * 0.6, -1, 0.2], eje: s => [-s * 0.25, 0.9, 0.35], pie: s => [s * 0.1, cad[1] - 0.05, cad[2] - (C.m1 + C.m2) * 0.93], rod: s => [s * 0.15, 1, 0], punta: s => [s * 0.1, 0.75, -0.65], arriba: [0, 0.65, 0.75] }); for (const L of J.lados) L.palma = [-L.s, 0, 0.2]; }
+    const { H } = BRR.persona(mb, persOf(c, team, paint, false, 0.55), J); addAccs(mb, c, H); return R.upload(mb);
+  }
   async function driverHead(ci, team, paint, def) {
-    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : 'sit';
-    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose; if (driverCache.has(key)) return driverCache.get(key);
+    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : def && def.vol && nuevos() ? 'sit:' + def.name : 'sit';
+    const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose + '_' + nuevos(); if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
+    if (nuevos()) { try { out = pilotoNuevo(charOf(ci), team, paint, def); } catch (e) { console.warn('piloto', e); } driverCache.set(key, out); return out; }
     try {
       if (!charArc) { charArc = await files.archive('CHARSCN.SCN'); charPal = BRR.pal6(charArc.get('DRIVER.RAW').subarray(0, 768)); }
-      const c = charOf(ci), A = charArc, head = headModel(A, c, team), [bf, mod] = c.b.split(':'), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, raw = BRR.parse3DW(A.get(bf + team + '.3DW')), JN = pose === 'sit' ? null : JOINTS[bf] || JOINTS.BLOKE, rTop = Math.min(...raw.verts.filter(Boolean).map(v => v[1]));
+      const c = charOf(ci), A = charArc, head = headModel(A, c, team), bf = c.b, mod = modOf(c), HK = c.h === 'MXHELMET' ? 0.78 : 1, hs = headScale(mod) * HK, raw = BRR.parse3DW(A.get(bf + team + '.3DW')), JN = pose.startsWith('sit') ? null : JOINTS[bf] || JOINTS.BLOKE, rTop = Math.min(...raw.verts.filter(Boolean).map(v => v[1]));
       if (JN) raw.verts = raw.verts.concat(JN.map(q => [q[0], rTop + q[1], q[2]]));   // (las articulaciones se deforman con el cuerpo: niño, grande)
       const body = smoothBody(morphBody(raw, mod)), body0 = mod && JN ? smoothBody(raw) : body;   // body0: el cuerpo sin deformar, para saber qué es brazo y qué es pierna
       // como en el menú: la cabeza encima del cuerpo; en el coche solo se ve de cintura para arriba
@@ -640,9 +671,9 @@
   }
   // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
   function welcome() { if (!BRR.bienvenida || state !== 'menu' || document.getElementById('bienv')) return;
-    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = 'ok'; save(); if (!r) return;
+    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', pers: opt.pers === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = 'ok'; save(); if (!r) return;
       if ((r.graf === '0') !== !!opt.classicPrev && BRR.classicMode) BRR.classicMode(r.graf === '0');
-      setOpt('vround', r.veh === '0' ? 'original' : 'suave'); setOpt('noNew', r.coches === '0'); setOpt('hudstyle', r.marc === '0' ? 'original' : 'moderno'); setOpt('assist', r.ayuda); save(); navFocusFirst(navRoot()); }, navFocus); }
+      setOpt('vround', r.veh === '0' ? 'original' : 'suave'); setOpt('pers', r.pers === '0' ? 'original' : 'nuevos'); setOpt('noNew', r.coches === '0'); setOpt('hudstyle', r.marc === '0' ? 'original' : 'moderno'); setOpt('assist', r.ayuda); save(); navFocusFirst(navRoot()); }, navFocus); }
   function setOpt(k, v) { const e = $('o_' + k); if (e) { if (e.type === 'checkbox') e.checked = !!v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } opt[k] = v; }
   // «Un jugador»: cada modo es una tarjeta con la imagen de uno de sus circuitos
   function modeCards() { if (!front || !front.tracks) return; const O = front.tracks.filter(t => !t.custom && t.view), K = k => front.tracks.filter(t => t.kind === k && t.view), pick = (L, i) => L.length ? L[i % L.length].view : null;
@@ -692,7 +723,7 @@
   async function headURL(ci, team) { const pt = hexRGB(opt.paint), k = 'hd' + JSON.stringify(ci) + '_' + team + '_' + (opt.paint || ''); if (front[k]) return front[k]; const m = await charMesh(ci, team, false, true, pt);
     return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.4, pitch: -0.12, dist: m.size * 3.4, target: [0, m.cy || 0, 0] }); }
   async function charURL(ci, team) { const pt = hexRGB(opt.paint), k = 'ch' + JSON.stringify(ci) + '_' + team + '_' + (opt.paint || ''); if (front[k]) return front[k]; const m = await charMesh(ci, team, false, false, pt);
-    return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.35, pitch: -0.1, dist: m.size * 2.0, target: [0, m.cy, 0] }); }
+    return front[k] = R.thumb(m.up, { size: 128, yaw: Math.PI + 0.35, pitch: -0.1, dist: m.size * 1.75, target: [0, m.cy, 0] }); }
   async function renderProfile() {
     if (!front) return; const team = opt.team || 1; $('pf_name').value = opt.netName || '';
     $('pf_title').textContent = myTeamName() || (opt.paint ? 'Tu escudería' : 'Escudería ' + TEAM[team].n); $('pf_tname').value = opt.teamName || ''; $('pf_tname').placeholder = 'Equipo ' + TEAM[team].n; $('pf_title').style.color = carColOpt();
@@ -703,8 +734,9 @@
     for (const [kind, box, cur] of [['hat', 'pf_hats', myHat()]]) { const L = ['', ...(BRR.ACCESSORIES || []).filter(a => a.kind === kind).map(a => a.id)], cells = [];
       for (const id of L) cells.push(`<div class="pitem${cur === id ? ' on' : ''}" tabindex="0" data-acc="${kind}" data-id="${id}" title="${id ? esc(accOf(id).name) : 'Ninguno'}"><img src="${await headURL(specOf(myHead(), myBody(), mySkin(), kind === 'hat' ? id : myHat(), kind === 'glasses' ? id : myGl()), team).catch(() => '')}"><div>${id ? esc(accOf(id).name) : 'Ninguno'}</div></div>`);
       $(box).innerHTML = cells.join(''); }
-    const chars = []; for (let i = 0; i < BODIES.length; i++) chars.push(`<div class="pitem${myBody() === i ? ' on' : ''}" tabindex="0" data-bd="${i}"><img src="${await charURL(specOf(myHead(), i, mySkin()), team).catch(() => '')}"><div>${['Hombre', 'Mujer', 'Niño', 'Grandullón'][i] || 'Cuerpo ' + (i + 1)}</div></div>`);
+    const chars = []; for (let i = 0; i < BODIES.length; i++) chars.push(`<div class="pitem${myBody() === i ? ' on' : ''}" tabindex="0" data-bd="${i}"><img src="${await charURL(specOf(myHead(), i, mySkin(), null, null, opt.alto, opt.gordo), team).catch(() => '')}"><div>${['Hombre', 'Mujer'][i]}</div></div>`);
     $('pf_chars').innerHTML = chars.join('');
+    for (const [id, k] of [['pf_alto', 'alto'], ['pf_gordo', 'gordo']]) { const el = $(id); el.value = opt[k] || 0; el.oninput = () => { opt[k] = +el.value; clearTimeout(tallaT); tallaT = setTimeout(() => profSpin(opt.team || 1), 60); }; el.onchange = () => { opt[k] = +el.value; save(); showTeamHead(); renderHomeProf(); renderProfile(); }; }   // talla del piloto
     const logos = []; for (let i = 0; i < BRR.NLOGOS(); i++) logos.push(`<div class="pitem${(opt.logo || 0) === i ? ' on' : ''}" tabindex="0" data-l="${i}"><img src="${orig ? await orig.logoURL(i, team, hexRGB(opt.paint)).catch(() => '') : ''}"></div>`);
     const framed = async src => (orig && orig.frameURL ? await orig.frameURL(src, team, hexRGB(opt.paint)).catch(() => null) : null);   /* los logos añadidos y el propio, con el mismo recuadro que los originales */
     for (const L of BRR.LOGOS_EXTRA || []) { const fu = await framed(L.src); logos.push(`<div class="pitem${opt.logo === 'x:' + L.id ? ' on' : ''}" tabindex="0" data-x="${L.id}" title="${esc(L.n)}"><img src="${fu || L.src}" style="${fu ? '' : 'background:' + carColOpt() + ';'}image-rendering:auto"></div>`); }
@@ -914,8 +946,9 @@
   $('pf_tname').onchange = () => { opt.teamName = cleanTeamName($('pf_tname').value); save(); renderProfile(); renderHomeProf(); if (BRR_net.room) BRR_net.data(myData()); };
   $('pf_name').onchange = () => { opt.netName = $('pf_name').value.trim().slice(0, 20); BRR_net.p2p && (BRR_net.p2p.name = opt.netName || 'Piloto'); save(); renderHomeProf(); };
   let spinT = 0;
+  let tallaT = 0;
   async function profSpin(team) { const tok = ++spinT; let m; try { m = await charMesh(mySpec(), team, false, false, hexRGB(opt.paint)); } catch (e) { return; } const cv = $('pf_view'), g = cv.getContext('2d'); let a = 0;
-    const step = () => { if (tok !== spinT || view !== 'profile' || state !== 'menu') return; a += 0.03; const im = R.thumb(m.up, { size: 192, yaw: Math.PI + a, pitch: -0.1, dist: m.size * 2.2, target: [0, m.cy, 0], canvas: document.createElement('canvas') });
+    const step = () => { if (tok !== spinT || view !== 'profile' || state !== 'menu') return; a += 0.03; const im = R.thumb(m.up, { size: 192, yaw: Math.PI + a, pitch: -0.1, dist: m.size * 1.85, target: [0, m.cy, 0], canvas: document.createElement('canvas') });
       g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); setTimeout(step, 50); }; step(); }
   // logo propio (PNG/JPG del jugador), guardado en el navegador como imagen de 40×40
   async function logoRGBAOf(v) {
@@ -2330,7 +2363,7 @@
   function netTracks(k) { const L = front ? front.tracks.filter(t => !FREE_ONLY.has(t.id)) : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myLogo = () => myLogoData() || (typeof opt.logo === 'number' ? opt.logo : null);
-  const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
+  const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, al: opt.alto || 0, go: opt.gordo || 0, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
   const tById = id => netTracks().find(x => x.id === id);
   const tLabel = id => { const t = tById(id); return t ? (t.place || t.id) + ' · ' + t.id : id || '?'; };
   $('n_url').value = opt.netUrl && /^wss?:/.test(opt.netUrl) ? opt.netUrl : '';
@@ -2935,7 +2968,7 @@
   }
   function netLaunch() {
     const r = BRR_net.room; if (!r || !BRR_net.isHost) return; const info = r.info || {};
-    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null, head: m.data.head ?? null, body: m.data.body ?? null, skin: m.data.skin ?? null, hat: m.data.hat || null, teamName: m.data.teamName || null }));
+    const players = BRR_net.members.map(m => ({ id: m.id, name: m.name, team: m.data.team || 1, veh: m.data.veh, logo: m.data.logo || null, char: m.data.char || 0, paint: m.data.paint || null, gar: m.data.gar || null, head: m.data.head ?? null, body: m.data.body ?? null, skin: m.data.skin ?? null, hat: m.data.hat || null, al: m.data.al || 0, go: m.data.go || 0, teamName: m.data.teamName || null }));
     { const K = kindOfRoom(info); if (mpKindOf(tById(info.level)) !== K) { const f = netTracks(K)[0]; if (f) info.level = f.id; } }   // nunca un circuito de otro modo
     const t = tById(info.level), cars = (t && t.cars && t.cars.length) ? t.cars : ['JEEP'];
     const freeR = info.mode === 'free'; for (const p of players) if (!freeR && !cars.includes(p.veh) || !p.veh) p.veh = cars[0];

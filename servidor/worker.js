@@ -22,7 +22,7 @@ const cleanData = d => { const o = {}; if (!d || typeof d !== 'object') return o
   else if (typeof d.logo === 'string' && d.logo.length <= 200000 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.logo)) o.logo = d.logo;
   else if (typeof d.logo === 'string' && /^x:[A-Za-z0-9_\-]{1,24}$/.test(d.logo)) o.logo = d.logo;
   else if ('logo' in d) o.logo = null;
-  if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null;
+  if (d.skin != null && d.skin >= 0 && d.skin <= 9) o.skin = d.skin | 0; else if (d.skin === null) o.skin = null; for (const k of ['al', 'go']) if (Number.isFinite(d[k])) o[k] = Math.max(-100, Math.min(100, Math.round(d[k])));
   if (typeof d.hat === 'string' && /^[A-Za-z0-9_\-]{1,24}$/.test(d.hat)) o.hat = d.hat; else if (d.hat === null) o.hat = null;
   if (d.gar && typeof d.gar === 'object') { const j = JSON.stringify(d.gar); if (j.length <= 4000) o.gar = JSON.parse(j); }
   return o; };
