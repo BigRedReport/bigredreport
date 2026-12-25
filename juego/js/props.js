@@ -17,10 +17,11 @@
           if (p.mv != null) { const sm = { ...m, faces: m.faces.filter(f => !f.tex) }; if (sm.faces.length) { const ys = sm.faces.flatMap(f => f.idx.map(i => m.verts[i] ? m.verts[i][1] : 0)), y0 = Math.max(...ys), cut = y0 - (y0 - Math.min(...ys)) * 0.14;
             const sb = new BRR.MeshBuilder(lvl.pal); sb.hd = true; sb.addModel({ ...sm, verts: m.verts.map(v => v && [v[0], Math.max(v[1], cut), v[2]]) }, v => BRR.toGL(v[0], v[1], v[2]), n => lvl.find(n + '.TM')); this.models.set(p.name + '#resto', R.upload(sb)); } }
           mb.addModel(m, v => BRR.toGL(v[0], v[1], v[2]), n => lvl.find(n + '.TM'));
-          this.models.set(p.name, R.upload(mb));
+          { const nv = lvl.meshN && BRR.NAT.modelo(p.name0 || p.name, m, lvl.pal, n => lvl.find(n + '.TM')); if (nv) { const nb = new BRR.MeshBuilder(lvl.pal); BRR.NAT.pon(nb, nv, v => BRR.toGL(v[0], v[1], v[2]), 1, n => lvl.find(n + '.TM')); this.models.set(p.name, R.upload(nb)); } else   // plantas y objetos nuevos
+          this.models.set(p.name, R.upload(mb)); }
           // banderas (y lo que se mueva con una animación del circuito): una malla por fotograma
           if (/^FLAG/.test(p.name) && m.animBits && lvl.anims && lvl.anims.length) { const raw = lvl.find(p.name + '.3DW'), A = lvl.anims.findIndex(a => (a.mask | m.animBits) === a.mask);
-            if (raw && !raw.faces && A >= 0) { const fr = new Map(); for (const v of new Set(lvl.anims[A].seq)) { const mv = BRR.parse3DW(raw, 0, v), fb = new BRR.MeshBuilder(lvl.pal); fb.hd = true; fb.addModel(mv, q => BRR.toGL(q[0], q[1], q[2]), n => lvl.find(n + '.TM')); fr.set(v, R.upload(fb)); }
+            if (raw && !raw.faces && A >= 0) { const fr = new Map(); for (const v of new Set(lvl.anims[A].seq)) { const mv = BRR.parse3DW(raw, 0, v), fb = new BRR.MeshBuilder(lvl.pal); fb.hd = true; fb.addModel(mv, q => BRR.toGL(q[0], q[1], q[2]), n => lvl.find(n + '.TM')); fr.set(v, R.upload(lvl.meshN ? BRR.NAT.aclara(fb) : fb)); }
               this.models.set(p.name + '#anim', { A, fr }); } }
           // animales (ovejas...): como en el original, al pisarlos quedan aplastados y rojos
           if (BRR.isCritter(p)) { const P = lvl.pal, red = new Uint8Array(P);
