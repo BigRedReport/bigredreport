@@ -131,18 +131,53 @@
       const y = t(x0, 1) - 0.0035; tubo([{ p: [-x0 - 0.001, y, zg(0.0, 0)], a: 0.0035, c: montura }, { p: [0, y + 0.002, zg(0, 0.0015)], a: 0.0038, c: montura }, { p: [x0 + 0.001, y, zg(0.0, 0)], a: 0.0035, c: montura }], 6); }
     return P;
   }
-  // casco integral del color del equipo, con visera, respiraderos y cuello acolchado
+  // ---------- cascos ----------
+  // calota por alturas: [y, medio ancho, delante, detrás]
+  const CAL = tabla([[0, 0.086, 0.104, 0.084], [0.02, 0.101, 0.134, 0.104], [0.05, 0.112, 0.15, 0.121], [0.09, 0.12, 0.149, 0.135], [0.13, 0.125, 0.142, 0.145], [0.17, 0.126, 0.137, 0.148], [0.21, 0.119, 0.126, 0.14], [0.245, 0.099, 0.103, 0.118], [0.27, 0.072, 0.074, 0.086], [0.286, 0.04, 0.041, 0.048], [0.293, 0.0005, 0.0005, 0.0005]]), CEN = [0, 0.14, 0];
+  const calP = (a, y, d = 0) => { const s = Math.sin(a), c = Math.cos(a), k = y > 0.2 ? (y - 0.2) / 0.093 : 0, h = d * Math.sqrt(1 - k * k * 0.9); return [(CAL(y, 1) + h) * s, y + d * k, -(c > 0 ? CAL(y, 2) + h : CAL(y, 3) + h) * c]; };
+  const calY = (x, z) => { let a = 0.13, b = 0.293; for (let i = 0; i < 26; i++) { const y = (a + b) / 2, w = CAL(y, 1), l = z < 0 ? CAL(y, 2) : CAL(y, 3); if ((x / w) ** 2 + (z / l) ** 2 < 1) a = y; else b = y; } return a; };   // altura de la calota sobre un punto (x, z)
+  // un trozo pegado a la calota: f(u, v) -> [vuelta, altura], u y v de −1 a 1
+  const pega = (T, f, d, col, n = 14, m = 5, borde) => { const S = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => calP(...f(i / n * 2 - 1, j / m * 2 - 1), d))); T.malla(S, col, { fuera: p => sub(p, CEN) });
+    if (borde) { const L = [...S[0], ...S.slice(1, m).map(r => r[n]), ...S[m].slice().reverse(), ...S.slice(1, m).map(r => r[0]).reverse()]; L.push(L[0], L[1]); T.tubo(L.map(p => ({ p, a: borde[0], c: borde[1] })), 7, [0, 0, -1], { tapa: 0 }); } };
+  const franja = (T, x0, x1, z0, z1, col, d = 0.0016) => T.malla(Array.from({ length: 23 }, (_, j) => { const z = z0 + (z1 - z0) * j / 22; return [x0, (x0 + x1) / 2, x1].map(x => { const p = [x, calY(x, z), z]; return add(p, nrm(sub(p, CEN)), d); }); }), col, { fuera: p => sub(p, CEN) });
+  const calota = (T, q, col, tira) => { const N = q < 0.8 ? 32 : 48, Y = [0, 0.012, 0.03, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.215, 0.23, 0.245, 0.258, 0.27, 0.279, 0.286, 0.29, 0.293], F = Y.map(y => Array.from({ length: N }, (_, k) => calP(k / N * 2 * PI - PI, y)));
+    T.malla(F, col, { cierra: 1, fuera: p => sub(p, CEN), tira: (r, c) => tira(Y[r], Math.abs((c + 0.5) / N * 2 * PI - PI)) });
+    T.malla([1, 0.82, 0.6].map((k, i) => F[0].map(p => [p[0] * k, p[1] - 0.002 + i * 0.014, p[2] * k])), NEGRO, { cierra: 1, fuera: () => [0, -1, 0] }); T.tubo([...F[0], F[0][0], F[0][1]].map(p => ({ p, a: 0.007, c: NEGRO })), 7, [0, 1, 0], { tapa: 0 }); };
+  // casco integral: calota cerrada con mentonera, visera a ras, entradas de aire y franja por arriba
   function casco(T, o) {
-    const { malla, tubo, bola } = T, eq = o.eq, eqO = mul(eq, 0.5), claro = eq.map(v => cl(v * 1.08 + 0.05)), q = o.q || 1, N = Math.round(44 * q / 2) * 2, C = [0, 0.135, 0.004];
-    const P = (a, b, d = 0) => { const cb = Math.cos(b), sb = Math.sin(b), c = Math.cos(a), s = Math.sin(a), f = c > 0 ? 1 + 0.13 * c * c * G(sb, -0.62, 0.42) : 1; return [C[0] + (0.127 + d) * cb ** 0.9 * s, C[1] + (0.158 + d) * sb, C[2] - (c > 0 ? 0.143 + d : 0.147 + d) * cb ** 0.9 * c * f]; };
-    const M = Math.round(24 * q), B0 = -1.02, F = []; for (let i = 0; i <= M; i++) F.push(Array.from({ length: N }, (_, k) => P(k / N * 2 * PI - PI, B0 + (PI / 2 - 0.0001 - B0) * i / M)));
-    malla(F, (r, c, p) => { const x = Math.abs(p[0]); return p[1] > 0.13 && x < 0.021 ? BLANCO : p[1] > 0.13 && x < 0.029 ? eqO : p[1] < 0.075 ? eqO : p[1] < 0.088 ? BLANCO : claro; }, { cierra: 1, fuera: p => sub(p, C) });
-    malla([1, 0.8, 0.55].map((k, i) => F[0].map(p => [p[0] * k, p[1] - 0.004 + i * 0.012, p[2] * k])), NEGRO, { cierra: 1, fuera: () => [0, -1, 0] }); tubo([...F[0], F[0][0], F[0][1]].map(p => ({ p, a: 0.008, c: NEGRO })), 7, [0, 1, 0], { tapa: 0 });
-    const vis = (d, a1, b0, b1, n = 22, m = 7) => Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1, v = j / m; return P(u * a1, (b0 + (b1 - b0) * v) * (1 - 0.18 * u * u) + 0.0, d); })), V = vis(0.006, 1.22, -0.22, 0.4), osc = [0.035, 0.04, 0.06], br = [0.5, 0.6, 0.72];
-    malla(V, (r, c, p) => mix(osc, br, 0.75 * G(p[0] + (p[1] - 0.14) * 0.8, -0.045, 0.012) + 0.35 * G(p[0] + (p[1] - 0.14) * 0.8, -0.018, 0.006) + 0.2 * sm((r - 3) / 5)), { fuera: p => sub(p, C) });
-    const L = [...V[0], ...V.slice(1, 7).map(f => f[22]), ...V[7].slice().reverse(), ...V.slice(1, 7).map(f => f[0]).reverse()]; L.push(L[0], L[1]); tubo(L.map(p => ({ p, a: 0.0055, c: NEGRO })), 7, [0, 0, -1], { tapa: 0 });
-    for (const s of [1, -1]) { const c = P(s * 1.32, 0.08, 0.004); bola(c, [0.007, 0.02, 0.02], METAL, 12, 6); tubo(linea([[P(s * 0.2, -0.62, 0.002), 0.004, 0.006, NEGRO], [P(s * 0.42, -0.6, 0.002), 0.004, 0.006, NEGRO]]), 6); tubo(linea([[P(s * 0.22, -0.74, 0.002), 0.004, 0.006, NEGRO], [P(s * 0.4, -0.72, 0.002), 0.004, 0.006, NEGRO]]), 6); tubo(linea([[P(s * 0.35, 0.86, 0), 0.012, 0.007, eqO], [P(s * 0.5, 1.05, 0.004), 0.013, 0.01, eqO], [P(s * 0.8, 1.2, 0), 0.008, 0.005, eqO]]), 8); }
-    return P;
+    const eq = o.eq, eqO = mul(eq, 0.5), claro = eq.map(v => cl(v * 1.06 + 0.04)), q = o.q || 1;
+    calota(T, q, claro, y => y < 0.012 ? eqO : claro);
+    franja(T, -0.021, 0.021, -0.121, 0.142, BLANCO); for (const s of [1, -1]) franja(T, s * 0.026, s * 0.033, -0.119, 0.14, eqO);
+    // dibujo de los lados: flecha oscura que nace bajo la visera
+    for (const s of [1, -1]) { pega(T, (u, v) => { const t = (u + 1) / 2; return [s * (0.55 + 2.0 * t), 0.066 + 0.045 * t + v * 0.02 * (1 - t) ** 0.7]; }, 0.0016, eqO, 16, 2); pega(T, (u, v) => { const t = (u + 1) / 2; return [s * (0.62 + 1.75 * t), 0.09 + 0.05 * t * t + v * 0.004 * (1 - t * 0.6)]; }, 0.0022, BLANCO, 16, 1); }
+    // visera ahumada con un brillo suave arriba, junta de goma y anclajes
+    const osc = [0.03, 0.035, 0.05], br = [0.34, 0.43, 0.55]; pega(T, (u, v) => [u * 1.2, 0.152 + v * 0.043 * (1 - 0.3 * Math.abs(u) ** 3) - 0.006 * u * u], 0.0045, (r, c) => mix(osc, br, r >= 5 ? 0.55 * sm((r - 4) / 3) : 0), 24, 8, [0.0042, NEGRO]);
+    for (const s of [1, -1]) { T.bola(calP(s * 1.33, 0.148, 0.003), [0.006, 0.017, 0.017], METAL, 14, 6); T.bola(calP(s * 1.33, 0.148, 0.009), [0.003, 0.007, 0.007], NEGRO, 10, 5);
+      pega(T, (u, v) => [s * (0.27 + u * 0.09), 0.236 + v * 0.007 + u * 0.004], 0.0035, NEGRO, 5, 2, [0.0028, eqO]); }
+    // rejilla de la mentonera
+    pega(T, (u, v) => [u * 0.26, 0.052 + v * 0.013], 0.002, NEGRO, 8, 2, [0.0032, eqO]); for (const x of [-0.13, 0, 0.13]) T.tubo([{ p: calP(x, 0.04, 0.004), a: 0.0026, c: eqO }, { p: calP(x, 0.064, 0.004), a: 0.0026, c: eqO }], 6);
+    // labio de atrás
+    T.malla([[0.0, 0], [0.012, 0.004], [0.002, 0.012]].map(([d, h]) => Array.from({ length: 13 }, (_, i) => { const u = i / 12 * 2 - 1; return calP(PI + u * 0.75, 0.222 + h - 0.012 * u * u, d * (1 - u * u) + 0.001); })), eqO, { fuera: p => [p[0], 0.05, 1] });
+  }
+  // casco de motocross: mentonera larga, pico, y gafas con su cinta
+  function cascoCruz(T, o) {
+    const eq = o.eq, eqO = mul(eq, 0.45), claro = eq.map(v => cl(v * 1.06 + 0.04)), q = o.q || 1, sub2 = q < 0.8 ? 2 : 4;
+    calota(T, q, claro, (y, a) => y < 0.012 ? eqO : a < 1.05 && y >= 0.075 && y < 0.2 ? NEGRO : claro);
+    // mentonera: arco que sale hacia delante, con su boca de aire
+    const A = Array.from({ length: 21 }, (_, i) => { const u = i / 20 * 2 - 1, k = Math.cos(u * PI / 2) ** 0.75; return [u, 0.113 * Math.sin(u * 1.32) / Math.sin(1.32), -0.045 - 0.147 * k, 0.044 - 0.004 * k]; });
+    T.malla([[0.0, 0.043, 0.004], [0.008, 0.039, 0], [0.013, 0.02, 0], [0.014, 0.0, 0], [0.009, -0.024, 0], [0, -0.037, 0.004], [-0.018, -0.036, 0.01], [-0.03, -0.012, 0.014], [-0.028, 0.02, 0.014], [-0.014, 0.041, 0.01], [0.0, 0.043, 0.004]].map(([d, h]) => A.map(([u, x, z, y]) => { const n = nrm([Math.sin(u * 1.2), 0, -Math.cos(u * 1.2)]); return add([x, y + h * (0.86 + 0.14 * Math.abs(u)), z], n, d); })), claro, { tira: r => r === 4 || r === 5 ? eqO : claro, fuera: (p, r, c) => { const [, x, z, y] = A[c], i = nrm([x, 0, z + 0.03]); return sub(p, add([x, y, z], i, -0.01)); } });
+    { const f = (x, y, z) => [x, y, z]; T.malla([[-1, -1], [-0.33, 1], [0.33, 1], [1, 1]].map((_, j) => { const v = j / 3 * 2 - 1; return Array.from({ length: 9 }, (_, i) => { const u = i / 8 * 2 - 1; return f(u * 0.034 * (1 - 0.12 * v), 0.04 + v * 0.017, -0.2135 + 0.012 * u * u + 0.003 * v * v); }); }), NEGRO, { fuera: () => [0, 0, -1] }); for (const y of [0.031, 0.04, 0.049]) T.tubo([-1, -0.5, 0, 0.5, 1].map(u => ({ p: [u * 0.034, y, -0.2155 + 0.012 * u * u], a: 0.0022, c: claro })), 6);
+      for (const s of [1, -1]) for (const k of [0, 1]) T.tubo([0.32, 0.45, 0.58].map(u => { const w = u + k * 0.02, kk = Math.cos(w * PI / 2) ** 0.75, n = nrm([Math.sin(w * 1.2), 0, -Math.cos(w * 1.2)]); return { p: add([s * 0.113 * Math.sin(w * 1.32) / Math.sin(1.32), 0.052 - k * 0.018, -0.045 - 0.147 * kk], [n[0] * s, 0, n[2]], 0.013), a: 0.0032, c: NEGRO }; }), 6); }
+    // gafas: marco grueso, cristal de espejo y cinta por detrás
+    const g = (u, v) => [u * 0.93, 0.139 + v * 0.045 * (1 - 0.22 * Math.abs(u) ** 3) - (v < 0 ? -0.022 * G(u, 0, 0.2) : 0)], esp = [0.05, 0.06, 0.09], es2 = [0.95, 0.5, 0.14];
+    pega(T, g, 0.004, (r) => mix(esp, es2, sm(r / 7) * 0.85), 22, 7, [0.0085, BLANCO]); pega(T, (u, v) => g(u * 1.075, v * 1.16), 0.0005, NEGRO, 22, 4, [0.006, NEGRO]);
+    { const n = 40, S = [-1, 1].map(v => Array.from({ length: n + 1 }, (_, i) => { const a = 1.0 + (2 * PI - 2.0) * i / n; return calP(a, 0.14 + v * 0.0145, 0.0035); })); T.malla(S, NEGRO, { fuera: p => sub(p, CEN) }); T.malla([-1, 1].map(v => Array.from({ length: n + 1 }, (_, i) => calP(1.0 + (2 * PI - 2.0) * i / n, 0.14 + v * 0.0045, 0.0048))), BLANCO, { fuera: p => sub(p, CEN) }); }
+    // pico: tabla arqueada que nace en la frente, con canto y dos nervios
+    const pic = (u, t, e) => { const w = 0.098 - 0.026 * t - 0.012 * t * t; return [u * w, 0.246 + 0.046 * t - 0.012 * t * t - u * u * (0.034 - 0.012 * t) + e, -0.062 - 0.176 * t + 0.03 * u * u * t]; }, nP = 12, mP = 8, cara = e => Array.from({ length: mP + 1 }, (_, j) => Array.from({ length: nP + 1 }, (_, i) => pic(i / nP * 2 - 1, j / mP, e)));
+    T.malla(cara(0.005), claro, { tira: (r, c) => c >= 5 && c < 7 ? BLANCO : claro, fuera: () => [0, 1, 0] }); T.malla(cara(-0.003), eqO, { fuera: () => [0, -1, 0] });
+    { const L = [...Array.from({ length: mP + 1 }, (_, j) => pic(-1, j / mP, 0.001)), ...Array.from({ length: nP - 1 }, (_, i) => pic((i + 1) / nP * 2 - 1, 1, 0.001)), ...Array.from({ length: mP + 1 }, (_, j) => pic(1, 1 - j / mP, 0.001))]; T.tubo(L.map(p => ({ p, a: 0.0052, c: eqO })), 7, [0, 1, 0]); }
+    for (const s of [1, -1]) { T.bola([s * 0.1, 0.216, -0.062], [0.01, 0.013, 0.013], METAL, 12, 6); franja(T, s * 0.03, s * 0.05, -0.035, 0.125, eqO); pega(T, (u, v) => { const t = (u + 1) / 2; return [s * (1.25 + 1.35 * t), 0.088 + 0.012 * t + v * 0.02 * (1 - t) ** 0.7]; }, 0.0016, BLANCO, 14, 2); }
+    franja(T, -0.02, 0.02, -0.05, 0.142, BLANCO);
   }
 
   // ---------- cuerpo ----------
@@ -225,8 +260,8 @@
     if (o.rubio) { d.pelo = mul(RUBIO, 0.9); if (d.perilla) d.perilla = mul(RUBIO, 0.85); }
     let X = { p: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1], k: 1 };
     if (J) { const a = -(J.inc * 0.25 + J.cab), k = 1 + 0.06 * J.C.nin + 0.05 * J.C.gor, up = girX([0, 1, 0], a), bk = girX([0, 0, 1], a), N = J.en(0, J.C.ny + 0.012, 0.008); X = { p: add(add(N, up, D.casco ? 0.0 : 0.004), bk, D.casco ? 0.012 : -0.012), u: [1, 0, 0], v: up, w: bk, k }; J.cuello = add(add(X.p, up, 0.03 * k), bk, 0.024 * k); cuerpo(T, J, { eq, piel: sk, sucio: o.sucio, q: o.q }); }
-    if (D.casco === 2 && o.mx) T.en(X, () => o.mx(T)); else T.en(X, () => D.casco ? casco(T, d) : cabeza(T, d));
-    const H = []; if (!D.casco) { const P = forma(D.mujer); for (let i = 0; i <= 12; i++) for (let k = 0; k < 16; k++) H.push(T.px(X, P(k / 8 * PI, i < 9 ? i / 8 * 0.19 : 0.19 + 0.0799 * Math.sin((i - 8) / 4 * PI / 2)))); } else for (const [x, y, z] of [[0.13, 0.1, 0], [-0.13, 0.1, 0], [0, 0.29, 0], [0, 0, -0.14], [0, 0, 0.15]]) H.push(T.px(X, [x, y, z]));
+    T.en(X, () => D.casco === 2 ? cascoCruz(T, d) : D.casco ? casco(T, d) : cabeza(T, d));
+    const H = []; if (!D.casco) { const P = forma(D.mujer); for (let i = 0; i <= 12; i++) for (let k = 0; k < 16; k++) H.push(T.px(X, P(k / 8 * PI, i < 9 ? i / 8 * 0.19 : 0.19 + 0.0799 * Math.sin((i - 8) / 4 * PI / 2)))); } else for (const [x, y, z] of [[0.13, 0.1, 0], [-0.13, 0.1, 0], [0, 0.29, 0], [0, 0, -0.14], [0, 0, 0.15], ...(D.casco === 2 ? [[0, 0.275, -0.235], [0, 0.01, -0.21]] : [])]) H.push(T.px(X, [x, y, z]));
     return { H };
   };
 })();
