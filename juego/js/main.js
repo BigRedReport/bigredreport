@@ -3059,8 +3059,8 @@
     const gl = R.gl; gl.bindTexture(gl.TEXTURE_2D, bt.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); gl.generateMipmap(gl.TEXTURE_2D);
   }
   let cabVP = null;   // proyección de la cabina y la del mundo (se ponen en cada vista)
-  function drawInterior(c, I, Rm = c.R) {
-    const hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(c.p, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
+  function drawInterior(c, I, Rm = c.R, P0 = c.p) {   // (P0: sitio del vehículo ya inclinado, en las motos)
+    const hd = eyeOf(c.def), [k, ox, oy, oz] = window.BRR_INTK, e = V.add(P0, BRR.mv(Rm, [hd[0] + ox, hd[1] + 0.25 + oy, hd[2] + oz])), Ks = Rm.map(r => r.map(x => x * k));
     const cab = (z0, z1, d, W) => R.cabin(cabVP[0], z0, z1, () => R.drawGlow(d, W, 10));
     dialsFrame(c, I); dispFrame(c, I); cab(0.004, 0.008, I.body, BRR.M4.fromRT(Ks, e));
     const rX = t => { const a = Math.cos(t), b = Math.sin(t); return [[1, 0, 0], [0, a, -b], [0, b, a]]; }, St = I.steer, SP = St && V.add(e, BRR.mv(Rm, St.pos.map(x => x * k))); let SM = null;
@@ -3087,10 +3087,10 @@
     // escúter: se inclina hacia dentro en las curvas (gira la carrocería y el piloto sobre el suelo, alrededor del eje de la marcha)
     let leanP = null;
     if (c.def.lean) { const sp = Math.hypot(c.v[0], c.v[2]), tgt = Math.max(-0.42, Math.min(0.42, -(c.steerAng || 0) * Math.min(1, sp / 9) * (window.BRR_LEANK || 1.4) * (c.def.leanK || 1)));
-      c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g = c.def.groundY || 0;
+      c.leanA = (c.leanA || 0) + (tgt - (c.leanA || 0)) * 0.12; const a = c.leanA, ca = Math.cos(a), sa = Math.sin(a), g0 = c.def.groundY || 0, g = hide === 'capo' ? g0 + (eyeOf(c.def)[1] + 0.25 - g0) * 0.65 : g0;   // (desde dentro gira más arriba, para que el manillar no se vaya de delante)
       Rm = mm3(Rm, [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]); leanP = V.add(c.p, V.sub(BRR.mv(c.R, [0, g, 0]), BRR.mv(Rm, [0, g, 0]))); }
     const cp = leanP || c.p;
-    if (hide) { const I = hide === 'capo' && opt.cabin !== false ? cabOf(c) : null; if (I) drawInterior(c, I, c.def.lean ? mm3(c.R, [[Math.cos(c.leanA * 0.5), -Math.sin(c.leanA * 0.5), 0], [Math.sin(c.leanA * 0.5), Math.cos(c.leanA * 0.5), 0], [0, 0, 1]]) : c.R); if (hide !== 'capo' || !c.def.openCab) return; if (I && I.fp) body = I.fp; }
+    if (hide) { const I = hide === 'capo' && opt.cabin !== false ? cabOf(c) : null; if (I) drawInterior(c, I, Rm, cp); /* en las motos, el manillar y los brazos se inclinan con la moto, en una pieza; la cámara no se mueve */ if (hide !== 'capo' || !c.def.openCab) return; if (I && I.fp) body = I.fp; }
     const GA = c.gar || null, low = GA && GA.low > 0 ? Math.min(0.1, GA.low / 100) : 0, pb = low ? V.add(cp, BRR.mv(Rm, [0, -low, 0])) : cp, fin = (GA && GA.finish) || 'normal', camb = GA && GA.camber > 0 ? Math.min(12, GA.camber) * Math.PI / 180 : 0;   // garaje: coche rebajado, acabado de la pintura y caída de las ruedas
     if (R.drawCarBody) R.drawCarBody(body, BRR.M4.fromRT(Rm, pb), opt.gloss !== 'no' && R.mode && fin !== 'mate' ? (fin === 'metal' ? 1.9 : fin === 'perla' ? 2.7 : 1) : 0); else R.draw(body, BRR.M4.fromRT(Rm, pb));   // reflejos en la carrocería
     if (c.headDraw && c.def.headPos && !hide) { const hy = c.def.headYaw || 0, rk = c.def.riderK || 1, HR0 = hy ? mm3(Rm, [[Math.cos(hy), 0, Math.sin(hy)], [0, 1, 0], [-Math.sin(hy), 0, Math.cos(hy)]]) : Rm, HR = rk !== 1 ? HR0.map(r => r.map(v => v * rk)) : HR0;   /* riderK: piloto más grande (motos de cross) */   /* (lancha neumática: sentado de lado, junto al motor) */
