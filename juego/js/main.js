@@ -548,7 +548,7 @@
           for (const x of d.decoParts) parts.push({ b: R.upload(x.mesh), W: BRR.M4.fromRT(x.R, x.p) });
           // tamaño: lo que ocupa el modelo entero (carrocería + ruedas), no solo la caja de choque (el buggy lunar lleva las ruedas muy fuera)
           let ext = Math.max(d.box.h[0], d.box.h[2]); const grow = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i] + o[0]), Math.abs(g.pos[i + 2] + o[2]), Math.abs(g.pos[i + 1] + o[1]) * 0.8); };
-          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c); });
+          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c); });
           up = { body: R.upload(d.mesh), parts, len: ext * 2 };
           vehCache.set(key, up);
         }
@@ -660,7 +660,7 @@
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
   function askName() {
-    if (opt.bienv === 'falta') welcome();   // se cerró el juego a medias de las preguntas
+    if (opt.netName && opt.bienv !== BIENV) welcome();   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
     const d = document.createElement('div'); d.id = 'namedlg'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -670,8 +670,9 @@
     ok.onclick = done; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); };
   }
   // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
+  const BIENV = '1.6';   // versión de las preguntas: al subirla, vuelven a salir una vez a todo el mundo
   function welcome() { if (!BRR.bienvenida || state !== 'menu' || document.getElementById('bienv')) return;
-    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', pers: opt.pers === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = 'ok'; save(); if (!r) return;
+    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', pers: opt.pers === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = BIENV; save(); if (!r) return;
       if ((r.graf === '0') !== !!opt.classicPrev && BRR.classicMode) BRR.classicMode(r.graf === '0');
       setOpt('vround', r.veh === '0' ? 'original' : 'suave'); setOpt('pers', r.pers === '0' ? 'original' : 'nuevos'); setOpt('noNew', r.coches === '0'); setOpt('hudstyle', r.marc === '0' ? 'original' : 'moderno'); setOpt('assist', r.ayuda); save(); navFocusFirst(navRoot()); }, navFocus); }
   function setOpt(k, v) { const e = $('o_' + k); if (e) { if (e.type === 'checkbox') e.checked = !!v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } opt[k] = v; }
@@ -1198,7 +1199,7 @@
       const fake = { pal: BRR.pal6((colk && !/^RIG/i.test(String(level)) ? A.get(colk) : (await files.archive('ALWAYS.WAP')).get('DEFAULT.COL')).subarray(0, 768)), find: n => A.get(n) || null };
       const gar = { ...garCfg(veh), rim, paint }, d = await BRR.loadVehicle(files, veh, fake, team, { paint: hexRGB(paint), gar }), rw = rimWheels(d, gar);
       if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
-      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.c[1], w.c[2]] : w.c) } : null).filter(Boolean);
+      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c) } : null).filter(Boolean);
       let ext = Math.max(d.box.h[0], d.box.h[2]); for (const g of d.mesh.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i]), Math.abs(g.pos[i + 2]));
       up = { body: R.upload(d.mesh), parts, len: ext * 2 }; splThumbCache.set(key, up); if (splThumbCache.size > 40) splThumbCache.delete(splThumbCache.keys().next().value); }
     return up; }
@@ -3136,8 +3137,8 @@
     }
     c.W.forEach((w, i) => {
       const wd = dd.wheels[i]; if (!wd) return;
-      const cc = [w.dx != null ? w.dx : w.c[0], w.c[1] + 0.3 - w.len, w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
-      const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin), sx = Math.sin(w.spin);
+      const cc = [w.dx != null ? w.dx : w.c[0], w.dy != null ? w.dy : w.c[1] + 0.3 - w.len, w.dz != null ? w.dz : w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
+      const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin * (w.dk || 1)), sx = Math.sin(w.spin * (w.dk || 1));
       const WK = c.def.wheelK || 1, Ry = [[cs * WK, 0, sn * WK], [0, WK, 0], [-sn * WK, 0, cs * WK]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];   // (wheelK: ruedas dibujadas más grandes en los coches que lo piden)
       if (camb) { const a = Math.sign(w.c[0]) * camb, ca = Math.cos(a), sa2 = Math.sin(a); R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, mm3([[ca, -sa2, 0], [sa2, ca, 0], [0, 0, 1]], Rx))), V.add(cp, BRR.mv(Rm, cc)))); return; }
       R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, Rx)), V.add(cp, BRR.mv(Rm, cc))));
@@ -3943,22 +3944,12 @@
     $('gr_glass').value = GC().glass || 'normal'; $('gr_glasscol').value = GC().glassCol || '#46607a'; $('gr_glasscol').hidden = (GC().glass || 'normal') !== 'color'; $('gr_neoncol').hidden = GC().neon !== 'si';
   }
   for (const id of ['gr_rim', 'gr_rimsize', 'gr_rimcol']) $(id).onchange = () => { GC().rim = $('gr_rim').value; GC().rimSize = +$('gr_rimsize').value; GC().rimCol = $('gr_rimcol').value; garSave(); garRender(); if (GC().rim && GC().rim !== 'orig') achUnlock('t_llantas'); };
-  // vista previa de la llanta (dibujo 2D de frente)
+  // vista previa de la llanta: la misma rueda en 3D, un poco de lado
+  let rimPv = null;
   function rimPreview() {
-    const cv = $('gr_rimcv'), g = cv.getContext('2d'), W = cv.width, c = W / 2, R0 = W * 0.46, st = GC().rim || 'orig'; g.clearRect(0, 0, W, W); if (st === 'orig') { cv.hidden = true; return; } cv.hidden = false;
-    const col = GC().rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]) : (RIM_COLS[GC().rimCol] || RIM_COLS.plata).map(x => x * 255), css = a => `rgb(${col.map(x => Math.round(x * a)).join(',')})`, rr = R0 * (RIM_SIZES[GC().rimSize] || 0.7);
-    g.fillStyle = '#121214'; g.beginPath(); g.arc(c, c, R0, 0, 7); g.fill(); g.fillStyle = '#0a0a0b'; g.beginPath(); g.arc(c, c, rr, 0, 7); g.fill();
-    g.strokeStyle = css(1); g.lineWidth = rr * 0.08; g.beginPath(); g.arc(c, c, rr * 0.95, 0, 7); g.stroke();
-    const sp = (a, w0, w1, r0, r1, f = css(1)) => { const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca; g.fillStyle = f; g.beginPath(); g.moveTo(c + ca * r0 - px * w0, c + sa * r0 - py * w0); g.lineTo(c + ca * r1 - px * w1, c + sa * r1 - py * w1); g.lineTo(c + ca * r1 + px * w1, c + sa * r1 + py * w1); g.lineTo(c + ca * r0 + px * w0, c + sa * r0 + py * w0); g.fill(); };
-    const hub = rr * 0.2;
-    if (st === 'disco' || st === 'acero') { g.fillStyle = css(1); g.beginPath(); g.arc(c, c, rr * 0.88, 0, 7); g.fill(); for (let i = 0; i < (st === 'acero' ? 8 : 5); i++) sp(i / (st === 'acero' ? 8 : 5) * 6.2832 + (st === 'disco' ? 0.6 : 0), rr * 0.07, rr * 0.07, rr * 0.5, rr * 0.66, '#0a0a0b'); }
-    if (st === 'malla') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; sp(a - 0.16, rr * 0.03, rr * 0.03, hub, rr * 0.86); sp(a + 0.16, rr * 0.03, rr * 0.03, hub, rr * 0.86); } g.strokeStyle = css(0.9); g.lineWidth = rr * 0.06; g.beginPath(); g.arc(c, c, rr * 0.53, 0, 7); g.stroke(); }
-    if (RIM_DISC[st]) { g.fillStyle = css(1); g.beginPath(); g.arc(c, c, rr * 0.88, 0, 7); g.fill(); }
-    if (RIM_NEW[st]) for (const [a, w0, w1, r0, r1, dk] of RIM_NEW[st]()) sp(a, rr * w0, rr * w1, r0 < 0.2 ? hub * 0.8 : rr * r0, rr * r1, dk ? '#0a0a0b' : css(1));
-    if (st === 'radios5') for (let i = 0; i < 5; i++) sp(i / 5 * 6.2832, rr * 0.16, rr * 0.22, hub * 0.8, rr * 0.88);
-    if (st === 'multi') for (let i = 0; i < 14; i++) sp(i / 14 * 6.2832, rr * 0.03, rr * 0.06, hub * 0.8, rr * 0.88);
-    if (st === 'estrella') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; sp(a, rr * 0.08, rr * 0.05, hub * 0.8, rr * 0.45); sp(a - 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); sp(a + 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); }
-    g.fillStyle = css(1.1); g.beginPath(); g.arc(c, c, hub, 0, 7); g.fill();
+    const cv = $('gr_rimcv'), st = GC().rim || 'orig'; if (st === 'orig' || !R) { cv.hidden = true; return; } cv.hidden = false; if (!cv.style.width) { cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; }
+    const col = GC().rimCol === 'carro' ? (hexRGB(opt.paint) || [200, 40, 30]).map(x => x / 255) : RIM_COLS[GC().rimCol] || RIM_COLS.plata; if (rimPv) R.free(rimPv);
+    rimPv = rimMesh(0.3, 0.1, 1, st, col, RIM_SIZES[GC().rimSize] || 0.7); if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]); R.thumb(rimPv, { size: 256, yaw: Math.PI / 2 - 0.42, pitch: -0.08, dist: 1.32, target: [0, 0, 0], canvas: cv });
   }
   $('gr_close').onclick = () => { $('garage').hidden = true; };
   $('gr_vsel').onchange = () => { garSel = $('gr_vsel').value; garRender(); };
@@ -3980,44 +3971,9 @@
   const RIM_STYLES = { orig: 'Originales', malla: 'Malla (cruzada)', radios5: '5 radios', multi: 'Radios finos', estrella: 'Estrella partida', disco: 'Disco', acero: 'De acero',
     jdm6: '6 radios gruesos (JDM)', ysp: 'Radios en Y (deportiva)', doble5: '5 radios dobles (años 2000)', comp10: 'Competición (10 radios)', tres: '3 radios (años 90)', multi20: 'Multirradio (20)',
     puntas: 'Puntas (agresiva)', rally: 'Rally (disco con agujeros)', turbina: 'Turbina (aerodinámica)', estrella7: 'Estrella de 7', clasica8: 'Clásica (8 radios)' };
-  // llantas nuevas: cada radio [ángulo, ancho en el buje, ancho en el borde, desde, hasta, oscuro] en fracción del radio de la llanta
-  const RIM_NEW = { jdm6: () => [...Array(6)].map((_, i) => [i / 6 * 6.2832, 0.13, 0.11, 0.16, 0.9]),
-    ysp: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a, 0.09, 0.07, 0.16, 0.5], [a - 0.2, 0.05, 0.06, 0.46, 0.9], [a + 0.2, 0.05, 0.06, 0.46, 0.9]]; }),
-    doble5: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a - 0.11, 0.05, 0.06, 0.16, 0.9], [a + 0.11, 0.05, 0.06, 0.16, 0.9]]; }),
-    comp10: () => [...Array(10)].map((_, i) => [i / 10 * 6.2832, 0.06, 0.07, 0.16, 0.9]), tres: () => [...Array(3)].map((_, i) => [i / 3 * 6.2832 + 0.5, 0.2, 0.3, 0.16, 0.9]),
-    multi20: () => [...Array(20)].map((_, i) => [i / 20 * 6.2832, 0.025, 0.04, 0.16, 0.9]), puntas: () => [...Array(5)].flatMap((_, i) => { const a = i / 5 * 6.2832; return [[a, 0.04, 0.26, 0.16, 0.9], [a, 0.02, 0.05, 0.5, 0.9, 1]]; }),
-    rally: () => [...Array(6)].map((_, i) => [i / 6 * 6.2832, 0.11, 0.11, 0.45, 0.66, 1]), turbina: () => [...Array(16)].map((_, i) => [i / 16 * 6.2832, 0.035, 0.05, 0.6, 0.86, 1]),
-    estrella7: () => [...Array(7)].map((_, i) => [i / 7 * 6.2832, 0.11, 0.05, 0.16, 0.9]), clasica8: () => [...Array(8)].map((_, i) => [i / 8 * 6.2832, 0.045, 0.045, 0.16, 0.9]) };
-  const RIM_DISC = { rally: 1, turbina: 1 };
   const RIM_COLS = { plata: [0.78, 0.8, 0.83], negro: [0.09, 0.09, 0.1], oro: [0.86, 0.68, 0.26], bronce: [0.55, 0.38, 0.2], blanco: [0.92, 0.92, 0.92], gris: [0.35, 0.36, 0.38] };
   const RIM_SIZES = { 15: 0.6, 16: 0.65, 17: 0.7, 18: 0.75, 19: 0.8 };
-  function rimMesh(rad, hw, side, style, col, frac, cx = 0) {
-    const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), N = 28, T = (a, b, c, k) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(...v); g.col.push(...k); g.lay.push(0); } };
-    const P = (x, r, a) => [x, Math.cos(a) * r, Math.sin(a) * r], Q = (a, b, c, d, k) => { T(a, b, c, k); T(a, c, d, k); };
-    const tyre = [0.07, 0.07, 0.08], wall = [0.11, 0.11, 0.12], rr = rad * frac, out = side * hw, inn = -side * hw, face = side * hw * 0.55;
-    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832;
-      Q(P(inn * 0.92, rad, a0), P(out * 0.92, rad, a0), P(out * 0.92, rad, a1), P(inn * 0.92, rad, a1), tyre);   // banda de rodadura
-      for (const x of [out, inn]) { const sx = x * 0.92 / x; Q(P(x * 0.92, rad, a0), P(x, rad * 0.93, a0), P(x, rad * 0.93, a1), P(x * 0.92, rad, a1), wall); Q(P(x, rad * 0.93, a0), P(x, rr, a0), P(x, rr, a1), P(x, rad * 0.93, a1), wall); }
-      Q(P(out, rr, a0), P(out, rr * 0.93, a0), P(out, rr * 0.93, a1), P(out, rr, a1), col);   // labio exterior de la llanta
-      Q(P(out, rr * 0.93, a0), P(face, rr * 0.9, a0), P(face, rr * 0.9, a1), P(out, rr * 0.93, a1), col.map(x => x * 0.7));   // fondo (hacia dentro)
-      Q(P(face, rr * 0.9, a0), P(inn * 0.6, rr * 0.9, a0), P(inn * 0.6, rr * 0.9, a1), P(face, rr * 0.9, a1), [0.05, 0.05, 0.06]);   // interior oscuro (barril)
-      Q(P(face - side * 0.01, rr * 0.88, a0), P(face - side * 0.01, 0, a0), P(face - side * 0.01, 0, a1), P(face - side * 0.01, rr * 0.88, a1), [0.04, 0.04, 0.05]);   // fondo negro (huecos entre radios)
-      if (style === 'disco' || style === 'acero' || RIM_DISC[style]) Q(P(face + side * 0.005, rr * 0.88, a0), P(face + side * 0.005, rr * 0.18, a0), P(face + side * 0.005, rr * 0.18, a1), P(face + side * 0.005, rr * 0.88, a1), col);
-    }
-    const fx2 = face + side * 0.012, spoke = (a, w0, w1, r0, r1, k = col, x = fx2) => { const c0 = Math.cos(a), s0 = Math.sin(a), px = -s0, py = c0, pt = (r, w) => [x, c0 * r + px * w, s0 * r + py * w]; Q(pt(r0, -w0), pt(r1, -w1), pt(r1, w1), pt(r0, w0), k); };
-    const hubR = rr * 0.2;
-    if (style === 'malla') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; spoke(a - 0.16, rr * 0.03, rr * 0.03, hubR, rr * 0.86); spoke(a + 0.16, rr * 0.03, rr * 0.03, hubR, rr * 0.86); }
-      for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832; spoke(a, rr * 0.05, rr * 0.05, rr * 0.5, rr * 0.56, col.map(x => x * 0.9), fx2 + side * 0.004); } }
-    else if (style === 'radios5') for (let i = 0; i < 5; i++) spoke(i / 5 * 6.2832, rr * 0.16, rr * 0.22, hubR * 0.8, rr * 0.88);
-    else if (style === 'multi') for (let i = 0; i < 14; i++) spoke(i / 14 * 6.2832, rr * 0.03, rr * 0.06, hubR * 0.8, rr * 0.88);
-    else if (style === 'estrella') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; spoke(a, rr * 0.08, rr * 0.05, hubR * 0.8, rr * 0.45); spoke(a - 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); spoke(a + 0.13, rr * 0.04, rr * 0.05, rr * 0.42, rr * 0.88); }
-    else if (style === 'disco') for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + 0.6; spoke(a, rr * 0.07, rr * 0.07, rr * 0.5, rr * 0.66, [0.05, 0.05, 0.06], fx2 + side * 0.006); }
-    else if (RIM_NEW[style]) for (const [a, w0, w1, r0, r1, dk] of RIM_NEW[style]()) spoke(a, rr * w0, rr * w1, r0 < 0.2 ? hubR * 0.8 : rr * r0, rr * r1, dk ? [0.05, 0.05, 0.06] : col, dk ? fx2 + side * 0.006 : fx2);
-    else if (style === 'acero') for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; spoke(a, rr * 0.06, rr * 0.08, rr * 0.48, rr * 0.66, [0.05, 0.05, 0.06], fx2 + side * 0.006); }
-    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; Q(P(fx2 + side * 0.008, hubR, a0), P(fx2 + side * 0.02, 0, a0), P(fx2 + side * 0.02, 0, a1), P(fx2 + side * 0.008, hubR, a1), col.map(x => Math.min(1, x * 1.1))); }   // buje
-    if (cx) for (let i = 0; i < g.pos.length; i += 3) g.pos[i] += cx;
-    return R.upload(mb);
-  }
+  function rimMesh(rad, hw, side, style, col, frac, cx = 0) { const mb = new BRR.MeshBuilder(null); BRR.llanta(mb, { r: rad, hw, lado: side, estilo: style, col, frac, cx }); return R.upload(mb); }   // (llantas.js)
   const rimCache = new Map();
   const withRims = (dd, d, G) => { const rw = rimWheels(d, G); return rw ? { ...dd, wheels: dd.wheels.map((w, i) => rw[i] || w) } : dd; };
   function rimWheels(d, G = garMine()) {   // las ruedas del vehículo con las llantas elegidas (null si no se usan)

@@ -41,6 +41,8 @@
   // línea suave por unos puntos con radios: [[p, a, b, color], …] -> estaciones
   const linea = (L, sub_ = 4) => { if (DET < 0.8) sub_ = Math.max(2, sub_ - 2); const T = L.map((q, i) => [i, ...q[0], q[1], q[2] == null ? q[1] : q[2]]), f = tabla(T), E = []; for (let i = 0; i + 1 < L.length; i++) for (let s = 0; s < sub_; s++) { const x = i + s / sub_; E.push({ p: [f(x, 1), f(x, 2), f(x, 3)], a: f(x, 4), b: f(x, 5), c: L[i][3] }); } const z = L[L.length - 1]; E.push({ p: z[0], a: z[1], b: z[2] == null ? z[1] : z[2], c: z[3] || L[L.length - 2][3] }); let c = null; for (const e of E) { if (e.c) c = e.c; e.c = e.c || c; } return E; };
 
+  BRR.tallerSuave = (mb, q) => Object.assign(taller(mb, q), { linea, tabla }); BRR.lineaSuave = linea;   // también para las motos y las llantas
+
   // ---------- cabeza ----------
   // medidas por alturas: [y, medio ancho, delante, detrás, cuadratura]; y = 0 la barbilla, 0,27 la coronilla
   const CAB = { H: [[0, 0.04, 0.094, 0.0, 0.85], [0.02, 0.059, 0.109, 0.045, 0.82], [0.045, 0.075, 0.108, 0.07, 0.82], [0.075, 0.085, 0.104, 0.086, 0.86], [0.105, 0.09, 0.104, 0.1, 0.92], [0.135, 0.091, 0.101, 0.111, 0.95], [0.16, 0.093, 0.107, 0.117, 0.95], [0.2, 0.094, 0.104, 0.119, 0.97], [0.27, 0.094, 0.1, 0.119, 1]],

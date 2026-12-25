@@ -202,12 +202,10 @@
     if (NM === 'GT') return gt(d, (extra.paint || [200, 30, 26]).map(v => v / 255), 'GT', gl);
     if (NM === 'GTS') return gt(d, (extra.paint || [30, 90, 200]).map(v => v / 255), 'GTS', gl, 'sprint');   // la variante del GT: mismo coche, otra carrocería
     if (NM === 'ZETA35' && !(BRR.KJ_MESH && BRR.KJ_MESH.ZETA35)) return zeta(d, (extra.paint || [235, 150, 30]).map(v => v / 255), gl);
-    if (BRR.EXTRAS && BRR.EXTRAS[NM]) { const r = BRR.EXTRAS[NM](d); BRR.clasico(r, NM, extra._rgb, extra.glass); return r; }   // modelos propios de extras.js
+    if (BRR.EXTRAS && BRR.EXTRAS[NM]) { const r = BRR.EXTRAS[NM](d, extra._rgb); BRR.clasico(r, NM, extra._rgb, extra.glass); return r; }   // modelos propios de extras.js
     if (NM === 'BAV30' && !(BRR.KJ_MESH && BRR.KJ_MESH.BAV30)) return coupe(d, (extra.paint || (NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [235, 150, 30])).map(v => v / 255), NM, gl);
     if (NM === 'KART') return kart(d, (extra.paint || [230, 40, 30]).map(v => v / 255));
     if (BRR.KJ_MESH && BRR.KJ_MESH[NM]) return kjcar(d, (extra.paint || (NM === 'SUPREMO' ? [225, 120, 20] : NM === 'BAMBINO' ? [140, 190, 225] : NM === 'DEFENSOR' ? [38, 72, 44] : NM === 'MONTES' ? [196, 194, 184] : NM === 'ROTATIVO' ? [236, 236, 232] : NM === 'CIVICO9' ? [240, 240, 236] : NM === 'CIVICO4' ? [30, 80, 170] : NM === 'VILSIA13' ? [185, 188, 195] : NM === 'PANDA' ? [238, 238, 234] : NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [40, 70, 160])).map(v => v / 255), gl, NM);
-    if (NM === 'AVISPA') return avispa(d, (extra.paint || [220, 140, 152]).map(v => v / 255));
-    if (NM === 'DIRTBIKE') return dirtbike(d, (extra.paint || [214, 52, 34]).map(v => v / 255));
     if (NM === 'CYBER') return cyber(d, (extra.paint || [186, 188, 192]).map(v => v / 255), gl);
     if (NM === 'F1') return f1(d, (extra.paint || [200, 20, 20]).map(v => v / 255));
     return panda(d, paint, NM, gl);
@@ -535,31 +533,7 @@
       brakeSpots: [[BB ? -0.5 : -0.6, yb, zb], [BB ? 0.5 : 0.6, yb, zb]], headl: [[BB ? -0.48 : -0.6, (BB ? 0.56 : 0.62) + G, zf], [BB ? 0.48 : 0.6, (BB ? 0.56 : 0.62) + G, zf]], nitro: [0.35, 0.25 + G, zb + 0.04], decoParts: [], headPos: null };
   }
   // ---------- moto aérea (Marte, Venus y la Luna): malla del modelo (hoverbike_data.js) sobre el jet car (misma física: flota y se maneja como él), con el piloto a horcajadas ----------
-  // ---------- Avispa (escúter italiano clásico, ciudad): malla del modelo (avispa_data.js) sobre el Mini (mismo manejo y velocidad), sin ruedas del juego (las suyas van en la malla),
   //            con el piloto sentado, inclinándose en las curvas (lean) y con un solo rastro, el de la rueda de atrás (oneTrack) ----------
-  function avispa(d, P) {
-    const M = BRR.AVISPA_MESH; if (!M) return d;
-    const G = Math.min(...d.wheels.map(w => w.c[1] - w.radius)), COL = [P, [0.75, 0.76, 0.78], [0.05, 0.05, 0.05], [0.4, 0.24, 0.14], [0.45, 0.45, 0.47], [0.95, 0.95, 0.88]];
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => COL[k] || P, null, false), [mn, mx] = M.ext;   // por las dos caras (si no, las ruedas y partes de la malla quedaban invisibles)
-    return { ...d, name: 'AVISPA', vname: 'AVISPA', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: d.wheels.map(() => null), lean: true, oneTrack: true, groundY: G,
-      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [Math.min(0.32, mx[0]), mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.52, mx[2] - 0.02]], nitro: [0.12, G + 0.3, mx[2]], headPos: window.BRR_AVHEAD || [0, G + 1.285, 0.27] };
-  }
-  // ---------- moto de cross (Motocross): malla del modelo (dirtbike_data.js) sobre el Mini (como la Avispa, con más motor), con sus dos ruedas girando (se dibujan en el centro; las cuatro de la física van algo abiertas para que no vuelque),
-  //            inclinándose en las curvas como la Avispa y con un solo rastro ----------
-  function dirtbike(d, P) {
-    const M0 = BRR.DIRTBIKE_MESH; if (!M0) return d;
-    const S = window.BRR_DBSCALE || 0.88, RK = window.BRR_DBRIDER || 1.15, sm = o => ({ ...o, sc: o.sc / S });   // un poco más pequeña que el modelo (y el piloto, algo mayor que en los coches)
-    const M = { ...M0, body: sm(M0.body), wf: sm(M0.wf), wr: sm(M0.wr), front: [M0.front[0] * S, M0.front[1] * S, M0.front[2] * S, M0.front[3] * S], rear: [M0.rear[0] * S, M0.rear[1] * S, M0.rear[2] * S, M0.rear[3] * S], ext: M0.ext.map(v => v.map(x => x * S)), seat: M0.seat.map(v => v.map(x => x * S)) };
-    const zs = d.wheels.map(w => w.c[2]), zf = Math.min(...zs), zr = Math.max(...zs), d4 = d.wheels.filter(w => w.c[2] === zf || w.c[2] === zr), G = Math.min(...d.wheels.map(w => w.c[1] - w.radius));
-    const COL = [P, [0.72, 0.73, 0.76], [0.12, 0.12, 0.13], [0.05, 0.05, 0.055], [0.95, 0.95, 0.9]], cf = k => COL[k] || P;
-    const W = d4.map(w => { const q = w.c[2] < 0 ? M.front : M.rear; return { ...w, c: [w.c[0], G + q[2], q[1]], radius: q[2], dx: 0 }; });   /* las cuatro de la física donde las del Mini (como la Avispa); se dibujan dos, en el centro */
-    const seen = {}, WM = W.map(w => { const k = w.c[2] < 0 ? 'f' : 'r'; if (seen[k]) return null; seen[k] = 1; return meshCar(d.mesh.pal, M['w' + k], cf, null, false).mb; });
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, cf, null, false), [mn, mx] = M.ext, st = M.seat[1][1];
-    const gearF = d.gearF.map(r => [r[0] * 1.35, r[1] * 2.3, ...r.slice(2)]);   // se maneja como la Avispa (sobre el Mini) pero con mucha más fuerza: sale disparada
-    return { ...d, gearF, name: 'DIRTBIKE', vname: 'DIRTBIKE', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
-      lean: true, oneTrack: true, steerVis: 0.45, hillAssist: 0.85, agile: true, logoSize: 0.11, riderK: RK, box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [0.28, mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.78 * S, mx[2] - 0.05]], nitro: [0.15, G + 0.55 * S, mx[2]],
-      headPos: window.BRR_DBHEAD || [0, G + st + 0.77 * RK, 0.26] };   /* la cabeza a la altura justa para que vaya sentado encima del asiento (depende del tamaño del piloto) */
-  }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
   // ---------- ciberpickup: malla del modelo (cyber_data.js) con ruedas del juego en sus pasos de rueda; motor, marchas, peso y suspensión del dumper ----------
   function cyber(d, P, gl) {
