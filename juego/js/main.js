@@ -550,7 +550,7 @@
   const routeGroup = id => { id = String(id || ''); if (/~brrbaja-/.test(id)) return id.replace(/-r\d+$/, ''); const k = id.split('~')[1]; return k && KJ_ROUTES[k] ? id.split('~')[0] + '~' + KJ_ROUTES[k][0] : null; };
   const routeName = t => { const k = String(t.id).split('~')[1]; return KJ_ROUTES[k] ? (BRR.t ? BRR.t(KJ_ROUTES[k][1]) : KJ_ROUTES[k][1]) : (t.place.split(' · ')[1] || t.place); };
   function card(t, extra = '') {
-    return `<div class="tcard" data-id="${t.id}">${t.view ? `<img src="${t.view}" alt="">` : `<div style="padding:30px 10px">${t.id}</div>`}<div class="tag"><b${t.custom ? ' data-notr' : ''}>${t.custom ? esc(tname(t)) : tname(t)}</b><span${t.custom ? ' data-notr' : ''}>${t.custom ? esc(t.comment || t.desc.split(' · ').pop()) : t.id}</span></div>${extra}</div>`;
+    return `<div class="tcard" data-id="${t.id}">${t.view ? `<img src="${t.view}" alt="">` : `<div style="padding:30px 10px">${t.id}</div>`}<div class="tag"><b${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(tname(t)) : tname(t)}</b><span${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(t.comment || t.desc.split(' · ').pop()) : t.id}</span></div>${extra}</div>`;
   }
   function selectTrack(id, narrate) {
     const t = front.tracks.find(x => x.id === id); if (!t) return;
@@ -559,7 +559,7 @@
     { const bm = routeGroup(id), KJr = bm && !/~brrbaja-/.test(id), R = bm ? front.tracks.filter(x => routeGroup(x.id) === bm) : [];   /* baja y loop de Osaka: elegir la ruta de este mapa */
       $('q_bjr').hidden = R.length < 2 || (qmode === 'free' && !KJr); if (R.length > 1) { const sel = $('m_bjroute'); sel.innerHTML = R.map(x => '<option value="' + x.id + '">' + routeName(x) + '</option>').join(''); sel.value = id; opt.bjRoute = { ...(opt.bjRoute || {}), [bm]: id }; save();
         for (const c of document.querySelectorAll('#tracks .tcard, #tracks_kj .tcard, #tracks_bj .tcard')) if (routeGroup(c.dataset.id)) c.classList.toggle('on', routeGroup(c.dataset.id) === bm); } }
-    $('d_img').src = t.view || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
+    $('d_img').src = t.view || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
     let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
@@ -602,7 +602,7 @@
     renderTourn(); menuMusic(); showTeamHead(); renderHomeProf(); if (state === 'menu') go(view || 'home', true);
   }
   // al cambiar de idioma: nombres y descripciones originales de los circuitos en ese idioma, sin reiniciar
-  BRR.onLang = l => { if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
+  BRR.onLang = l => { loadNews(); if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
     for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
   function menuBeep() { if (audio) { audio.init(); audio.play('SAMPLES/BEEP3.WAV', { vol: 0.5, bus: 'ui' }); menuMusic(); } }
   // el navegador no deja sonar nada hasta que el jugador toca algo: a la primera tecla/clic/botón del mando, arranca la música del menú
@@ -827,11 +827,11 @@
   function addVisitAch() { if (!front || !front.tracks || ACH.some(a => a[0].startsWith('v_'))) return;
     for (const t of front.tracks.filter(t => !t.custom)) ACH.push(['v_' + t.id, t.view ? { img: t.view } : '📍', 'Visita ' + (t.place || t.id), 'Corre en ' + t.id]); }
   // novedades: las últimas versiones (de las notas del proyecto en GitHub), en un recuadro discreto arriba a la derecha del menú
-  async function loadNews() { const el = $('h_news'); if (!el) return;
-    try { const r = await fetch('https://raw.githubusercontent.com/BigRedReport/bigredreport/main/NOTAS.md', { cache: 'no-cache' }); if (!r.ok) return; const md = await r.text(), out = [];
-      const re = /\*\*Novedades de la ([\d.]+)\*\*\n((?:- .*\n?)+)/g; let m; while ((m = re.exec(md)) && out.length < 4) { const first = m[2].split('\n')[0].replace(/^- /, ''), tit = (first.match(/^\*\*(.+?)\*\*/) || [])[1], txt = first.replace(/\*\*/g, '');
+  async function loadNews() { const el = $('h_news'); if (!el) return; const NF = BRR.lang() === 'es' ? 'NOTAS.md' : 'CHANGELOG.md';   // (en inglés para el resto de idiomas)
+    try { const r = await fetch('https://raw.githubusercontent.com/BigRedReport/bigredreport/main/' + NF, { cache: 'no-cache' }); if (!r.ok) return; const md = await r.text(), out = [];
+      const re = /\*\*(?:Novedades de la|What's new in) ([\d.]+)\*\*\n((?:- .*\n?)+)/g; let m; while ((m = re.exec(md)) && out.length < 4) { const first = m[2].split('\n')[0].replace(/^- /, ''), tit = (first.match(/^\*\*(.+?)\*\*/) || [])[1], txt = first.replace(/\*\*/g, '');
         out.push(`<div class="nv"><b>${esc(m[1])}</b> · <span>${esc(tit ? tit.replace(/:$/, '') : txt.length > 90 ? txt.slice(0, 88) + '…' : txt)}</span></div>`); }
-      if (!out.length) return; el.innerHTML = '<h4>📰 Novedades</h4>' + out.join('') + '<a href="https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md" target="_blank" rel="noopener">Ver todas las novedades</a>'; el.setAttribute('data-notr', ''); el.hidden = false; } catch (e) { } }
+      if (!out.length) return; el.innerHTML = '<h4>📰 ' + BRR.t('Novedades') + '</h4>' + out.join('') + '<a href="https://github.com/BigRedReport/bigredreport/blob/main/' + NF + '" target="_blank" rel="noopener">' + BRR.t('Ver todas las novedades') + '</a>'; el.setAttribute('data-notr', ''); el.hidden = false; } catch (e) { } }
   setTimeout(loadNews, 2500);
   // ---------- chat general (menú principal) ----------
   // por los buzones públicos de siempre (sin servidor propio). Sin HTML (solo texto), 200 letras, un mensaje cada 3 s,
@@ -4374,8 +4374,8 @@
       msg = String(msg || 'Error'); if (seen.has(msg) || seen.size > 5 || /ResizeObserver|Script error/.test(msg)) return; seen.add(msg);
       const el = $('errbar'); if (!el) return;
       const where = netRace ? 'Online' : humans.length > 1 ? 'Pantalla partida' : state === 'race' ? 'En carrera' : BRR.DosGame && BRR.DosGame.on ? 'Juego original (DOS)' : orig && orig.on ? 'Menú original' : 'Menú nuevo';
-      const q = new URLSearchParams({ template: 'fallo.yml', title: 'Error: ' + msg.slice(0, 80), donde: where, circuito: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '',
-        descripcion: 'El juego avisó de un error.\n\n```\n' + msg + '\n' + String(stack || '').split('\n').slice(0, 8).join('\n') + '\n```', navegador: navigator.userAgent.slice(0, 160) });
+      const q = new URLSearchParams({ template: 'fallo.yml', title: 'Error: ' + msg.slice(0, 80), donde: ({ 'Pantalla partida': 'Split screen / Pantalla partida', 'En carrera': 'In a race / En carrera', 'Menú original': 'Original menu / Menú original', 'Menú nuevo': 'New menu / Menú nuevo' })[where] || (where === 'Online' ? where : 'Other / Otro'), circuito: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '',
+        descripcion: 'The game reported an error.\n\n```\n' + msg + '\n' + String(stack || '').split('\n').slice(0, 8).join('\n') + '\n```', navegador: navigator.userAgent.slice(0, 160) });
       // se manda solo (sin datos personales) y además se puede añadir una explicación
       let sent = false; try { if (BRR.cloud) BRR.cloud.report({ msg: msg.slice(0, 300), stack: String(stack || '').split('\n').slice(0, 10).join('\n'), ver: BRR.VERSION || '?', where, track: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '', ua: navigator.userAgent.slice(0, 160), lang: BRR.lang ? BRR.lang() : '', native: !!NAT, t: Date.now() }).catch(() => { }); sent = true; } catch (e) { }
       el.innerHTML = `<span>⚠️</span> <span>Algo ha fallado.</span> ${sent ? '<span>Aviso enviado automáticamente.</span>' : ''} <a target="_blank" rel="noopener" href="https://github.com/BigRedReport/bigredreport/issues/new?${q}">${sent ? 'Añadir detalles' : 'Enviar el aviso'}</a> <button aria-label="Cerrar">✕</button>`;

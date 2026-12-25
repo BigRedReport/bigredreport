@@ -14,7 +14,8 @@ cat > "$DESK" <<EOD
 [Desktop Entry]
 Type=Application
 Name=Big Red Report
-Comment=Port de fans de Big Red Racing
+Comment=Fan port of Big Red Racing
+Comment[es]=Port de fans de Big Red Racing
 Exec="$DST/BigRedReport.sh" --deck
 Path=$DST
 Icon=$ICON
@@ -26,13 +27,21 @@ cp -f "$DESK" "$HOME/Desktop/" 2>/dev/null || true
 # añadir a Steam como juego que no es de Steam (SteamOS trae steamos-add-to-steam; Steam tiene que estar abierto)
 ADDED=0
 if command -v steamos-add-to-steam >/dev/null 2>&1; then steamos-add-to-steam "$DESK" >/dev/null 2>&1 && ADDED=1 || true; fi
+case "${LANG:-en}" in es*) ES=1;; *) ES=0;; esac
 if [ $ADDED = 1 ]; then
-  say "Big Red Report instalado en $DST y añadido a Steam.
+  if [ $ES = 1 ]; then say "Big Red Report instalado en $DST y añadido a Steam.
 
 Vuelve al modo juego: lo tienes en Biblioteca → No de Steam.
 La primera vez, el lanzador busca solo tu copia de Big Red Racing (carpeta BIGRED en la tarjeta SD, Descargas, Games…)."
+  else say "Big Red Report installed in $DST and added to Steam.
+
+Go back to gaming mode: it's in Library → Non-Steam.
+The first time, the launcher looks for your copy of Big Red Racing by itself (BIGRED folder on the SD card, Downloads, Games…)."; fi
 else
-  say "Big Red Report instalado en $DST (y en el menú de aplicaciones → Juegos).
+  if [ $ES = 1 ]; then say "Big Red Report instalado en $DST (y en el menú de aplicaciones → Juegos).
 
 Para tenerlo en el modo juego: abre Steam → Añadir un juego → Añadir un juego que no es de Steam → marca «Big Red Report»."
+  else say "Big Red Report installed in $DST (and in the applications menu → Games).
+
+To have it in gaming mode: open Steam → Add a Game → Add a Non-Steam Game → tick “Big Red Report”."; fi
 fi

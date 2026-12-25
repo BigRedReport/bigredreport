@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Big Red Report: port de fans de Big Red Racing (1995) para ordenadores modernos. Novedades, clasificaciones y reporte de fallos.">
+<meta property="og:title" content="Big Red Report"><meta property="og:image" content="https://bigredreport.github.io/bigredreport/img/portada.jpg"><meta name="twitter:card" content="summary_large_image"><meta property="og:description" content="Big Red Racing (1995) en ordenadores modernos: online, pantalla partida, rivales originales.">
+<title>Big Red Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: pista de carreras — una banda a cuadros diagonal cruza la cabecera; las secciones son "boxes" del paddock en una columna de 1080px */
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --ink:#18151b; --mut:#5d5862; --line:#dcd8d2;
+  --red:#d81f17; --redink:#b3150e; --yellow:#e9a800; --asph:#2a272d;
+  --ok:#1f8a4c; --warn:#b97800; --bad:#b3261e; --info:#2d5fb8;
+  --f-display:"Racing Sans One","Arial Black",Impact,sans-serif;
+  --f-body:"Barlow","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131115; --panel:#1c1a1f; --ink:#f1ede7; --mut:#a59fa9; --line:#2f2b33;
+  --red:#ee2a1f; --redink:#ff6a5e; --yellow:#ffc21a; --asph:#0c0b0d;
+  --ok:#43c27a; --warn:#e6a531; --bad:#ff6b5f; --info:#79a6ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131115; --panel:#1c1a1f; --ink:#f1ede7; --mut:#a59fa9; --line:#2f2b33;
+  --red:#ee2a1f; --redink:#ff6a5e; --yellow:#ffc21a; --asph:#0c0b0d;
+  --ok:#43c27a; --warn:#e6a531; --bad:#ff6b5f; --info:#79a6ff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--asph)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;margin:0}
+h2{font:400 clamp(30px,5vw,44px)/1.05 var(--f-display);letter-spacing:.5px}
+h3{font-weight:700;font-size:19px}
+a{color:var(--redink)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:13px}
+.eyebrow{font:600 12px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+
+/* barra superior */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--asph);color:#f1ede7}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.brand{font:400 24px/1 var(--f-display);color:#fff;text-decoration:none;letter-spacing:.5px}
+.brand b{color:var(--red);font-weight:400}
+.top nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.top nav a{color:#d9d4cf;text-decoration:none;font-weight:600;font-size:14px;padding:7px 8px;border-radius:6px}
+.top nav a:hover,.top nav a.on{background:#ffffff14;color:#fff}
+.brandbox{display:flex;flex-direction:column;gap:5px}
+#langs{display:flex;gap:5px;align-items:center}
+#langs a{display:block;line-height:0;border-radius:3px;opacity:.55;transition:opacity .15s,transform .15s;outline-offset:2px}
+#langs a:hover,#langs a:focus-visible{opacity:1;transform:translateY(-1px)}
+#langs a.on{opacity:1;box-shadow:0 0 0 2px #fff}
+#langs svg{width:21px;height:14px;border-radius:2px;display:block}
+
+/* cabecera */
+.hero{background:var(--asph);color:#f1ede7;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center;padding-block:44px 64px;position:relative;z-index:1}
+.hero h1{font:400 clamp(48px,9vw,96px)/.9 var(--f-display);letter-spacing:1px}
+.hero h1 span{display:block;color:var(--red)}
+.hero p{color:#cfc9c3;max-width:46ch;font-size:18px}
+.flag{position:absolute;left:-10%;right:-10%;bottom:18px;height:26px;transform:rotate(-2deg);
+  background:repeating-conic-gradient(#f1ede7 0 25%,#111 0 50%) 0 0/26px 26px;opacity:.9}
+.shot{border-radius:10px;overflow:hidden;border:3px solid #f1ede7;box-shadow:0 18px 40px #0008;transform:rotate(1.2deg);background:#000}
+.shot img{display:block;width:100%;height:auto}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.badge{font:600 12px/1 var(--f-mono);letter-spacing:.05em;border:1px solid #ffffff40;border-radius:999px;padding:7px 11px;color:#e9e3dc}
+.cta{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:8px;border:0;font-size:16px;cursor:pointer;font-family:inherit}
+.cta.ghost{background:transparent;border:1px solid #ffffff55}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+
+section{padding-block:56px}
+section+section{border-top:1px solid var(--line)}
+.head{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.head p{color:var(--mut);margin:6px 0 0;max-width:62ch}
+
+/* galería */
+.trailer{position:relative;aspect-ratio:16/9;margin:0}
+.trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gallery figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#000}
+.gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.gallery figcaption{position:absolute;left:0;bottom:0;right:0;padding:16px 8px 6px;font:600 12px/1.2 var(--f-mono);color:#fff;background:linear-gradient(transparent,#000c)}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:28px}
+.intro p{margin:0 0 12px;max-width:62ch}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;align-content:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.facts dt{color:var(--mut);font:600 12px/1.9 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
+.facts dd{margin:0}
+
+/* descargas */
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dlc{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.dlc .st{font:600 12px/1 var(--f-mono);color:var(--warn);text-transform:uppercase;letter-spacing:.1em}
+.note{background:var(--panel);border-left:4px solid var(--yellow);padding:12px 16px;border-radius:6px;margin-top:14px;color:var(--ink);font-size:15px}
+
+/* mejoras */
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.fcard h3{display:flex;align-items:center;gap:10px}
+.fcard h3 .n{font:600 12px/1 var(--f-mono);color:var(--mut);margin-left:auto}
+.fcard ul{margin:8px 0 0;padding-left:18px}
+.fcard li{margin:4px 0}
+.fcard li b{font-weight:600}
+
+/* noticias */
+.news{display:grid;gap:14px}
+.post{display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.post time{font:600 13px/1.4 var(--f-mono);color:var(--mut)}
+.post .ver{display:inline-block;margin-top:6px;font:600 12px/1 var(--f-mono);background:var(--red);color:#fff;padding:5px 8px;border-radius:4px}
+.post h3{margin-bottom:6px}
+.post ul{margin:6px 0 0;padding-left:18px}
+
+/* fallos */
+.bugs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 11px;width:100%}
+textarea{min-height:92px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{font-size:14px;min-height:1.4em}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+.board{display:grid;gap:10px}
+.board .more{margin-top:6px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.filters button{font:600 13px/1 var(--f-body);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 12px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bug{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-left:5px solid var(--st,var(--line))}
+.bug .t{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.bug .t b{font-size:16px}
+.pill{font:600 11px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;padding:5px 8px;border-radius:999px;color:#fff;background:var(--st,var(--mut));margin-left:auto}
+.bug .meta{font:400 12px/1.4 var(--f-mono);color:var(--mut);margin:4px 0 6px}
+.bug p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bug .reply{background:var(--bg);border-radius:6px;padding:8px 10px;font-size:14px;margin-top:8px}
+.mod{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.mod button{font:600 13px/1 var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:7px 10px;cursor:pointer}
+.mod input{flex:1 1 180px;width:auto;padding:6px 9px;font-size:14px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:22px;color:var(--mut);text-align:center}
+.s-pend{--st:var(--mut)} .s-acc{--st:var(--info)} .s-inv{--st:var(--warn)} .s-fix{--st:var(--ok)} .s-rej{--st:var(--bad)} .s-dup{--st:var(--mut)}
+
+/* comentarios */
+.comments{display:grid;gap:12px;margin-top:16px}
+.cmt{display:grid;grid-template-columns:40px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.cmt img{width:40px;height:40px;border-radius:50%}
+.cmt .who{font-weight:700}.cmt .who small{font-weight:400;color:var(--mut);margin-left:8px}
+.cmt p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+/* donaciones */
+.donate{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.donate>div{flex:1;min-width:240px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.donate img{background:#fff;border-radius:12px;padding:8px;border:1px solid var(--line)}
+/* hoja de ruta */
+.road{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.road li{counter-increment:r;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 52px;position:relative}
+.road li::before{content:counter(r);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:700 13px/26px var(--f-mono);text-align:center}
+.road b{display:block}.road span{color:var(--mut);font-size:14px}
+@media (max-width:860px){.road{grid-template-columns:1fr}}
+/* clasificaciones */
+.lbwrap{display:grid;gap:12px;max-width:760px}
+.lbwrap select{max-width:340px}
+.lbt{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+.lbt th,.lbt td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.lbt th{font:600 12px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.lbt td:nth-child(4){font-variant-numeric:tabular-nums;font-weight:700}
+.lbt tr:first-child td:first-child{color:var(--yellow)}
+.lbt .empty{border:0;text-align:center}
+.bug a{color:inherit}
+
+/* faq + pie */
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.faq summary{font-weight:700;cursor:pointer}
+.faq p{margin:8px 0 0;color:var(--mut)}
+.visits{display:flex;align-items:center;gap:12px}
+.visits .vl{font:600 11px/1.2 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:#bdb6af}
+.visit-badge{height:24px;max-width:180px;border:0;background:transparent;box-shadow:none}.odo span{display:inline-block;width:24px;height:34px;line-height:34px;text-align:center;font:700 19px var(--f-mono);color:#fff;background:linear-gradient(#3a363e 0 49%,#2a272d 51%);border:1px solid #47424c;border-radius:5px;box-shadow:inset 0 -2px 0 #0004}
+.odo span:last-child{background:linear-gradient(var(--red) 0 49%,var(--redink) 51%);border-color:var(--red)}
+.odo span.tick{animation:otick .45s ease-out}@keyframes otick{from{transform:translateY(-35%);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.odo span.tick{animation:none}}
+footer{background:var(--asph);color:#bdb6af;font-size:14px}
+footer .wrap{padding-block:26px;display:flex;gap:16px 28px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+footer b{color:#fff}
+
+@media (max-width:860px){
+  .hero .wrap,.intro,.bugs{grid-template-columns:1fr}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gallery figure:first-child{grid-column:span 2}
+  .feat,.dl,.faq{grid-template-columns:1fr}
+  .post{grid-template-columns:1fr;gap:6px}
+  .shot{transform:none}
+}
+@media (max-width:480px){.row2{grid-template-columns:1fr}.top nav{margin-left:0}}
+@media (prefers-reduced-motion:no-preference){.shot{transition:transform .3s}.shot:hover{transform:rotate(0) scale(1.01)}}
+.dlc.soon{opacity:.72;border-style:dashed}
+</style>
+</head><body>
+
+<header class="top"><div class="wrap">
+  <div class="brandbox"><a class="brand" href="#inicio">BIG RED <b>REPORT</b></a>
+  <div id="langs" role="group" aria-label="Idioma / Language"></div></div>
+  <nav aria-label="Secciones">
+    <a href="#inicio">Inicio</a><a href="#descargar">Descargar</a><a href="#mejoras">Mejoras</a><a href="#noticias">Noticias</a><a href="#clasificaciones">Clasificaciones</a><a href="#fallos">Reportar fallo</a><a href="#comentarios">Comentarios</a><a href="#apoyar">Apoyar</a><a href="#faq">Preguntas</a>
+  </nav>
+</div></header>
+
+<div class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow" style="color:#b9b2ab">Port de fans · Big Red Racing (1995)</div>
+      <h1>Big Red <span>Report</span></h1>
+      <div class="badges"><span class="badge">25 circuitos originales</span><span class="badge">12 modos de juego</span><span class="badge">Más de 45 vehículos</span><span class="badge">Online hasta 12</span><span class="badge">Red local (LAN)</span><span class="badge">Pantalla partida hasta 8</span><span class="badge">Windows · Mac · Linux · Android · navegador</span></div>
+      <p>El juego de carreras más loco de 1995, de jeeps a lanchas, helicópteros y buggies en Marte, ahora en ordenadores modernos: alta resolución, luces y sombras actuales, cualquier mando, online, red local y pantalla partida, modo libre con rampas y acrobacias, y los rivales originales del juego. Y modos nuevos: Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop, Motocross y Destruction Derby, con editor de mapas en 3D.</p>
+      <div class="ctas"><a class="cta" href="juego/BigRedRacing.html">Jugar ahora</a><a class="cta ghost" href="#descargar">Descargar</a><a class="cta ghost" href="#apoyar">❤ Apoyar</a></div>
+    </div>
+    <figure class="shot trailer" id="trailer"><iframe src="https://www.youtube-nocookie.com/embed/ObykvqRhwmQ?rel=0" title="Tráiler de Big Red Report" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></figure>
+  </div>
+  <div class="flag" aria-hidden="true"></div>
+</div>
+
+<main>
+<section><div class="wrap">
+  <div class="gallery">
+    <figure><img loading="lazy" src="img/noche.jpg" alt="Salida de noche con lluvia, con los faros encendidos"><figcaption>Noche y lluvia · Australia</figcaption></figure>
+    <figure><img loading="lazy" src="img/kart.jpg" alt="Modo kart al atardecer con humo de derrape"><figcaption>Modo kart · atardecer</figcaption></figure>
+    <figure><img loading="lazy" src="img/polis.jpg" alt="Polis y cacos en Inglaterra"><figcaption>Polis y cacos · Inglaterra</figcaption></figure>
+    <figure><img loading="lazy" src="img/cenital.jpg" alt="Cámara cenital estilo Micro Machines en Kenia"><figcaption>Cámara cenital · Kenia</figcaption></figure>
+    <figure><img loading="lazy" src="img/nieve.jpg" alt="Máquinas quitanieves en el Ártico con nieve"><figcaption>Ártico · nevando</figcaption></figure>
+    <figure><img loading="lazy" src="img/rio.jpg" alt="Lanchas en el río con el cielo nublado"><figcaption>Río · lanchas</figcaption></figure>
+    <figure><img loading="lazy" src="img/marte.jpg" alt="Jet cars en Marte"><figcaption>Marte · jet car</figcaption></figure>
+    <figure><img loading="lazy" src="img/menu.jpg" alt="Elegir circuito en el menú nuevo"><figcaption>Menú nuevo</figcaption></figure>
+  </div>
+  <div class="intro">
+    <div>
+      <p><b>Big Red Racing</b> salió en 1995 para DOS y Windows 95, de Big Red Software. Era un caos maravilloso de 25 circuitos por todo el mundo (y fuera de él) con vehículos que no tenían nada que ver entre sí: un Mini, un monster truck, una excavadora, una lancha neumática o un helicóptero.</p>
+      <p>Este port lee <b>tu propia copia del juego</b> y lo hace funcionar en un ordenador de hoy sin emulador: todo se dibuja de nuevo, con las texturas, modelos, sonidos y música originales del CD. Por eso no incluye ningún archivo del juego: hace falta el original.</p>
+    </div>
+    <dl class="facts">
+      <dt>Estado</dt><dd>Versión 1 · completo de principio a fin; sigue creciendo con modos y mejoras</dd>
+      <dt>Funciona en</dt><dd>Windows, Mac y Linux (programa que se actualiza solo), en el navegador (Chrome o Edge), en Android y en Steam Deck</dd>
+      <dt>Necesitas</dt><dd>La carpeta BIGRED del juego original (y la imagen del CD para la música)</dd>
+      <dt>Rivales</dt><dd>Las carreras grabadas del juego original, como en 1995</dd>
+      <dt>Multijugador</dt><dd>Online sin servidor, red local (LAN) y pantalla partida</dd>
+      <dt>Código</dt><dd><a id="gh_link" href="https://github.com/BigRedReport/bigredreport">GitHub</a></dd>
+    </dl>
+  </div>
+</div></section>
+
+<section id="descargar"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Descargas</div><h2>Descargar</h2><p><span id="dlver">Última versión</span><span id="dlcount"></span>. Necesitas tu copia original de Big Red Racing: al abrir el juego te pide la carpeta BIGRED.</p></div></div>
+  <div class="dl">
+    <div class="dlc"><span class="st" style="color:var(--ok)">Recomendado</span><h3>Windows, Mac y Linux</h3><p class="mono">Programa con lanzador: eliges la carpeta del juego una vez y a jugar. Se actualiza solo, trae red local (LAN) y servidor propio. Descomprime y abre BigRedReport.</p><a class="cta" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Windows.zip">Windows</a> <a class="cta ghost" style="color:var(--ink);border-color:var(--line)" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Mac.zip">Mac</a> <a class="cta ghost" style="color:var(--ink);border-color:var(--line)" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux.tar.gz">Linux</a> <a class="cta ghost" style="color:var(--ink);border-color:var(--line)" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux-ARM64.tar.gz">Linux ARM</a></div>
+    <div class="dlc"><span class="st" style="color:var(--ok)">Disponible</span><h3>Navegador</h3><p class="mono">En Chrome o Edge, sin instalar nada (y se puede instalar como app). Para jugar sin conexión, descarga el .zip y abre BigRedRacing.html.</p><a class="cta" href="juego/BigRedRacing.html">Jugar ahora</a> <a class="cta ghost" style="color:var(--ink);border-color:var(--line)" id="dllink" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedRacing_port.zip">Sin conexión (.zip)</a></div>
+    <div class="dlc"><span class="st" style="color:var(--ok)">Disponible</span><h3>Android</h3><p class="mono">App para móvil y tablet: a pantalla completa, controles táctiles y mando. La primera vez eliges un .zip con tu carpeta BIGRED. Se actualiza sola.</p><a class="cta" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Android.apk">Descargar APK</a></div>
+    <div class="dlc"><span class="st" style="color:var(--ok)">Disponible</span><h3>Steam Deck</h3><p class="mono">El programa de Linux con instalador para la Deck: se añade a Steam (modo juego), busca solo tu copia (tarjeta SD, Descargas…), lanzador con el mando y ajustes para su pantalla. Descomprime en modo escritorio y ejecuta instalar-steamdeck.sh.</p><a class="cta" href="https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-SteamDeck.tar.gz">Descargar para Steam Deck</a></div>
+  </div>
+  <p class="note">Para jugar hace falta <b>tu copia original</b> de Big Red Racing: el port no incluye ni va a distribuir los datos del juego (circuitos, coches, música…). La música sale de la imagen del CD (IMAGE.img y IMAGE.cue) si está en la carpeta que eliges.</p>
+</div></section>
+
+<section id="mejoras"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Lo que hemos hecho al juego</div><h2>Mejoras</h2><p>Lista actualizada de todo lo añadido y mejorado respecto al original.</p></div></div>
+  <div class="feat">
+    <div class="fcard"><h3>Modos de juego <span class="n">11</span></h3><ul>
+      <li><b>Carrera rápida</b> en los 24 circuitos del original y <b>Campeonato</b> con las 7 series.</li>
+      <li><b>Contrarreloj</b> con fantasma y clasificación online, también en Grand Prix, Fórmula 1, Karting y Kanjo Loop.</li>
+      <li><b>Grand Prix</b> y <b>Fórmula 1</b> en circuitos reales, cada uno con sus coches y su forma de correr.</li>
+      <li><b>Karting</b> en kartódromos reales, con campeonato propio.</li>
+      <li><b>Drift</b>: puntos por derrape, combos y el botón de <b>embrague</b> para cruzar el coche.</li>
+      <li><b>Kanjo Loop</b>: la autopista circular de <b>Osaka</b> (rutas completa, media y corta) y la <b>Tokyo C1</b> con túneles y trinchera, de noche y con tráfico; carrera, contrarreloj o libre con <b>puntos por pasar rozando</b>.</li>
+      <li><b>Motocross y Baja</b>: motos de cross por bosques, desiertos y cañones, de control en control por cilindros de luz, con saltos, caballitos y logros propios.</li>
+      <li><b>Destruction Derby</b>: arenas de plataformas sobre el agua; gana el último que queda en pie, con locutor de primera sangre, doble, triple y más.</li>
+      <li><b>Modos locos</b>: eliminación, bomba caliente, infección zombi y polis y cacos, también en motocross.</li>
+      <li><b>Modo libre</b>: cualquier vehículo en cualquier circuito, con <b>rampas</b>, <b>half pipe</b>, turbo infinito y puntos por acrobacias.</li>
+      <li><b>Reto semanal</b>: cada semana el mismo circuito, vehículo, hora y clima para todos, con su clasificación.</li>
+    </ul></div>
+    <div class="fcard"><h3>Gráficos <span class="n">8</span></h3><ul>
+      <li><b>Resolución moderna</b> con escala ajustable, resolución automática y <b>antialiasing</b>.</li>
+      <li><b>Texturas en alta definición</b> fieles al original, con <b>relieve</b> en suelos y edificios.</li>
+      <li><b>Iluminación nueva</b> con sol, sombras y <b>resplandor</b> en luces y reflejos, o la original de 1995.</li>
+      <li><b>Hora y clima</b>: amanecer, mediodía, atardecer o <b>noche con faros</b>; lluvia, niebla o nieve.</li>
+      <li><b>Agua con olas y reflejos</b>, humo de neumáticos, polvo y nube al aterrizar.</li>
+      <li><b>Daños visibles</b>: abolladuras donde golpeas, humo y, al 100 %, ¡explota!</li>
+      <li>Campo de visión y distancia de dibujado ampliados; pantallas <b>ultrapanorámicas</b> y cualquier frecuencia.</li>
+      <li>Imágenes del menú <b>mejoradas en HD</b> (o pixeladas como el original).</li>
+    </ul></div>
+    <div class="fcard"><h3>Vehículos y garaje <span class="n">7</span></h3><ul>
+      <li><b>Unos 30 vehículos nuevos</b> con modelo 3D propio, además de los 20 originales remasterizados.</li>
+      <li>Kanjo y drift: <b>Cívico 6</b>, <b>Cívico</b>, <b>Cívico 9</b>, <b>Vilsia 13</b>, <b>Supremo</b>, <b>Horizonte</b> y <b>Rotativo</b>; Grand Prix: <b>Ultra Rojo</b>, <b>Rayo Azul</b>, <b>Mandarina</b> y <b>Ryukyu</b>; y el <b>fórmula</b> y el <b>go-kart</b>.</li>
+      <li>Y más: <b>moto de cross</b>, <b>moto de agua</b>, <b>Avispa</b>, <b>Mínimo 50</b>, <b>quad</b>, <b>moto de nieve</b>, <b>moto aérea</b>…</li>
+      <li><b>Llantas</b> de muchos estilos, tamaños y colores; <b>neones</b>, tinte de cristales, color de luces y de turbo.</li>
+      <li><b>Altura</b> y <b>caída de ruedas</b>, pintura <b>mate, metalizada o perlada</b>, <b>dos tonos</b> y <b>franjas</b>.</li>
+      <li>Piloto con <b>cabeza y cuerpo</b> a elegir; <b>nombre de equipo</b>, <b>más de 40 logos</b> o el tuyo, y <b>color RGB</b>.</li>
+      <li>Los rivales también salen tuneados.</li>
+    </ul></div>
+    <div class="fcard"><h3>Rivales <span class="n">5</span></h3><ul>
+      <li><b>Los rivales originales</b>: las carreras grabadas por Big Red en cada circuito, igual que en 1995.</li>
+      <li><b>IA nueva</b> con su estilo en cada modo: agresiva en Grand Prix, fina en Fórmula 1 y alocada en Karting.</li>
+      <li>Hasta 11 rivales <b>en pelotón</b>, con <b>salidas limpias</b>, rebufos y adelantamientos toda la carrera.</li>
+      <li>En el Kanjo Loop buscan hueco entre el <b>tráfico</b>, que cambia de carril y sale despedido si lo golpeas.</li>
+      <li>Rivales con <b>color, bocina y nombre de equipo</b> al azar; pitan si les golpeas y a veces te contestan.</li>
+    </ul></div>
+    <div class="fcard"><h3>Conducción <span class="n">5</span></h3><ul>
+      <li>Físicas con suspensión por rueda, agarre por superficie y nitro.</li>
+      <li>Choques entre coches con la forma real de cada vehículo.</li>
+      <li><b>Controles a tu gusto</b> en teclado y mando, con <b>vibración</b>.</li>
+      <li><b>Ayudas de conducción</b> para empezar: dirección, frenada y recolocar solo.</li>
+      <li><b>Daños</b> con humo al 80, 90 y 95 % y explosión al 100 %.</li>
+    </ul></div>
+    <div class="fcard"><h3>Multijugador <span class="n">6</span></h3><ul>
+      <li><b>Pantalla partida</b> de 2 a 8 jugadores.</li>
+      <li><b>Online sin servidor</b> hasta 12: partida con código, pública o privada, y lista de <b>amigos</b>.</li>
+      <li><b>Red local (LAN)</b> con el programa de escritorio, sin Internet.</li>
+      <li>Online también en <b>Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop y Motocross</b> (con el tráfico a elegir).</li>
+      <li><b>Modos locos</b>: eliminación, bomba caliente, infección zombi, polis y cacos y modo kart.</li>
+      <li>Chat de texto y de voz, <b>reconexión automática</b> y cambio de anfitrión si se va.</li>
+    </ul></div>
+    <div class="fcard"><h3>Circuitos y editor <span class="n">5</span></h3><ul>
+      <li><b>Editor de mapas en 3D</b> (en ordenador): cámara libre, pinceles de relieve y suelo, recorrido y objetos con asas para moverlos, subirlos y girarlos.</li>
+      <li>Mapas de todos los tipos: normal, Grand Prix, Drift, Karting, <b>Motocross</b>, <b>Kanjo</b> (autopista elevada, túneles y ciudad automática) y arenas de <b>Destruction Derby</b>; con <b>hora</b>, <b>clima</b> y <b>portada</b>.</li>
+      <li><b>Formas</b> (cubos, cilindros, rampas…) que se agrupan y se guardan en tu inventario.</li>
+      <li><b>Publica</b> tus circuitos y juega los de la comunidad.</li>
+      <li>Circuitos reales hechos con datos de mapas abiertos.</li>
+    </ul></div>
+    <div class="fcard"><h3>Sonido <span class="n">4</span></h3><ul>
+      <li>Música original del CD y narraciones de cada circuito; el locutor comenta adelantamientos y última vuelta.</li>
+      <li>Música propia en Grand Prix, Drift, Kanjo Loop y Motocross; o <b>tus canciones</b> como banda sonora.</li>
+      <li>Volúmenes separados, <b>sonido en 3D</b> y eco en los túneles.</li>
+      <li><b>Más de 35 bocinas</b>: normales, sirenas, cachondas, animales y las del juego original, o una tuya.</li>
+    </ul></div>
+    <div class="fcard"><h3>Menús y perfiles <span class="n">6</span></h3><ul>
+      <li><b>Menú nuevo</b> manejable con el mando, con una <b>tarjeta por modo</b>; y el <b>juego original de 1995</b> tal cual.</li>
+      <li><b>88 logros</b>, separados por modo, y <b>récords de todos los modos</b> en tu perfil.</li>
+      <li><b>Clasificaciones online</b> por circuito y <b>repeticiones</b> de tus carreras.</li>
+      <li><b>Cámaras</b> de persecución, cabina, parachoques y televisión, y <b>modo foto</b>.</li>
+      <li><b>6 idiomas</b>, colores para daltonismo y menús más grandes.</li>
+      <li><b>Cualquier mando</b>, <b>actualizaciones automáticas</b> y los fallos se <b>envían solos</b>.</li>
+    </ul></div>
+    <div class="fcard"><h3>Plataformas y mods <span class="n">3</span></h3><ul>
+      <li>Programa para <b>Windows, Mac y Linux</b> que se actualiza solo, y en el <b>navegador</b>.</li>
+      <li>App para <b>Android</b> y versión para <b>Steam Deck</b>.</li>
+      <li><b>Mods</b>: carpetas que cambian texturas, coches o sonidos; compatible con el parche oficial v2.25.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="noticias"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Diario de desarrollo</div><h2>Noticias</h2></div></div>
+  <div class="news">
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.5</span></div><div>
+      <h3>Tres mapas nuevos para el modo Drift</h3>
+      <p><b>Red Rock Canyon</b> cambia por completo: un cañón de roca roja con arcos de piedra, gasolinera y motel. Llega <b>Kami Road</b>, un puerto de montaña japonés de casi 4 km con horquillas, torii, cerezos y una pagoda en el lago. Y <b>Drift track</b> es ahora un estadio con gradas, boxes, barreras y pianos.</p></div></article>
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.4.2</span></div><div>
+      <h3>Drift más rápido y más espectacular</h3>
+      <p>El modo <b>Drift</b> gana velocidad y el coche se ve <b>mucho más de lado</b>, con las ruedas en contravolante, sin cambiar lo fácil que es de llevar. Y el <b>menú principal</b> queda más ordenado: novedades, chat, reto semanal y tu tarjeta forman una sola columna que ya no se pisa ni se corta.</p></div></article>
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.4.1</span></div><div>
+      <h3>Derrapar, ahora sí</h3>
+      <p>El modo <b>Drift</b> estrena conducción, hecha desde cero: <b>fácil de cruzar</b>, equilibrada y sin ir demasiado rápido. El volante decide cuánto te cruzas y cuánto cierras la curva, un toque de contravolante corrige y mantenerlo te pasa al otro lado. La cámara mira hacia la salida de la curva y el combo se cobra aunque salgas a medias. Las dos conducciones antiguas siguen en el menú.</p></div></article>
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.4</span></div><div>
+      <h3>El creador de mapas, a fondo</h3>
+      <p>Ya puedes poner <b>puentes</b> donde la pista se cruza, dar un <b>ancho distinto</b> a cada tramo, elegir la <b>salida</b> y pedir un <b>circuito al azar</b>. Los objetos y los temas salen con <b>foto</b> y nombre, se colocan <b>en fila</b> y se eligen con un recuadro. El editor te <b>avisa</b> de lo que puede dar problemas, te deja <b>probar desde donde estás mirando</b> y publicar sin salir. Y la carretera ya no se retuerce en las curvas al dibujarla.</p></div></article>
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.3.1</span></div><div>
+      <h3>El logo, con el color de tu equipo</h3>
+      <p>El <b>logo del equipo</b> ya no sale dentro de un cuadro negro en los coches nuevos: detrás lleva siempre el <b>color de tu equipo</b>, o el que hayas elegido para tu coche. Y el garaje ya no tiene la opción de poner un número en las puertas.</p></div></article>
+    <article class="post"><div><time datetime="2026-12-23">23 dic 2026</time><br><span class="ver">1.3</span></div><div>
+      <h3>Todos los vehículos, por dentro</h3>
+      <p>La <b>cámara interior</b> se renueva entera: los interiores originales, mejorados y con los <b>brazos del piloto</b> al volante, y cabinas nuevas para los coches del <b>Kanjo</b>, los de drift, <b>Grand Prix</b>, F1 y karts. Las <b>motos</b>, el quad, la moto de agua y la de nieve tienen su manillar con las manos puestas. Los coches de Grand Prix estrenan <b>decoraciones con luces RGB</b>, los faros alumbran desde su sitio y los pilotos van bien sentados.</p></div></article>
+    <p class="mono" style="margin-top:6px"><a href="https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md">Ver todas las novedades</a></p>
+  </div></section>
+
+<section id="clasificaciones"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Contrareloj</div><h2>Clasificaciones</h2><p>Las mejores vueltas de la contrareloj en cada circuito, en directo desde el juego. Se envían solas al terminar una contrareloj con conexión a Internet.</p></div></div>
+  <div class="lbwrap">
+    <label for="lb_lv">Circuito<select id="lb_lv"><option value="RIG1">Kenia · RIG1</option><option value="RIG3">Irlanda · RIG3</option><option value="RIG4">España · RIG4</option><option value="CHOPPER1">Alemania · CHOPPER1</option><option value="CHOPPER2">Noruega · CHOPPER2</option><option value="CHOPPER3">Hawaii · CHOPPER3</option><option value="DIRT2">Inglaterra · DIRT2</option><option value="RUF1">Chile · RUF1</option><option value="WATER1">Usa · WATER1</option><option value="CITY1">Australia · CITY1</option><option value="DIRT3">Méjico · DIRT3</option><option value="RUF2">Egipto · RUF2</option><option value="WATER3">China · WATER3</option><option value="CITY2">Usa · CITY2</option><option value="DIRT1">Japón · DIRT1</option><option value="SNOW1">Ártico · SNOW1</option><option value="SNOW3">Rusia · SNOW3</option><option value="CITY4">Italia · CITY4</option><option value="MOON1">Marte · MOON1</option><option value="MOON2">Venus · MOON2</option><option value="SNOW2">Escocia · SNOW2</option><option value="WATER2">India · WATER2</option><option value="RUF3">Francia · RUF3</option><option value="MOON3">Luna · MOON3</option></select></label>
+    <div id="lb_st" class="mono"></div>
+    <table class="lbt" id="lb_t"><thead><tr><th>#</th><th>Piloto</th><th>Vehículo</th><th>Vuelta</th><th>Fecha</th></tr></thead><tbody><tr><td colspan="5" class="empty">Cargando…</td></tr></tbody></table>
+  </div>
+</div></section>
+
+<section id="fallos"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Ayúdanos a mejorarlo</div><h2>Reportar un fallo</h2><p>Los fallos se guardan en el repositorio del proyecto en GitHub (hace falta una cuenta gratuita). Cada uno se revisa y se acepta o se descarta antes de investigarlo, y aquí puedes ver en qué estado está.</p></div></div>
+  <div class="bugs">
+    <form id="bugform" novalidate>
+      <label for="b_title">Qué pasa (resumen)<input id="b_title" maxlength="120" required placeholder="p. ej. En City 4 el coche atraviesa el túnel"></label>
+      <div class="row2">
+        <label for="b_area">Dónde<select id="b_area">
+          <option value="In a race / En carrera">En carrera</option><option value="A specific track / Un circuito concreto">Un circuito concreto</option><option value="New menu / Menú nuevo">Menú nuevo</option><option value="Original menu / Menú original">Menú original</option><option>Online</option><option value="Split screen / Pantalla partida">Pantalla partida</option><option value="Gamepads / Mandos">Mandos</option><option value="Sound or music / Sonido o música">Sonido o música</option><option value="Graphics / Gráficos">Gráficos</option><option value="Other / Otro">Otro</option></select></label>
+        <label for="b_track">Circuito / vehículo<input id="b_track" maxlength="60" placeholder="p. ej. CITY4 · Mini"></label>
+      </div>
+      <label for="b_desc">Descripción<textarea id="b_desc" maxlength="2000" required placeholder="Qué esperabas que pasara y qué pasó en realidad"></textarea></label>
+      <label for="b_steps">Cómo reproducirlo (opcional)<textarea id="b_steps" maxlength="1500" placeholder="1. Elige… 2. Ve a… 3. …"></textarea></label>
+      <label for="b_browser">Navegador y sistema<input id="b_browser" maxlength="80"></label>
+      <button class="cta" type="submit" id="b_send">Continuar en GitHub</button>
+      <div class="msg" id="b_msg" role="status">Se abrirá GitHub con todo rellenado: solo tienes que pulsar «Create».</div>
+    </form>
+    <div>
+      <div class="filters" role="group" aria-label="Filtrar por estado">
+        <button type="button" data-f="all" aria-pressed="true">Todos</button><button type="button" data-f="pend" aria-pressed="false">Por revisar</button><button type="button" data-f="open" aria-pressed="false">Aceptados</button><button type="button" data-f="fix" aria-pressed="false">Arreglados</button><button type="button" data-f="rej" aria-pressed="false">Descartados</button>
+      </div>
+      <div class="board" id="board"><div class="empty">Cargando los fallos enviados…</div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="comentarios"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Comunidad</div><h2>Comentarios</h2><p>¿Qué te parece el port? Opiniones, ideas y dudas. Para comentar necesitas una cuenta de GitHub (es gratis); los fallos, mejor en <a href="#fallos">Reportar fallo</a>.</p></div></div>
+  <p><a class="cta" id="c_new" href="https://github.com/BigRedReport/bigredreport/issues/1#new_comment_field" target="_blank" rel="noopener">Escribir un comentario</a> <span id="c_n" class="mono"></span></p>
+  <div id="c_list" class="comments"><div class="empty">Cargando comentarios…</div></div>
+</div></section>
+
+<section id="apoyar"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Donaciones</div><h2>Apoya el proyecto</h2><p>Big Red Report es y será <b>gratis</b>, sin anuncios ni nada que comprar. Si quieres echar una mano con la web, los servidores online y las herramientas, cualquier euro ayuda. Las donaciones no dan ninguna ventaja en el juego.</p></div></div>
+  <div class="donate">
+    <div><a class="cta" href="https://ko-fi.com/bigredreport" target="_blank" rel="noopener">☕ Invitar a un café en Ko-fi</a>
+    <a class="cta ghost" href="https://www.paypal.com/qrcodes/managed/83d53320-fe9b-4270-a29c-1b47e031181d?utm_source=consweb_more" target="_blank" rel="noopener" style="color:var(--ink);border-color:var(--line)">PayPal</a>
+    <p class="note">Ko-fi acepta tarjeta y PayPal sin crear cuenta. Desde el móvil, escanea el código para abrir PayPal.</p></div>
+    <img src="img/paypal_qr.png" alt="Código QR para donar con PayPal" width="170" height="170">
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <div class="head"><div><div class="eyebrow">Lo típico</div><h2>Preguntas</h2></div></div>
+  <div class="faq">
+    <details><summary>¿Necesito el juego original?</summary><p>Sí. El port lee los archivos de tu copia (la carpeta BIGRED y, para la música, la imagen del CD). No incluye ni distribuye ningún archivo del juego.</p></details>
+    <details><summary>¿Es un proyecto oficial?</summary><p>No. Es un proyecto de fans sin relación con Big Red Software, Domark ni los actuales dueños de los derechos del juego.</p></details>
+    <details><summary>¿En qué ordenadores funciona?</summary><p>En Windows y Linux con el programa (recomendado: se actualiza solo) y en Chrome o Edge en cualquier ordenador reciente. También hay app de Android y versión para Steam Deck.</p></details>
+    <details><summary>¿Qué mandos sirven?</summary><p>Cualquiera que reconozca el ordenador: Xbox (también Elite), PlayStation, 8BitDo, Flydigi Vader, Logitech… Si tienes varios conectados, valen todos. En Opciones → Controles ves los que detecta.</p></details>
+    <details><summary>¿Cómo juego en red local (LAN)?</summary><p>Con el programa de Windows o Linux: Multijugador → Red local (LAN) → Crear partida en tu red. Los demás ordenadores de tu casa la verán en la misma pantalla en unos segundos.</p></details>
+    <details><summary>¿Sirve el parche v2.25 del original?</summary><p>Sí, puedes copiar sus archivos en tu carpeta BIGRED. Solo cambia textos y arregla fallos del ejecutable original; los circuitos y rivales son los mismos.</p></details>
+    <details><summary>¿Cómo juego online con amigos?</summary><p>Multijugador → Online → Crear partida, y pásales el código. Ellos lo escriben en Unirse. No hace falta abrir puertos.</p></details>
+    <details><summary>¿Puedo hacer mods?</summary><p>Sí: una carpeta con archivos con el mismo nombre que los del juego (texturas .TM, modelos .3DW, sonidos .WAV…). Se cargan desde Menú → Mods.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="visits" title="Visitas del proyecto en GitHub y en la web"><span class="vl">Visitas</span><img id="visits" class="visit-badge" src="https://hits.sh/github.com/BigRedReport/bigredreport.svg?label=visitas&amp;color=e23b3b" alt="Visitas de Big Red Report" loading="eager" decoding="async"></div>
+  <div><b>Big Red Report</b> · port de fans de Big Red Racing (1995) · <a style="color:#fff" href="https://github.com/BigRedReport/bigredreport">GitHub</a></div>
+  <div>Big Red Racing es © de sus respectivos dueños. Este sitio no distribuye archivos del juego.</div>
+</div></footer>
+
+<script src="site.js?v=20261225.1"></script>
+</body></html>

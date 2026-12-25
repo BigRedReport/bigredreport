@@ -1,0 +1,96 @@
+Playable port of Big Red Racing (1995). You need your original copy of the game (the BIGRED folder). · [Notas en español](https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md)
+
+**Downloads**
+- **Windows:** `BigRedReport-Windows.zip` → extract it and open `BigRedReport.exe` (if you already have it, the launcher updates the game by itself).
+- **Mac:** `BigRedReport-Mac.zip` → extract it and, the first time, right-click the app → Open.
+- **Linux:** `BigRedReport-Linux.tar.gz` (or `BigRedReport-Linux-ARM64.tar.gz`) → extract it and open `BigRedReport`.
+- **Steam Deck:** `BigRedReport-SteamDeck.tar.gz` → in desktop mode, extract it and run `instalar-steamdeck.sh` (right-click → Run in Konsole); it appears in Steam under “Non-Steam”.
+- **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
+- **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
+
+**What's new in 1.5**
+- Drift: new Red Rock Canyon (2.5 km): a red rock canyon with stone arches, a petrol station, a motel and cacti. It replaces the previous one.
+- Drift: new map Kami Road (3.9 km): a Japanese mountain pass with hairpins, torii gates, cherry trees, guardrails and a lake with a pagoda.
+- Drift: Drift track rebuilt as a stadium: grandstands, pits, judges' tower, giant screen, concrete barriers and kerbs.
+- Records on the three tracks start from zero (the layouts have changed).
+
+**What's new in 1.4.2**
+- Drift: more speed, and the car looks much more sideways, with the wheels in opposite lock (handling and points are unchanged).
+- Main menu: news, chat, weekly challenge and user card in a single column, with no overlaps or cut-offs on any screen.
+
+**What's new in 1.4.1**
+- Drift: handling rebuilt from scratch, easy to slide, balanced and not too fast (45-65 km/h sideways). The old A and B models are still in the menu, under “Drift physics”.
+- Drift: the camera looks more towards where the car is going, white smoke, and the current combo is banked when you leave.
+
+**What's new in 1.4**
+- Map maker: bridges, width per section, selectable start, track size and random tracks.
+- Objects and themes with a photo and a clear name, by category; objects in a row, box selection and eraser.
+- Warnings before testing (crossings, overlapping sections, very tight corners), length and approximate lap time.
+- “From here”: start driving from where you're looking. Publish button inside the editor.
+- Fixes: the road twisted in corners while drawing it, came out in another colour after opening a Kanjo or motocross map, the cover didn't update and undo didn't include the settings.
+
+**What's new in 1.3.1**
+- Team logo: on the new cars it now has your team colour behind it (or the one you chose), instead of a black box.
+- Garage: the option to put a number on the doors has been removed.
+
+**What's new in 1.3**
+- Interior camera: the original interiors, improved (dials with real needles, 3D steering wheel, levers) and with the driver's arms; the camera sits higher and the road is easy to see.
+- New cockpits for the Kanjo, drift, Grand Prix, F1 and kart vehicles.
+- Bikes, quad, jet ski, snowmobile and hoverbike: their own handlebars with hands on them.
+- Grand Prix cars: new liveries with RGB lights; colour, two-tone and number from the garage suit them.
+- Headlights and brake lights in the right place on every vehicle.
+- Drivers sit properly on bikes and karts.
+
+**What's new in 1.2.17**
+- Rivals: they always keep one nitro for each canyon jump left (France, Italy and Mexico) and use it on the run-up.
+- Rivals: they finish the race on every map; they no longer get stuck on fences or in dead ends, and if they fall into a canyon they're put back on the other side.
+- Cockpit camera: interiors from the original game in every car.
+- Karting, Grand Prix and F1 tracks: smooth corners, new asphalt and kerbs, and checkpoints on straight stretches sized to the track.
+- Mars and Venus: raised signs, and bridges that no longer flicker.
+- Gamepad: the whole menu can be used (on-screen keyboard, colours, assists and B to close).
+- Mobile: menus reviewed in portrait and landscape.
+- Languages: missing texts and track names in all five languages.
+- Stable automatic resolution with no black frames; the glow no longer leaves a haze over trees and mountains.
+
+**What's new in 1.2.16**
+- Graphics memory: starting a race frees everything from the previous one (it used to pile up, especially on phones).
+- Online: others see your car's height, camber, two-tone, stripes, number, finish and neon lights, and the driver you chose.
+- Security: everything received from other players is checked (time tables, rooms, votes and points).
+- Garage: fixed the error with “Like the car” neon lights.
+- Community: Motocross, Kanjo and Destruction Derby maps keep their mode.
+- Leaderboards: Grand Prix, Kanjo, karting, drift and custom track times are included in the backup.
+- If the graphics card resets, a message appears with a button to reload.
+- Linux: safe graphics mode no longer kicks in by mistake when you press Play right away.
+
+**What's new in 1.2.15**
+- Main menu: weekly challenge box (track, vehicle, conditions, top-three podium and a button to race it).
+- Automatic error reports include the file, line and error type when the error arrives without text.
+
+**What's new in 1.2.14**
+- Linux: safe graphics mode for computers where the window stays blank (Wayland/COSMIC). It turns on by itself if the window isn't painted or the GPU process crashes, and can be forced with `./BigRedReport.sh --seguro`.
+
+**What's new in 1.2.13**
+- Destruction Derby: beams and slabs float, without the black posts underneath (in the game and in the 3D editor).
+- The dirt bike no longer appears in DIRT1, DIRT2 and DIRT3; it belongs to Motocross mode (and general free mode).
+- Fixes: the tournament button before the game data loads, translations with Firefox extensions, and the 3D editor when moving the mouse while the terrain loads.
+
+**What's new in 1.2.12**
+- Mínimo 50: same size as the game's Mini, with the wheels sitting in the arches.
+- Avispa: the rider sits on top of the seat with their feet on the footboard.
+
+**What's new in 1.2.11**
+- Kanjo Loop · Osaka: full (10.3 km), medium (4.9 km) and short (3.3 km) routes in a single card; slopes on the big loop.
+- Kanjo Loop · Tokyo C1: real heights (viaducts, Ginza trench and tunnels) and inner route (the other direction).
+- Kanjo scenery: vertical shop signs, railings, painted arrows and lettering, street lights on both sides and a car park to stop and meet up.
+- New Kanjo cars: Cívico, Cívico 9 and Vilsia 13. Your Kanjo car wears your team colour.
+- Drift mode: also Supremo, Rotativo and Vilsia 13.
+- Baja: many more trees, cacti and rocks of various shapes; its own motocross music.
+- Destruction Derby: announcer for first blood, multi, double, triple, unstoppable and more.
+
+**What's new in 1.2.9**
+- 3D map editor (PC, Mac and Linux): free camera with mouse, keyboard or gamepad, terrain brushes, ground, road, objects with handles, undo, cover, time, weather and place.
+- When creating a map you choose the mode: Normal, Motocross, Kanjo or Destruction Derby.
+- Basic shapes that can be stretched, tilted, painted, grouped and saved to your own inventory.
+- “Tracks and editor” has its own screen with cards and filters by mode.
+
+All earlier versions are in the [full notes (in Spanish)](https://github.com/BigRedReport/bigredreport/blob/main/NOTAS.md).

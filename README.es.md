@@ -8,12 +8,12 @@
 
 Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores modernos: el juego de carreras más loco de 1995, de jeeps a lanchas, helicópteros y buggies en Marte, con gráficos actuales, mandos de hoy, pantalla partida, red local (LAN), online y los rivales originales.
 
-🌐 **Web:** https://bigredreport.github.io/bigredreport/
+🌐 **Web:** https://bigredreport.github.io/bigredreport/es.html
 
 - ▶️ **Jugar en el navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html (se puede instalar como aplicación)
 - 🪟 **Windows:** [BigRedReport-Windows.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Windows.zip) · 🐧 **Linux:** [BigRedReport-Linux.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux.tar.gz) · 🍎 **Mac:** [BigRedReport-Mac.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Mac.zip) · 🍓 **Linux ARM64** (Raspberry Pi…): [BigRedReport-Linux-ARM64.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux-ARM64.tar.gz)
 - ⬇️ **Todas las descargas:** [última versión (Releases)](https://github.com/BigRedReport/bigredreport/releases/latest)
-- 🗺️ **Hoja de ruta:** [ROADMAP.md](ROADMAP.md)
+- 🗺️ **Hoja de ruta:** [ROADMAP.es.md](ROADMAP.es.md)
 - 🐞 **Fallos:** pestaña *Issues* (plantilla «Reportar un fallo») o el formulario de la web
 - 💬 **Comentarios:** [en la web](https://bigredreport.github.io/bigredreport/#comentarios)
 - ❤️ **Apoyar el proyecto:** [Ko-fi](https://ko-fi.com/bigredreport) o el botón *Sponsor* de arriba
@@ -25,9 +25,10 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
-- **1.2.12:** el Mínimo 50 mide como el Mini del juego y el piloto de la Avispa va bien sentado.
-- **1.2.11:** Kanjo Loop renovado (Osaka con rutas completa, media y corta; Tokyo C1 con alturas reales, trinchera y ruta interior), coches nuevos Cívico, Cívico 9 y Vilsia 13, bosques, cactus y piedras en Baja y locutor en Destruction Derby.
-- **1.2.9:** editor de mapas en 3D con pinceles de terreno, objetos, formas y mapas de Motocross, Kanjo y Destruction Derby.
+- **1.5:** tres mapas nuevos de Drift: Red Rock Canyon, Kami Road (un puerto de montaña japonés) y Drift track, rehecho como estadio.
+- **1.4.1 y 1.4.2:** conducción del Drift hecha desde cero: fácil, equilibrada y más vistosa; menú principal más ordenado.
+- **1.4:** creador de mapas con puentes, ancho por tramos, circuitos al azar, fotos de los objetos y prueba desde donde miras.
+- **1.3:** cámara interior renovada en todos los vehículos, con los brazos del piloto, y decoraciones nuevas en los coches de Grand Prix.
 
 Todas las novedades: [NOTAS.md](NOTAS.md)
 

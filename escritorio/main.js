@@ -25,6 +25,7 @@ const goSafe = why => { if (SAFE || process.platform !== 'linux') return; consol
   app.relaunch({ args: process.argv.slice(1).concat(['--seguro']) }); app.exit(0); };
 app.on('child-process-gone', (e, d) => { if (d.type === 'GPU' && !painted) goSafe('se cayó la GPU (' + d.reason + ')'); });
 
+const PICK_T = {"es": "Elige la carpeta del juego (la que contiene BIGRED, o la propia BIGRED)", "en": "Choose the game folder (the one containing BIGRED, or BIGRED itself)", "fr": "Choisissez le dossier du jeu (celui qui contient BIGRED, ou BIGRED lui-même)", "de": "Wähle den Spielordner (den mit BIGRED darin oder BIGRED selbst)", "it": "Scegli la cartella del gioco (quella che contiene BIGRED, o BIGRED stessa)", "pt": "Escolhe a pasta do jogo (a que contém BIGRED, ou a própria BIGRED)"};   // título de la ventana de Windows/Mac/Linux para elegir carpeta (no pasa por i18n.js)
 let launcher = null, game = null, server = null;
 // el juego puede venir actualizado (descargado de GitHub a la carpeta de datos del programa); si no, el que trae el programa
 const UPD = path.join(app.getPath('userData'), 'juego');
@@ -96,7 +97,7 @@ ipcMain.handle('cfg:set', (e, c) => { const was = cfg.server, port = cfg.port;
   const OK = { fullscreen: 'boolean', lang: 'string', noUpd: 'boolean', port: 'number', server: 'boolean', width: 'number', height: 'number' };
   for (const k of Object.keys(c || {})) if (OK[k] && typeof c[k] === OK[k]) cfg[k] = k === 'lang' ? String(c[k]).slice(0, 5) : c[k]; saveCfg(); if (cfg.server !== was || cfg.port !== port) { stopServer(); startServer(); } return cfg; });
 ipcMain.handle('dir:pick', async () => {
-  const r = await dialog.showOpenDialog(launcher || game, { title: 'Elige la carpeta del juego (la que contiene BIGRED, o la propia BIGRED)', properties: ['openDirectory'] });
+  const r = await dialog.showOpenDialog(launcher || game, { title: PICK_T[(cfg.lang || app.getLocale() || 'en').slice(0, 2).toLowerCase()] || PICK_T.en, properties: ['openDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null; cfg.dir = r.filePaths[0]; saveCfg(); return cfg.dir;
 });
 ipcMain.handle('dir:check', () => { try { const L = walk(cfg.dir, path.basename(cfg.dir) + '/', []); return { ok: L.some(f => /\.LEV$/i.test(f.rel)), n: L.length, cd: L.some(f => /\.CUE$/i.test(f.rel)) }; } catch (e) { return { ok: false }; } });
