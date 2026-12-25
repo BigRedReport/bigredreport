@@ -23,8 +23,10 @@
   const orig = async (...a) => { const d = await orig0(...a), L = d && LAMPS[String(a[1]).toUpperCase()]; if (L) { d.headl = pair(L.h, -0.12); if (L.b) d.brakeSpots = pair(L.b, 0); } return d; }, orig0 = BRR.loadVehicle;
   BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return clasico(files, name, lvl, team, extra);
+    const X = String(name).toUpperCase(), mine = (BRR.EXTRAS && BRR.EXTRAS[X]) || X === 'CYBER' || X === 'DEFENSOR', rgb = extra.paint || CLAS_RGB[(team + 5) % 6]; if (mine) extra = { ...extra, _rgb: rgb, paint: rgb };   // con el color del equipo, para que case con el logo
     const cab = {}, r = await custom(files, name, lvl, team, { ...extra, _cab: cab }, C), NMU = String(name).toUpperCase();
     // cámara de cabina: los coches cerrados nuevos llevan el salpicadero, los relojes y el volante de su coche base (Mini o Jeep), con el capó de su color; en los abiertos se ve su propia carrocería
+    if (NMU === 'DEFENSOR' && BRR.clasicoMas) try { BRR.clasicoMas(r, 'DEFENSOR_MAS', rgb); } catch (e) { console.warn(e); }
     if (r && OPEN_CARS.has(NMU)) r.openCab = true; else if (r && KJ_CAB[NMU] && typeof document !== 'undefined') r.interior = { lazy: () => kjCabin(KJ_CAB[NMU], r, (extra.paint || [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][(team + 5) % 6]).map(v => v / 255)) }; else if (r && !r.interior && cab.i) try { r.interior = cabinFor(cab.i, r.mesh); } catch (e) { console.warn(e); }
     { const L = LAMPS[NMU]; if (r && L) { r.headl = pair(L.h, -0.12); if (L.b) r.brakeSpots = pair(L.b, 0); } else if (r && !(BRR.RR_MESH && BRR.RR_MESH[NMU])) delete r.headl; }
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
@@ -200,18 +202,13 @@
     if (NM === 'GT') return gt(d, (extra.paint || [200, 30, 26]).map(v => v / 255), 'GT', gl);
     if (NM === 'GTS') return gt(d, (extra.paint || [30, 90, 200]).map(v => v / 255), 'GTS', gl, 'sprint');   // la variante del GT: mismo coche, otra carrocería
     if (NM === 'ZETA35' && !(BRR.KJ_MESH && BRR.KJ_MESH.ZETA35)) return zeta(d, (extra.paint || [235, 150, 30]).map(v => v / 255), gl);
-    if (NM === 'MINIMO') return minimo(d, (extra.paint || [190, 20, 25]).map(v => v / 255), gl);
+    if (BRR.EXTRAS && BRR.EXTRAS[NM]) { const r = BRR.EXTRAS[NM](d); BRR.clasico(r, NM, extra._rgb, extra.glass); return r; }   // modelos propios de extras.js
     if (NM === 'BAV30' && !(BRR.KJ_MESH && BRR.KJ_MESH.BAV30)) return coupe(d, (extra.paint || (NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [235, 150, 30])).map(v => v / 255), NM, gl);
     if (NM === 'KART') return kart(d, (extra.paint || [230, 40, 30]).map(v => v / 255));
     if (BRR.KJ_MESH && BRR.KJ_MESH[NM]) return kjcar(d, (extra.paint || (NM === 'SUPREMO' ? [225, 120, 20] : NM === 'BAMBINO' ? [140, 190, 225] : NM === 'DEFENSOR' ? [38, 72, 44] : NM === 'MONTES' ? [196, 194, 184] : NM === 'ROTATIVO' ? [236, 236, 232] : NM === 'CIVICO9' ? [240, 240, 236] : NM === 'CIVICO4' ? [30, 80, 170] : NM === 'VILSIA13' ? [185, 188, 195] : NM === 'PANDA' ? [238, 238, 234] : NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [40, 70, 160])).map(v => v / 255), gl, NM);
     if (NM === 'AVISPA') return avispa(d, (extra.paint || [220, 140, 152]).map(v => v / 255));
-    if (NM === 'MOWER') return mower(d, (extra.paint || [24, 110, 20]).map(v => v / 255));
     if (NM === 'DIRTBIKE') return dirtbike(d, (extra.paint || [214, 52, 34]).map(v => v / 255));
-    if (NM === 'QUAD') return quad(d, (extra.paint || [240, 196, 24]).map(v => v / 255));
-    if (NM === 'SNOWBIKE') return snowbike(d, (extra.paint || [200, 22, 22]).map(v => v / 255));
-    if (NM === 'HOVERBIKE') return hoverbike(d, (extra.paint || [222, 196, 28]).map(v => v / 255));
     if (NM === 'CYBER') return cyber(d, (extra.paint || [186, 188, 192]).map(v => v / 255), gl);
-    if (NM === 'JETSKI') return jetski(d, (extra.paint || [215, 25, 25]).map(v => v / 255));
     if (NM === 'F1') return f1(d, (extra.paint || [200, 20, 20]).map(v => v / 255));
     return panda(d, paint, NM, gl);
   };
@@ -509,7 +506,6 @@
     return mb;
   }
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm3 = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
-  // Mínimo 50 con la malla de minimo_data.js (modelo 3D ajustado al tamaño y a las ruedas del Mini del juego)
   function unpackMesh(o) { const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer; return { V: new Int16Array(b(o.v)), F: new Uint16Array(b(o.f)), C: new Uint8Array(b(o.c)), sc: o.sc }; }
   BRR.meshCar = (...a) => meshCar(...a);   // también para otras mallas sueltas (objetos del destruction derby)
   function meshCar(pal, o, colOf, brakeCats, one) {
@@ -539,13 +535,6 @@
       brakeSpots: [[BB ? -0.5 : -0.6, yb, zb], [BB ? 0.5 : 0.6, yb, zb]], headl: [[BB ? -0.48 : -0.6, (BB ? 0.56 : 0.62) + G, zf], [BB ? 0.48 : 0.6, (BB ? 0.56 : 0.62) + G, zf]], nitro: [0.35, 0.25 + G, zb + 0.04], decoParts: [], headPos: null };
   }
   // ---------- moto aérea (Marte, Venus y la Luna): malla del modelo (hoverbike_data.js) sobre el jet car (misma física: flota y se maneja como él), con el piloto a horcajadas ----------
-  function hoverbike(d, P) {
-    if (!BRR.HOVERBIKE_MESH) return d;
-    const COL = [P, [0.05, 0.05, 0.055], [0.16, 0.16, 0.18], [0.36, 0.36, 0.39], [0.15, 0.9, 0.95], [0.07, 0.1, 0.14], [0.85, 0.18, 0.08]];
-    const body = meshCar(d.mesh.pal, BRR.HOVERBIKE_MESH.body, k => COL[k] || P, null, true);
-    return { ...d, name: 'HOVERBIKE', vname: 'HOVERBIKE', logoFwd: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: d.wheels.map(() => null),
-      box: { c: [0, 0.35, 0], h: [0.5, 0.4, 1.12] }, brakeSpots: [], nitro: [0, 0.35, 1.15], headPos: window.BRR_HBHEAD || [0, 1.0, 0.18] };
-  }
   // ---------- Avispa (escúter italiano clásico, ciudad): malla del modelo (avispa_data.js) sobre el Mini (mismo manejo y velocidad), sin ruedas del juego (las suyas van en la malla),
   //            con el piloto sentado, inclinándose en las curvas (lean) y con un solo rastro, el de la rueda de atrás (oneTrack) ----------
   function avispa(d, P) {
@@ -554,23 +543,6 @@
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => COL[k] || P, null, false), [mn, mx] = M.ext;   // por las dos caras (si no, las ruedas y partes de la malla quedaban invisibles)
     return { ...d, name: 'AVISPA', vname: 'AVISPA', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: d.wheels.map(() => null), lean: true, oneTrack: true, groundY: G,
       box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [Math.min(0.32, mx[0]), mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [[0, G + 0.52, mx[2] - 0.02]], nitro: [0.12, G + 0.3, mx[2]], headPos: window.BRR_AVHEAD || [0, G + 1.285, 0.27] };
-  }
-  // ---------- cortacésped aéreo (helicópteros): malla del modelo (mower_data.js) sobre el helicóptero ligero (misma física: vuela y se maneja como él, sin rotor), con el piloto sentado en el asiento ----------
-  function mower(d, P) {
-    const M = BRR.MOWER_MESH; if (!M) return d;
-    const body = meshCar(d.mesh.pal, M.body, k => { const c = M.cols[k]; return c === 'paint' ? P : c === 'glass' ? [0.08, 0.1, 0.13] : c || P; }, null, false);   // por las dos caras: la parte de atrás quedaba invisible
-    const [mn, mx] = M.ext, s = M.seat, G = window.BRR_MWOFF || 0;
-    return { ...d, name: 'MOWER', vname: 'MOWER', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: (d.wheels || []).map(() => null),
-      box: { c: [0, (mn[1] + mx[1]) / 2 + G, (mn[2] + mx[2]) / 2], h: [mx[0] * 0.8, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, 0.4 + G, mx[2]], headPos: window.BRR_MWHEAD || [0, s[1] + 0.66 + G, s[2] - 0.1] };
-  }
-  // ---------- quad (circuitos de tierra): malla del modelo (quad_data.js, con sus ruedas) sobre el jeep (misma física: solo giran las ruedas de delante), pequeño, con el piloto montado ----------
-  function quad(d, P) {
-    const M = BRR.QUAD_MESH; if (!M) return d;
-    const zs = d.wheels.map(w => w.c[2]), zf = Math.min(...zs), zr = Math.max(...zs), d4 = { ...d, wheels: d.wheels.filter(w => w.c[2] === zf || w.c[2] === zr) };   // del 6x6, las de delante y las de atrás
-    const wf = M.wheels.front, wr = M.wheels.rear, { W, M: WM, G } = placeWheels(d4, wf, wr, [0.72, 0.73, 0.76]), [mn, mx] = M.ext;   // ruedas del juego
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => { const c = M.cols[k]; return c === 'paint' ? P : c || P; }, null, false);
-    return { ...d, name: 'QUAD', vname: 'QUAD', logoFront: true, logoTop: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheels: W, wheelMeshes: WM, groundY: G,
-      box: d.box, hitBox: { c: [0, G + mx[1] * 0.45, (mn[2] + mx[2]) / 2], h: [mx[0], mx[1] * 0.45, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.4, mx[2]], headPos: window.BRR_QDHEAD || [0, G + M.seat[0] + 0.5, 0.08] };
   }
   // ---------- moto de cross (Motocross): malla del modelo (dirtbike_data.js) sobre el Mini (como la Avispa, con más motor), con sus dos ruedas girando (se dibujan en el centro; las cuatro de la física van algo abiertas para que no vuelque),
   //            inclinándose en las curvas como la Avispa y con un solo rastro ----------
@@ -589,13 +561,6 @@
       headPos: window.BRR_DBHEAD || [0, G + st + 0.77 * RK, 0.26] };   /* la cabeza a la altura justa para que vaya sentado encima del asiento (depende del tamaño del piloto) */
   }
   // ---------- moto de nieve (circuitos de nieve): malla del modelo (snowbike_data.js) sobre el quitanieves (misma física: corre y reacciona como él), con el piloto montado en el asiento ----------
-  function snowbike(d, P) {
-    const M = BRR.SNOWBIKE_MESH; if (!M) return d;
-    const G = window.BRR_SBOFF != null ? window.BRR_SBOFF : d.wheels && d.wheels.length ? Math.min(...d.wheels.map(w => w.c[1] - w.radius)) : d.box.c[1] - d.box.h[1];   // el suelo del quitanieves (bajo sus ruedas u orugas)
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => { const c = M.cols[k]; return c === 'paint' ? P : c === 'glass' ? [0.08, 0.1, 0.13] : c || P; }, null, false), [mn, mx] = M.ext;   // por las dos caras
-    return { ...d, name: 'SNOWBIKE', vname: 'SNOWBIKE', mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, wheelMeshes: (d.wheels || []).map(() => null), parts: [], blade: null, groundY: G, logoCol: P, logoFront: true, logoTop: true,
-      box: d.box, hitBox: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] * 0.85, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, brakeSpots: [], nitro: [0, G + 0.45, mx[2]], headPos: window.BRR_SBHEAD || [0, G + M.seatTop + 0.46, 0.32] };
-  }
   // ---------- ciberpickup: malla del modelo (cyber_data.js) con ruedas del juego en sus pasos de rueda; motor, marchas, peso y suspensión del dumper ----------
   function cyber(d, P, gl) {
     if (!BRR.CYBER_MESH) return d;
@@ -604,112 +569,6 @@
     const body = meshCar(d.mesh.pal, { ...BRR.CYBER_MESH.body, yOff: G }, k => COL[k] || P, new Set([7]), false);
     return { ...d, name: 'CYBER', vname: 'CYBER', mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: M, box: { c: [0, G + 0.86, 0], h: [0.98, 0.76, 2.55] }, interior: null, logoSlot: false,
       brakeSpots: [[-0.8, G + 1.1, 2.5], [0.8, G + 1.1, 2.5]], nitro: [0, G + 0.5, 2.56], decoParts: [], headPos: null };
-  }
-  // ---------- moto de agua: malla del modelo (jetski_data.js) sobre la lancha neumática del juego (misma física: flota, empuja y gira como ella) ----------
-  function jetski(d, P) {
-    if (!BRR.JETSKI_MESH) return d;
-    const COL = [P, [0.11, 0.11, 0.12], [0.05, 0.05, 0.055], [0.17, 0.17, 0.19], [0.74, 0.75, 0.78], [0.95, 0.95, 0.86]];
-    const body = meshCar(d.mesh.pal, BRR.JETSKI_MESH.body, k => COL[k] || P, null, true);
-    return { ...d, name: 'JETSKI', vname: 'JETSKI', logoFwd: true, logoCol: P, mesh: body.mb, brake: body.brake, decoParts: [], interior: null, logoSlot: false, box: { c: [0, 0.15, 0], h: [0.54, 0.45, 1.43] },
-      brakeSpots: [], nitro: [0, 0.0, 1.44], headPos: [0, 1.02, 0.05], headYaw: 0, lean: false, leanK: 1 };   /* el piloto de la moto de agua va recto (lo de ir de lado es solo de la lancha) */
-  }
-  function minimo(d, P, gl) {
-    const M = BRR.MINIMO_MESH; if (!M) return minimoOld(d, P, gl);
-    const COL = [P, [0.93, 0.93, 0.91], gl || [0.06, 0.08, 0.1], [0.05, 0.05, 0.055], [0.8, 0.81, 0.84], [0.6, 0.66, 0.74], [0.88, 0.08, 0.06], [0.95, 0.55, 0.12], [0.03, 0.03, 0.035], [0.92, 0.92, 0.88], [0.08, 0.08, 0.09]];
-    const body = meshCar(d.mesh.pal, M.body, k => COL[k] || P, new Set([6]), true);
-    // ruedas: las del Mini del juego (las del modelo eran demasiado grandes)
-    return { ...d, name: 'MINIMO', vname: 'MINIMO', mesh: body.mb, brake: body.brake, interior: null, logoSlot: false,   // ruedas (posición y radio), caja de choque, motor y marchas: las del Mini
-      brakeSpots: [[-0.5, 0.08, 1.12], [0.5, 0.08, 1.12]], nitro: [0.24, -0.52, 1.24], decoParts: [], headPos: null };
-  }
-  function minimoOld(d, P, gl) {
-    const G = Math.min(...d.wheels.map(w => w.c[1] - w.radius));   // el suelo bajo las ruedas del Mini del juego
-    const BLACK = [0.045, 0.045, 0.05], TRIM = [0.1, 0.1, 0.11], LENS = [0.86, 0.89, 0.92], CHR = [0.82, 0.83, 0.86], RED = [0.7, 0.05, 0.05], AMB = [0.95, 0.55, 0.12], WHITE = [0.93, 0.93, 0.91];
-    const SEAM = P.map(v => v * 0.45), GLASS = gl || [0.07, 0.1, 0.12];
-    const K = [
-      { z: -1.656, w: 0.639, lo: 0.194, belt: 0.352, sh: 0.44, wt: 0.552, top: 0.466, k: 'bumper' },
-      { z: -1.606, w: 0.701, lo: 0.176, belt: 0.493, sh: 0.581, wt: 0.604, top: 0.616, bul: 0.0053, crown: 0.0132, k: 'hood' },
-      { z: -1.408, w: 0.727, lo: 0.167, belt: 0.598, sh: 0.686, wt: 0.631, top: 0.695, bul: 0.0088, rnd: 0.0044, crown: 0.0176, k: 'hood' },
-      { z: -1.077, w: 0.74, lo: 0.167, belt: 0.686, sh: 0.757, wt: 0.622, top: 0.748, bul: 0.0096, crown: 0.0176, k: 'hood' },
-      { z: -0.846, w: 0.74, lo: 0.167, belt: 0.722, sh: 0.783, wt: 0.596, top: 0.783, bul: 0.0096, crown: 0.0132, k: 'wind' },
-      { z: -0.284, w: 0.74, lo: 0.167, belt: 0.739, sh: 0.792, wt: 0.556, top: 1.223, bul: 0.0096, rnd: 0.0018, crown: 0.0176, k: 'roof' },
-      { z: 1.022, w: 0.74, lo: 0.167, belt: 0.774, sh: 0.827, wt: 0.556, top: 1.232, bul: 0.0096, rnd: 0.0018, crown: 0.0176, k: 'roof' },
-      { z: 1.137, w: 0.736, lo: 0.176, belt: 0.774, sh: 0.827, wt: 0.547, top: 1.197, bul: 0.0088, crown: 0.0158, sg: false, k: 'hatch' },
-      { z: 1.237, w: 0.727, lo: 0.185, belt: 0.757, sh: 0.81, wt: 0.53, top: 0.88, bul: 0.0066, crown: 0.0088, k: 'tail' },
-      { z: 1.294, w: 0.71, lo: 0.211, belt: 0.546, sh: 0.634, wt: 0.517, top: 0.581, k: 'bumper' },
-      { z: 1.344, w: 0.648, lo: 0.264, belt: 0.44, sh: 0.51, wt: 0.482, top: 0.51, k: 'end' }];
-    const fw = d.wheels.find(w => w.c[2] < 0), rw = d.wheels.find(w => w.c[2] > 0), archZ = [fw.c[2], rw.c[2]], AR = fw.radius + 0.085, archTop = fw.radius * 2 + 0.085;
-    const B = body2(d, G, K, archZ, AR, P, { LOW: BLACK, GLASS, archLo: 0.2, archH: archTop - 0.2, flare: 0.028, floor: 0.2, roof: WHITE, pillar: BLACK, shelf: 0.72, cap: P });
-    const { quad, tri, g, gb, lerpAt } = B, z0 = -1.656, zr = 1.344;
-    // disco en cualquier orientación (faros): centro, normal hacia fuera, radio; e = cuánto se adelanta
-    const disc3 = (c, n, r, col, e = 0, k = 16) => { const N = norm3(n), U = norm3(cross3(N, [0, 1, 0])), Vv = cross3(U, N), C0 = c.map((v, i) => v + N[i] * e);
-      for (let j = 0; j < k; j++) { const a0 = j / k * 6.2832, a1 = (j + 1) / k * 6.2832, p0 = C0.map((v, i) => v + (U[i] * Math.cos(a0) + Vv[i] * Math.sin(a0)) * r), p1 = C0.map((v, i) => v + (U[i] * Math.cos(a1) + Vv[i] * Math.sin(a1)) * r); tri(g, C0, p0, p1, col); tri(g, C0, p1, p0, col); } };
-    // arco de cada paso de rueda (el mismo que recorta la carrocería): y del borde de abajo en z
-    const archY = (zc, z) => { const u = (z - zc) / AR, s = lerpAt(z); return Math.abs(u) >= 1 ? s.lo : Math.max(s.lo, Math.min(s.belt - 0.1, s.lo + (archTop - s.lo) * Math.sqrt(1 - u * u))); };
-    for (const sx of [-1, 1]) {
-      // pilares negros (A, B y C) y marco negro de los cristales: el techo blanco queda «flotando»
-      B.edgePost(-0.846, -0.284, BLACK, sx, 0.06); B.sidePost(0.12, BLACK, sx, 0.09); B.sidePost(0.86, BLACK, sx, 0.06);
-      B.glassLine(-0.84, 1.137, BLACK, sx, 6, 0.06);
-      B.glassLine(-0.82, 1.15, CHR, sx, 4, 0.03);   // moldura cromada de la cintura
-      // juntas de la puerta (delante y detrás), tirador cromado y tapa de gasolina (derecha)
-      B.patch(-0.6, -0.592, 0.6, 4, SEAM, sx, 0.011, g, 1, 4); B.patch(0.42, 0.428, 0.6, 4, SEAM, sx, 0.011, g, 1, 4);
-      B.patch(0.24, 0.36, 3.45, 3.62, CHR, sx, 0.015, g, 1, 1);
-      if (sx > 0) B.patch(0.62, 0.74, 3.2, 3.62, P.map(v => v * 0.8), sx, 0.013, g, 2, 2);
-      // intermitente lateral ámbar en la aleta delantera
-      B.patch(-0.98, -0.92, 2.9, 3.15, AMB, sx, 0.014, g, 1, 1);
-      // faros: redondos y grandes, en la esquina del capó (aro cromado, cristal claro, reflector y bombilla)
-      { const n = [sx * 0.42, 0.3, -1], c = [sx * 0.505, 0.545, -1.648]; for (const [r, col, e] of [[0.104, CHR, 0], [0.09, LENS, 0.006], [0.05, [0.6, 0.62, 0.66], 0.012], [0.022, [1, 1, 0.94], 0.016]]) disc3(c, n, r, col, e, 20);
-        // la carcasa del faro: un «tubo» corto que sale del capó (como el original, el faro asoma por delante)
-        const nn = Math.hypot(...n), N = n.map(v => v / nn), U = norm3(cross3(N, [0, 1, 0])), Vv = cross3(U, N);
-        for (let k = 0; k < 20; k++) { const a0 = k / 20 * 6.2832, a1 = (k + 1) / 20 * 6.2832, P0 = [0, 1, 2].map(i => c[i] + (U[i] * Math.cos(a0) + Vv[i] * Math.sin(a0)) * 0.104), P1 = [0, 1, 2].map(i => c[i] + (U[i] * Math.cos(a1) + Vv[i] * Math.sin(a1)) * 0.104);
-          quad(P0, P1, P1.map((v, i) => v - N[i] * 0.06), P0.map((v, i) => v - N[i] * 0.06), P); } }
-      // pasos de rueda de plástico negro: banda que sigue el arco, un poco salida
-      for (const zc of archZ) { const n = 16;
-        for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, za = zc - Math.cos(a0) * (AR + 0.005), zb = zc - Math.cos(a1) * (AR + 0.005);
-          const ya = archY(zc, za), yb = archY(zc, zb), na = [-Math.cos(a0), Math.sin(a0)], nb = [-Math.cos(a1), Math.sin(a1)], ww = 0.075;
-          const fl = z => { const u = (z - zc) / AR; return Math.abs(u) < 1 ? Math.sqrt(1 - u * u) * 0.028 : 0; }, xa = (lerpAt(za).w + fl(za) + 0.045) * sx, xb = (lerpAt(zb).w + fl(zb) + 0.045) * sx, xo = sx * 0.004;
-          quad([xa + xo, ya, za], [xb + xo, yb, zb], [xb + xo, yb + nb[1] * ww, zb + nb[0] * ww], [xa + xo, ya + na[1] * ww, za + na[0] * ww], BLACK);
-          quad([xa - sx * 0.09, ya, za], [xb - sx * 0.09, yb, zb], [xb + xo, yb, zb], [xa + xo, ya, za], BLACK);
-          quad([xa + xo, ya + na[1] * ww, za + na[0] * ww], [xb + xo, yb + nb[1] * ww, zb + nb[0] * ww], [xb - sx * 0.03, yb + nb[1] * (ww + 0.01), zb + nb[0] * (ww + 0.01)], [xa - sx * 0.03, ya + na[1] * (ww + 0.01), za + na[0] * (ww + 0.01)], BLACK); } }
-      // faldón negro entre las ruedas y por debajo de los paragolpes
-      B.patch(archZ[0] + AR - 0.02, archZ[1] - AR + 0.02, 0, 0.95, BLACK, sx, 0.03, g, 6, 2); B.patch(z0 + 0.02, archZ[0] - AR + 0.02, 0, 0.6, BLACK, sx, 0.02, g, 3, 2); B.patch(archZ[1] + AR - 0.02, zr - 0.03, 0, 0.6, BLACK, sx, 0.02, g, 3, 2);
-      B.patch(-0.27, 1.13, 5.86, 6.3, WHITE, sx, 0.016, g, 14, 2);   // canto blanco del techo
-      // pilotos traseros: verticales, en las esquinas del portón, con marco cromado (y el brillo de freno)
-      const tx0 = 0.47, tx1 = 0.635, ty0 = 0.5, ty1 = 0.8, ze = zr - 0.002;
-      quad([sx * (tx0 - 0.012), ty0 - 0.012, ze], [sx * (tx1 + 0.008), ty0 - 0.012, ze], [sx * (tx1 + 0.008), ty1 + 0.012, ze], [sx * (tx0 - 0.012), ty1 + 0.012, ze], CHR);
-      quad([sx * tx0, ty0, ze + 0.004], [sx * tx1, ty0, ze + 0.004], [sx * (tx1 - 0.01), ty1, ze + 0.004], [sx * (tx0 + 0.02), ty1, ze + 0.004], RED);
-      quad([sx * tx0, ty0, ze + 0.008], [sx * tx1, ty0, ze + 0.008], [sx * (tx1 - 0.01), ty1, ze + 0.008], [sx * (tx0 + 0.02), ty1, ze + 0.008], [1, 0.16, 0.1], gb);
-      quad([sx * (tx0 + 0.03), 0.6, ze + 0.006], [sx * (tx1 - 0.03), 0.6, ze + 0.006], [sx * (tx1 - 0.03), 0.64, ze + 0.006], [sx * (tx0 + 0.03), 0.64, ze + 0.006], [0.92, 0.92, 0.9]);   // marcha atrás
-      // espejos blancos como el techo, con el soporte negro
-      const mz = -0.74, my = 0.84;
-      quad([sx * 0.74, my, mz], [sx * 0.82, my, mz + 0.02], [sx * 0.82, my + 0.04, mz + 0.02], [sx * 0.74, my + 0.04, mz], BLACK);
-      quad([sx * 0.8, my - 0.04, mz - 0.03], [sx * 0.93, my - 0.035, mz], [sx * 0.93, my + 0.08, mz], [sx * 0.8, my + 0.085, mz - 0.03], WHITE);
-      quad([sx * 0.8, my - 0.04, mz + 0.05], [sx * 0.93, my - 0.035, mz + 0.04], [sx * 0.93, my + 0.08, mz + 0.04], [sx * 0.8, my + 0.085, mz + 0.05], BLACK);
-      quad([sx * 0.8, my - 0.04, mz - 0.03], [sx * 0.93, my - 0.035, mz], [sx * 0.93, my - 0.035, mz + 0.04], [sx * 0.8, my - 0.04, mz + 0.05], WHITE);
-      quad([sx * 0.8, my + 0.085, mz - 0.03], [sx * 0.93, my + 0.08, mz], [sx * 0.93, my + 0.08, mz + 0.04], [sx * 0.8, my + 0.085, mz + 0.05], WHITE);
-      quad([sx * 0.93, my - 0.035, mz], [sx * 0.93, my + 0.08, mz], [sx * 0.93, my + 0.08, mz + 0.04], [sx * 0.93, my - 0.035, mz + 0.04], WHITE); }
-    // morro: rejilla de arriba (marco cromado en arco y lamas horizontales), barra cromada, toma de abajo con malla, antinieblas e intermitentes redondos, matrícula
-    const fz = z0 - 0.003;
-    const grill = (x0, x1, y0, y1, col, e, arc) => { const n = 10; for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, ca = arc * (1 - ((xa / x1) ** 2)), cb = arc * (1 - ((xb / x1) ** 2)); quad([xa, y0, fz - e], [xb, y0, fz - e], [xb, y1 + cb, fz - e], [xa, y1 + ca, fz - e], col); } };
-    grill(-0.29, 0.29, 0.345, 0.44, CHR, 0.002, 0.03); grill(-0.265, 0.265, 0.36, 0.425, BLACK, 0.005, 0.026);
-    for (let y = 0.37; y < 0.45; y += 0.016) quad([-0.25, y, fz - 0.008], [0.25, y, fz - 0.008], [0.25, y + 0.006, fz - 0.008], [-0.25, y + 0.006, fz - 0.008], CHR.map(v => v * 0.85));
-    quad([-0.3, 0.315, fz - 0.004], [0.3, 0.315, fz - 0.004], [0.3, 0.333, fz - 0.004], [-0.3, 0.333, fz - 0.004], CHR);
-    quad([-0.36, 0.205, fz - 0.003], [0.36, 0.205, fz - 0.003], [0.32, 0.29, fz - 0.003], [-0.32, 0.29, fz - 0.003], BLACK);
-    for (let x = -0.34; x < 0.34; x += 0.04) quad([x, 0.215, fz - 0.006], [x + 0.008, 0.215, fz - 0.006], [x + 0.008, 0.28, fz - 0.006], [x, 0.28, fz - 0.006], TRIM);
-    quad([-0.17, 0.25, fz - 0.009], [0.17, 0.25, fz - 0.009], [0.17, 0.3, fz - 0.009], [-0.17, 0.3, fz - 0.009], [0.93, 0.93, 0.9]);
-    for (const sx of [-1, 1]) { disc(B, sx * 0.47, 0.26, fz - 0.004, 0.042, CHR, 12); disc(B, sx * 0.47, 0.26, fz - 0.007, 0.032, LENS, 12); disc(B, sx * 0.44, 0.36, fz - 0.004, 0.03, AMB, 12); }
-    // portón: hueco de la matrícula con moldura cromada, barra cromada en el paragolpes, faldón negro, limpiaparabrisas y escapes dobles
-    const re = zr + 0.003;
-    quad([-0.25, 0.43, re], [0.25, 0.43, re], [0.25, 0.58, re], [-0.25, 0.58, re], CHR); quad([-0.23, 0.44, re + 0.003], [0.23, 0.44, re + 0.003], [0.23, 0.57, re + 0.003], [-0.23, 0.57, re + 0.003], [0.93, 0.93, 0.9]);
-    quad([-0.5, 0.36, re], [0.5, 0.36, re], [0.5, 0.385, re], [-0.5, 0.385, re], CHR);
-    quad([-0.6, 0.27, re - 0.001], [0.6, 0.27, re - 0.001], [0.6, 0.34, re - 0.001], [-0.6, 0.34, re - 0.001], BLACK);
-    quad([-0.012, 0.88, 1.245], [0.24, 0.9, 1.24], [0.24, 0.915, 1.235], [-0.012, 0.895, 1.24], BLACK);
-    for (const x of [0.16, 0.24]) disc(B, x, 0.25, re + 0.004, 0.032, [0.4, 0.4, 0.42], 10);
-    // antena atrás del techo y tercera luz de freno
-    quad([-0.008, 1.24, 0.95], [0.008, 1.24, 0.95], [0.008, 1.55, 1.12], [-0.008, 1.55, 1.12], BLACK);
-    quad([-0.1, 1.215, 1.15], [0.1, 1.215, 1.15], [0.1, 1.205, 1.16], [-0.1, 1.205, 1.16], [1, 0.16, 0.1], gb);
-    const M = d.wheels.map(w => alloy(d.mesh.pal, w.radius, 0.08));
-    return { ...d, name: 'MINIMO', vname: 'MINIMO', mesh: B.mb, brake: B.brake, wheelMeshes: M, interior: null, logoSlot: false,   // ruedas, caja de choque, motor y marchas: las del Mini
-      brakeSpots: [[-0.58, 0.68 + G, zr + 0.01], [0.58, 0.68 + G, zr + 0.01]], nitro: [0.2, 0.25 + G, zr], decoParts: [], headPos: null };
   }
   // ---------- GT de carreras ----------
   // ---------- Cívico (modo Kanjo Loop): compacto japonés de los 90. Malla 3D de civico_data.js (modelo de KidBi-Gaming, CC BY 4.0), ruedas del juego ----------
