@@ -57,7 +57,7 @@
     const clUI = () => { $('o_classic').textContent = opt.classicPrev ? 'Volver a mis ajustes' : 'Verlo como en 1995'; };
     $('o_classic').onclick = () => { if (opt.classicPrev) { Object.assign(opt, opt.classicPrev); opt.classicPrev = null; } else { const prev = {}; for (const k in CLASSIC) prev[k] = opt[k]; opt.classicPrev = prev; Object.assign(opt, CLASSIC); }
       save(); location.reload(); };
-    clUI();
+    clUI(); BRR.classicMode = on => { const V = on ? CLASSIC : opt.classicPrev; if (on) { const prev = {}; for (const k in CLASSIC) prev[k] = opt[k]; opt.classicPrev = prev; } else opt.classicPrev = null; for (const k in V) setOpt(k, V[k]); clUI(); save(); };   // sin recargar (preguntas de la primera vez)
     $('o_full').onclick = () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => { }); } catch (e) { } };   // (aviso #12: hay móviles sin pantalla completa)
     if (!document.fullscreenEnabled) $('o_full').hidden = true;
     sync();
@@ -629,14 +629,21 @@
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
   function askName() {
+    if (opt.bienv === 'falta') welcome();   // se cerró el juego a medias de las preguntas
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
     const d = document.createElement('div'); d.id = 'namedlg'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     d.innerHTML = '<div style="background:#16181d;border:1px solid #3a3f4a;border-radius:12px;padding:22px;max-width:380px;width:100%;color:#eee;font-family:inherit"><h3 style="margin:0 0 8px">¿Cómo te llamas?</h3><p class="small" style="margin:0 0 14px;opacity:.8">Tu nombre de piloto sale en el chat, en las partidas online y en las clasificaciones. Lo puedes cambiar luego en tu perfil.</p><input id="namedlg_i" class="inp" maxlength="20" style="width:100%;box-sizing:border-box;font-size:18px"><div style="text-align:right;margin-top:14px"><button id="namedlg_ok" class="hbtn small2" style="width:auto">Aceptar</button></div></div>';
     document.body.appendChild(d); const i = $('namedlg_i'), ok = $('namedlg_ok'); i.value = sug; setTimeout(() => { i.focus(); i.select(); }, 50);
-    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; save(); d.remove(); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
+    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
     ok.onclick = done; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); };
   }
+  // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
+  function welcome() { if (!BRR.bienvenida || state !== 'menu' || document.getElementById('bienv')) return;
+    BRR.bienvenida({ graf: opt.light === 'original' ? '0' : '1', veh: opt.vround === 'original' ? '0' : '1', coches: opt.noNew ? '0' : '1', marc: opt.hudstyle === 'original' ? '0' : '1', ayuda: String(opt.assist || 0) }, r => { opt.bienv = 'ok'; save(); if (!r) return;
+      if ((r.graf === '0') !== !!opt.classicPrev && BRR.classicMode) BRR.classicMode(r.graf === '0');
+      setOpt('vround', r.veh === '0' ? 'original' : 'suave'); setOpt('noNew', r.coches === '0'); setOpt('hudstyle', r.marc === '0' ? 'original' : 'moderno'); setOpt('assist', r.ayuda); save(); navFocusFirst(navRoot()); }, navFocus); }
+  function setOpt(k, v) { const e = $('o_' + k); if (e) { if (e.type === 'checkbox') e.checked = !!v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } opt[k] = v; }
   // «Un jugador»: cada modo es una tarjeta con la imagen de uno de sus circuitos
   function modeCards() { if (!front || !front.tracks) return; const O = front.tracks.filter(t => !t.custom && t.view), K = k => front.tracks.filter(t => t.kind === k && t.view), pick = (L, i) => L.length ? L[i % L.length].view : null;
     const IMG = { quick: pick(O, 0), tourn: pick(O, 6), tt: pick(O, 11), free: pick(O, 3), drift: pick(K('drift'), 0), gp: pick(K('gp'), 0), f1: pick(K('gp'), 4), kart: pick(K('kart'), 0), kanjo: pick(K('kanjo'), 0), mx: pick(K('mx'), 0), derby: pick(K('derby'), 0), reto: pick(O, 16) };
@@ -983,7 +990,7 @@
   const NAV_CLOSE = { picker: 'pk_cancel', gpm: 'gp_close', comm: 'cm_close', rplist: 'rpl_close', friends: 'fr_close', garage: 'gr_close', reto: 'rt_close', donate: 'dn_close' };   // ventanas encima del menú y el botón que las cierra
   const navOver = () => Object.keys(NAV_CLOSE).find(id => $(id) && !$(id).hidden);
   function navRoot() {
-    for (const id of ['askdlg', 'padkb', 'namedlg']) if (document.getElementById(id)) return document.getElementById(id);
+    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv']) if (document.getElementById(id)) return document.getElementById(id);
     if (photo && !$('photo').hidden) return null;
     if (!$('optpanel').hidden) return $('optpanel');
     { const id = navOver(); if (id) return $(id); }
@@ -1033,7 +1040,7 @@
   function ask(q) { return new Promise(ok => { const d = document.createElement('div'); d.id = 'askdlg'; d.innerHTML = '<div class="card"><p style="margin:0 0 16px;font-size:17px"></p><div class="grid2"><button class="main" data-r="1">Sí</button><button data-r="0">No</button></div></div>'; d.querySelector('p').textContent = q;
     const back = document.activeElement; d.end = r => { d.remove(); if (back && back.isConnected) navFocus(back); ok(r); }; d.onclick = e => { const b = e.target.closest('button'); if (b) d.end(b.dataset.r === '1'); }; document.body.appendChild(d); navFocus(d.querySelector('[data-r="0"]')); }); }
   function navBack() {
-    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } }
+    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } }
     if (!$('optpanel').hidden) { $('optpanel').hidden = true; sfx('BEEP2'); navFocusFirst(navRoot()); return; }
     { const id = navOver(); if (id) { $(NAV_CLOSE[id]).click(); return; } }
     if (!$('vehpick').hidden) { $('vp_back').click(); return; }

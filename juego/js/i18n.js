@@ -12,7 +12,7 @@
   };
   let lang = pick(), D = null, P = [], big = null, cache = new Map();
   // palabras cortas o ambiguas que solo se traducen si son el texto entero
-  const STOP = new Set(['de', 'Tú', 'No', 'Pos', 'TU', 'Mod', 'Modo', 'Tipo', 'Total', 'Normal', 'Original', 'General', 'Media', 'Mediana', 'Grave', 'Aguda', 'Prueba', 'Nada', 'Juego', 'Serie', 'Baja', 'Sí', 'Cruz', 'Torres', 'Anillos', 'Parrilla', 'Forma', 'Objeto', 'Edificio', 'Público', 'Yate', 'Olivo', 'Volver', 'Izquierda', 'Derecha', 'Silos', 'Caravana', 'Contenedor', '(libre)']);   // (Baja: las carreras de Baja California, no «bajo»: solo se traduce cuando es el texto entero, como la calidad gráfica)
+  const STOP = new Set(['de', 'Tú', 'No', 'Pos', 'TU', 'Mod', 'Modo', 'Tipo', 'Total', 'Normal', 'Original', 'General', 'Media', 'Mediana', 'Grave', 'Aguda', 'Prueba', 'Nada', 'Juego', 'Serie', 'Baja', 'Sí', 'Cruz', 'Torres', 'Anillos', 'Parrilla', 'Forma', 'Objeto', 'Edificio', 'Público', 'Yate', 'Olivo', 'Volver', 'Izquierda', 'Derecha', 'Silos', 'Saltar', 'Mejorados', 'Como en 1995', 'Caravana', 'Contenedor', '(libre)']);   // (Baja: las carreras de Baja California, no «bajo»: solo se traduce cuando es el texto entero, como la calidad gráfica)
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function load(l) {
     lang = l; cache = new Map(); const L = BRR.I18N[l];
