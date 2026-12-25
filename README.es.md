@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.6:** vehículos y personajes rehechos (los de 1995 siguen ahí), circuitos de Grand Prix, F1 y karting rehechos, Mónaco, pistas nuevas de Drift, llantas nuevas y menú de Navidad.
 - **1.5:** tres mapas nuevos de Drift: Red Rock Canyon, Kami Road (un puerto de montaña japonés) y Drift track, rehecho como estadio.
 - **1.4.1 y 1.4.2:** conducción del Drift hecha desde cero: fácil, equilibrada y más vistosa; menú principal más ordenado.
 - **1.4:** creador de mapas con puentes, ancho por tramos, circuitos al azar, fotos de los objetos y prueba desde donde miras.

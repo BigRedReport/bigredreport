@@ -8,6 +8,20 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.6**
+- New look for the original vehicles, the extra ones, the go-kart and the Formula car. The originals are still there: Options → Vehicles.
+- New characters, remade head to toe, with sliders for height and weight and a choice of skin tone. The 1995 drivers are still available in Options → Characters.
+- After updating, the game asks once how you want it: modern or 1995 look, cars, characters, HUD and driving assists. You can change everything later in Options.
+- Grand Prix and Formula 1: circuits rebuilt with real elevation and scenery, plus Monaco.
+- Karting: six tracks rebuilt from recorded laps. Drift: four more circuits, and the car moves more smoothly.
+- Grand Prix cars: race liveries in your team colour. Kanjo Loop and Drift cars: smoother bodywork, team colours and new wheels.
+- Garage: all 17 wheels remade in 3D, with a real preview.
+- First-person view on bikes: handlebars and arms now lean with the bike.
+- Christmas menu every year from 25 December to 5 January.
+- Menu globes in one piece, new circuit covers, and billboards with the game's own designs.
+- Everything translated: launcher, options and menus. English is now the first language on the website and GitHub.
+- Fixes in Kanjo Loop and Motocross, and the driver card no longer covers the Quit button on phones.
+
 **What's new in 1.5**
 - Drift: new Red Rock Canyon (2.5 km): a red rock canyon with stone arches, a petrol station, a motel and cacti. It replaces the previous one.
 - Drift: new map Kami Road (3.9 km): a Japanese mountain pass with hairpins, torii gates, cherry trees, guardrails and a lake with a pagoda.

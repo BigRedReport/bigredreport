@@ -264,4 +264,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Drift con conducción nueva, fácil y equilibrada (1.4.1)
 - [x] Drift más rápido y vistoso; columna derecha del menú ordenada (1.4.2)
 - [x] Drift: Red Rock Canyon nuevo, Kami Road y Drift track rehecho (1.5)
+- [x] Vehículos, personajes y llantas con modelos nuevos, circuitos de GP, F1 y karting rehechos, Mónaco y menú de Navidad (1.6)
 - [ ] Ideas: modo fútbol (tipo Rocket League)
