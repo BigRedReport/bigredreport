@@ -32,6 +32,10 @@ out vec4 o;
 float lum3(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
+/* agua pintada en el suelo de los mapas grandes que llevan mar o lago (gdet 2): se conoce por su azul verdoso */
+float azulw(vec3 c){ return step(c.r*1.55,c.b)*step(c.g*1.03,c.b)*step(c.b,c.g*1.6)*step(.14,c.b)*step(c.b,.66); }
+/* ruido con su pendiente (x: valor; yz: derivadas), para las olas */
+vec3 dnoise(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*f*(f*(f*6.-15.)+10.), du=30.*f*f*(f*(f-2.)+1.); float a=hsh(i), b=hsh(i+vec2(1,0)), c=hsh(i+vec2(0,1)), e=hsh(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y, du*(vec2(b,c)-a+(a-b-c+e)*u.yx)); }
 /* faros: focos que alumbran hacia delante (de noche, con niebla o lluvia) */
 vec3 headl(vec3 n){ vec3 s=vec3(0.); for(int i=0;i<16;i++){ if(i>=hlN) break; vec3 v=wp-hlP[i].xyz; float dd=length(v); if(dd>48.) continue; vec3 l=v/max(dd,.01);
   float cone=smoothstep(.78,.94,dot(l,hlD[i].xyz)); float att=hlD[i].w*cone/(1.+dd*dd*.010); float ty=hlP[i].w; vec3 hc=ty<.5?vec3(1.,.94,.8):ty<1.5?vec3(.86,.93,1.08):ty<2.5?vec3(1.,.96,.88):vec3(1.,.8,.38); s+=hc*att*(max(dot(n,-l),0.)*.75+.25); } return s; }
@@ -59,12 +63,12 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
   float luz=0.; if(useTex==3){ luz=clamp((1.-c.a)*4.,0.,1.); float tr=smoothstep(.72,.95,luz); vec3 hs=clamp(abs(mod((vo-time*.22)*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); c.rgb=mix(c.rgb,hs*.95+.05,tr); c.a=1.; }
   bool wpx = useTex==2 && c.a<0.9985;   /* píxel de agua del terreno (alfa 254 o color animado) */
   // colores animados del original (palanim): el alfa guarda la posición en el ciclo
-  if(useTex==2 && animN>0 && c.a<0.99){ int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
+  bool anm=false; if(useTex==2 && animN>0 && c.a<0.99){ anm=true; int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
   // normal: suave si la malla la trae (terreno), si no la de la cara
   bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(wp),dFdy(wp))); if(dot(n,cam-wp)<0.) n=-n; }
-  float d=length(wp-cam); vec3 rgb; if(gdet>0. && mode==1 && d<170.) c.rgb=gdetail(c.rgb,d);
+  float d=length(wp-cam); vec3 rgb; bool wg=gdet>1.5 && mode==1 && n.y>.96 && azulw(c.rgb)>.5; if(gdet>0. && gdet!=2.25 && mode==1 && !wg && d<170.) c.rgb=gdetail(c.rgb,d);
   /* texturas con volumen: relieve sacado del brillo de la propia textura (lo claro sobresale) y grano fino en el suelo; se apaga a lo lejos */
-  if(relief>0. && mode==1 && useTex>=1 && gloss<=0. && glow==0. && !(vwat>0.5 && wpx)){ float fd=1.-smoothstep(30.,110.,d);
+  if(relief>0. && mode==1 && useTex>=1 && gloss<=0. && glow==0. && !wg && !(vwat>0.5 && wpx)){ float fd=1.-smoothstep(30.,110.,d);
     if(fd>0.){ vec2 e=3./vec2(textureSize(T,0));
       vec2 g=vec2(lum3(texture(T,vuv+vec2(e.x,0.)).rgb)-lum3(texture(T,vuv-vec2(e.x,0.)).rgb), lum3(texture(T,vuv+vec2(0.,e.y)).rgb)-lum3(texture(T,vuv-vec2(0.,e.y)).rgb));
       vec3 dpx=dFdx(wp), dpy=dFdy(wp); vec2 dtx=dFdx(vuv), dty=dFdy(vuv); vec3 p2=cross(dpy,n), p1=cross(n,dpx);
@@ -78,14 +82,23 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(c.a<.5) dis
   if(glow<0.){ float l=.62+.38*abs(dot(n,normalize(vec3(.4,.85,.3)))); bool gold=glow<-1.&&glow>=-2.5; o=vec4(mix(c.rgb*l,gold?vec3(1.,.82,.3):vec3(.62,.86,1.),.45),gold?-glow-1.:-glow); return; }   /* fantasma: translúcido azulado */
   if(mode==0){ float l=.66+.34*abs(dot(n,normalize(vec3(.4,.85,.3)))); rgb=c.rgb*l;
     float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(rgb,fogc,f),1.); return; }
-  // agua: olas que se mueven, brillo del sol y reflejo del cielo
-  if(vwat>0.5 && wpx){ vec2 q=wp.xz; float t=time;   /* solo en los píxeles con color de agua (las baldosas de la orilla tienen arena y hierba que no deben ondular) */
-    vec3 nw=normalize(vec3(sin(q.x*.55+t*1.6)*.07+sin((q.x+q.y)*1.3-t*2.3)*.04, 1., cos(q.y*.6+t*1.3)*.07+sin((q.x-q.y)*1.1+t*1.9)*.04));
-    vec3 Vd=normalize(cam-wp); float fres=pow(1.-max(dot(nw,Vd),0.),3.), sp=pow(max(dot(reflect(-L,nw),Vd),0.),70.);
-    c.rgb*=0.9+0.1*sin(q.x*.9+q.y*.7+t*2.);
-    float ndl=max(dot(nw,L),0.), sh=shadow(n); vec3 hemi=mix(gndC,skyC,.9);
-    vec3 col=c.rgb*(hemi*.4+sunC*ndl*sh*1.1)*1.25; col=mix(col,skyC*1.05,fres*.55+.08)+sunC*sp*1.4*sh;
+  // agua: oleaje de varios tamaños, reflejo del cielo según el ángulo, destellos del sol, fondo claro y espuma en la orilla y ondas de lluvia
+  if((vwat>0.5 && wpx) || wg){ vec2 q=wp.xz; float t=time, px=length(fwidth(q)); vec2 g=vec2(0.); vec2 fl=q; float fr=.32, am=.30;   /* solo en los píxeles con color de agua (las baldosas de la orilla tienen arena y hierba que no deben ondular) */
+    for(int i=0;i<5;i++){ float w=1.-smoothstep(.22,.8,px*fr); if(w<=0.) break; float a=float(i)*2.1+.6; vec3 m=dnoise(fl*fr+vec2(cos(a),sin(a))*t*(.35+.13*float(i))+float(i)*19.7); g+=m.yz*am*w; fl+=m.yz*.35/fr*.25; fr*=2.13; am*=.80; }
+    if(wet>0. && d<40.){ vec2 c0=floor(q*1.6); float h=hsh(c0), ph=fract(t*(.7+.5*h)+h*9.); vec2 o2=fract(q*1.6)-.5; float r=length(o2), an=sin((r-ph*.45)*48.)*smoothstep(.10,.0,abs(r-ph*.45))*(1.-ph); g+=o2/max(r,.02)*an*.55*wet*(1.-d/40.); }
+    vec3 nw=normalize(vec3(-g.x*.30,1.,-g.y*.30)), Vd=normalize(cam-wp); float cv=max(dot(nw,Vd),0.);
+    /* orilla: cuánta tierra hay alrededor de este punto de la baldosa */
+    float ori=0.; if(d<150.){ vec2 e=1./vec2(textureSize(T,0)); for(int k=0;k<8;k++){ float a=float(k)*.7854+.39; vec2 v=vec2(cos(a),sin(a))*e; ori+=wg?(1.-azulw(texture(T,vuv+v*1.2).rgb))*.075+(1.-azulw(texture(T,vuv+v*3.).rgb))*.05:step(.9985,texture(T,vuv+v*4.).a)*.075+step(.9985,texture(T,vuv+v*10.).a)*.05; } ori*=1.-smoothstep(90.,150.,d); }
+    vec3 cw=anm||wg?c.rgb:mix(c.rgb,textureLod(T,vuv,3.).rgb,.8); float lu=lum3(cw), gr=vnoise(q*.045+t*.01)*.6+vnoise(q*.13-t*.02)*.4;
+    vec3 hondo=mix(vec3(lu),cw,1.45)*vec3(.50,.66,.72)*(.80+.40*gr), claro=cw*1.12+.03; vec3 b=mix(hondo,claro,smoothstep(.05,.75,ori)*.75+clamp(g.x+g.y,-1.,1.)*.10);
+    float sh=shadow(vec3(0.,1.,0.)), dif=max(dot(nw,L),0.); vec3 hemi=mix(gndC,skyC,.9), li=hemi*.42+sunC*dif*sh*.95;
+    vec3 col=max(b,0.)*(li+headl(nw)*.8)*1.25;
+    float rizo=vnoise(q*2.6+g*.8+vec2(t*.25,-t*.2)), osc=.5+.5*sin(ori*11.-t*1.5+vnoise(q*.35)*5.), esp=smoothstep(.10,.62,ori)*smoothstep(.42,.80,rizo*.62+osc*.48)+smoothstep(.50,.78,ori)*.35*smoothstep(.3,.6,rizo);
+    esp+=smoothstep(.62,.92,vnoise(q*.4+t*.10))*smoothstep(.50,.82,vnoise(q*vec2(5.5,3.1)+g*1.4-t*.3)*.6+rizo*.4)*.24*(1.-smoothstep(25.,90.,d));   /* alguna cresta suelta */
+    col=mix(col,vec3(.95,.98,1.)*(hemi*.55+sunC*sh*.75),clamp(esp,0.,.85));
+    vec3 rf=reflect(-Vd,nw); vec3 r2=reflect(-Vd,normalize(vec3(nw.x*2.2,1.,nw.z*2.2))); float gl=pow(max(dot(r2,L),0.),240.)*2.6+pow(max(dot(rf,L),0.),36.)*.10; col+=sunC*gl*sh*(1.-clamp(esp,0.,1.)*.7);
     col=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);
+    float fres=.03+.72*pow(1.-cv,4.); vec3 cielo=mix(fogc,mix(fogc,clamp(skyC,0.,1.),.55)*.92,smoothstep(.04,.6,abs(rf.y))); col=mix(col,cielo,fres*(1.-clamp(esp,0.,1.)*.6));
     float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.)); o=vec4(mix(col,fogc,f),1.); return; }
   float ndl=max(dot(n,L),0.), sh=shadow(n);
   vec3 hemi=mix(gndC,skyC,n.y*.5+.5);
@@ -214,7 +227,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, (img.terrain ? 3 : 2) + Math.max(0, Math.round(Math.log2(w / (img.terrain ? 768 : 256)))));   /* texturas nítidas ×2/×4: más niveles de mipmap */
             if (img.wrap) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 8); }   // se repite (asfalto de los circuitos propios)
             gl.generateMipmap(gl.TEXTURE_2D);
-            if (img.smooth) t._smooth = true; if (img.led) t._led = true; if (img.gdet) t._gd = true; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t); if (img.shared) { img.gl = t; t._keep = true; const X = gl.getExtension('EXT_texture_filter_anisotropic'); if (X) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
+            if (img.smooth) t._smooth = true; if (img.led) t._led = true; if (img.gdet) t._gd = img.agua ? 2 : 1; if (img.terrain) t._pal = true;   /* solo el terreno lleva colores animados (palanim): los cristales semitransparentes de los coches se ponían de colores */ this.setFilter(t); texs.set(name, t); if (img.shared) { img.gl = t; t._keep = true; const X = gl.getExtension('EXT_texture_filter_anisotropic'); if (X) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
           }
           tex = texs.get(name);
         }
@@ -392,7 +405,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);
       for (const b of batches) {
         if (!b.vao) continue;   // (malla ya liberada)
-        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && this.relief ? 1 : 0); const flat = b.tex && b.tex._keep && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
+        gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && b.tex._keep && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
         gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); if (flat) gl.uniform1f(this.U.relief, this.relief);
       }

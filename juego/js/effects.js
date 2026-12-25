@@ -51,7 +51,7 @@ void main(){ float a=vcol.a;
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.sprTex = t; this.sprH = img.h; }
     dispose() { const gl = this.gl; if (this.gone) return; this.gone = true; if (this.sprTex) gl.deleteTexture(this.sprTex); gl.deleteBuffer(this.buf); gl.deleteVertexArray(this.vao); gl.deleteProgram(this.pr); this.sprTex = null; }
-    reset() { this.parts.length = 0; this.marks.length = 0; this.last.clear(); this.air = new Map(); }
+    reset() { this.parts.length = 0; this.marks.length = 0; this.est = null; this.last.clear(); this.air = new Map(); }
     puff(p, v, col, size, life, grow = 1.6, n = 1, spread = 0.6, spr = null) {
       const dn = this.density ?? 1; n = dn >= 1 ? Math.round(n * dn) : (Math.random() < dn ? n : 0);   // cantidad de partículas (opciones)
       // con sprites del original: la nube moderna (que se queda en el aire y deja rastro) y, cerca del coche, a veces un sprite pequeño y corto encima
@@ -88,6 +88,13 @@ void main(){ float a=vcol.a;
       if (this.sprTex && this.orig && this.sprH > 192) { for (let k = 0; k < Math.max(1, Math.min(3, n / 10 | 0)); k++) this.parts.push({ p: [p[0] + (Math.random() - .5) * 0.4, p[1] + Math.random() * 0.3, p[2] + (Math.random() - .5) * 0.4], v: [0, 0.3, 0], col: [1, 1, 1, 1], size: 0.5, life: 0.3, age: 0, grow: 0, solid: true, spr: 'spark' }); n = Math.ceil(n / 3); }   // chispas del original + unas pocas sueltas
       for (let k = 0; k < n; k++) this.parts.push({ p: p.slice(), v: [(Math.random() - .5) * 9, Math.random() * 6, (Math.random() - .5) * 9], col: [1, 0.85 - Math.random() * .3, 0.3, 1], size: 0.12, life: 0.35 + Math.random() * .3, age: 0, grow: 0, grav: 1, solid: true });
     }
+    // estela de las lanchas y los que flotan: espuma que se abre a los lados y agua batida en el centro
+    estela(c, id, sp, R) {
+      if (!(c.K.boat || c.K.floats || c.def.kind === 'hover' || c.def.kind === 'boat')) return; const E = this.est || (this.est = new Map()), b = c.def.box, h = Math.min(0.8, b.h[0]), p = V.add(c.p, BRR.mv(R, [0, 0, b.c[2] + b.h[2] * 0.7])), y = this.lvl.terrain(p[0], p[2]), ant = E.get(id);
+      if (sp < 2.5 || this.lvl.surface(p[0], p[2]).type !== 'agua' || Math.abs(c.p[1] + b.c[1] - b.h[1] - y) > 1.2) { E.delete(id); return; } p[1] = y + 0.02; if (ant && Math.hypot(p[0] - ant[0], p[2] - ant[2]) < 0.55) return; E.set(id, p); if (!ant || Math.hypot(p[0] - ant[0], p[2] - ant[2]) > 6) return;
+      const d = V.norm([p[0] - ant[0], 0, p[2] - ant[2]]), s = [-d[2], 0, d[0]], k = Math.min(1, sp / 16), az = () => Math.random();
+      for (const q of [-1, 1]) this.marks.push({ f: V.madd(p, s, q * h * 0.95), o: V.mul(s, q * (0.45 + 0.055 * sp)), s0: 0.3, s1: 1.25, r: az() * 6.28, t: az() * 4 | 0, col: [0.94, 0.985, 1], al: 0.62 * k, age: 0, w: 2.6 + az() });
+      this.marks.push({ f: V.madd(p, s, (az() - 0.5) * h), o: [0, 0, 0], s0: 0.55 + h * 0.5, s1: 1.5 + h * 0.5, r: az() * 6.28, t: az() * 4 | 0, col: [0.88, 0.96, 0.98], al: (0.3 + az() * 0.2) * k, age: 0, w: 1.7 + az() * 0.8 }); while (this.marks.length > this.maxMarks) this.marks.shift(); }
     // un coche: polvo/agua según superficie y velocidad, marcas al derrapar o en tierra
     car(c, dt, id) {
       const sp = V.len(c.v), R = BRR.visR ? BRR.visR(c) : c.R, fw = BRR.mv(R, [0, 0, -1]);
@@ -98,7 +105,7 @@ void main(){ float a=vcol.a;
           if (s.type !== 'agua') { const col = [...(s.type === 'asfalto' ? [0.7, 0.7, 0.72] : s.col.map(x => x * 0.6 + 0.22)), s.type === 'asfalto' ? 0.25 : 0.45];
             for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; this.puff([c.p[0] + Math.cos(a) * 0.8, c.p[1] - 0.3, c.p[2] + Math.sin(a) * 0.8], [Math.cos(a) * 3.5 + c.v[0] * 0.3, 0.6, Math.sin(a) * 3.5 + c.v[2] * 0.3], col, 0.55, 1.6 + Math.random(), 3, 1, 0.4, s.type === 'asfalto' ? 'smoke' : s.type === 'nieve' ? null : 'dust'); } } }
         this.air.set(id, 0); }
-      if (c.def.kind === 'hover') {   // flota: sin marcas de ruedas; levanta polvo (o agua) por debajo del centro
+      if (c.def.kind === 'hover') { this.estela(c, id, sp, R);   // flota: sin marcas de ruedas; levanta polvo (o agua) por debajo del centro
         const low = c.W.some(w => w.contact); if (!low || sp < 2) return;
         const bc = V.add(c.p, BRR.mv(R, [0, c.def.box.c[1] - c.def.box.h[1], c.def.box.c[2]])), s = this.lvl.surface(bc[0], bc[2]), gy = this.lvl.terrain(bc[0], bc[2]);
         if (Math.random() < Math.min(1, sp / 20) * dt * 26) { const a = Math.random() * 6.283, out = 1.2 + sp * 0.04, p0 = [bc[0], Math.max(gy, bc[1] - 0.6) + 0.05, bc[2]];
@@ -106,6 +113,7 @@ void main(){ float a=vcol.a;
           this.puff(p0, [Math.cos(a) * out - fw[0] * sp * 0.15, 0.35, Math.sin(a) * out - fw[2] * sp * 0.15], col, 0.5, 1.2 + Math.random(), 2.6, 1, 0.6); }
         return;
       }
+      this.estela(c, id, sp, R);
       c.W.forEach((w, i) => {
         const key = id + ':' + i, one = c.def.oneTrack;
         if (one && (w.c[2] < 0 || w.c[0] < 0)) return;   // moto: un solo rastro, el de la rueda de atrás (en el centro)
@@ -122,7 +130,7 @@ void main(){ float a=vcol.a;
               for (let k = 0; k < 3; k++) this.parts.push({ p: [wc[0], wc[1] + 0.05, wc[2]], v: [back[0] * 0.5 + rt[0] * side * (1.5 + Math.random() * 2.5) + (Math.random() - .5), 1.8 + Math.random() * (1.5 + sp * 0.06), back[2] * 0.5 + rt[2] * side * (1.5 + Math.random() * 2.5) + (Math.random() - .5)],
                 col: [0.86, 0.94, 1, 0.75], size: 0.07 + Math.random() * 0.07, life: 0.45 + Math.random() * 0.35, age: 0, grow: 0.3, grav: 1, solid: true });
               if (Math.random() < 0.35) this.puff([wc[0], wc[1] + 0.02, wc[2]], [back[0] * 0.2, 0.05, back[2] * 0.2], [0.92, 0.97, 1, 0.35], 0.35, 0.9, 1.4, 1, 0.4);
-              if (this.sprTex && this.orig && this.sprH > 192 && Math.random() < 0.5) this.parts.push({ p: [wc[0], wc[1] - 0.1, wc[2]], v: [back[0] * 0.3, 0, back[2] * 0.3], col: [1, 1, 1, 1], size: 0.45 + Math.min(0.5, sp / 40), life: 0.55, age: 0, grow: 0, solid: true, spr: 'splash' });   // salpicón del original
+              if (this.sprTex && this.orig && !BRR.texHD && this.sprH > 192 && Math.random() < 0.5) this.parts.push({ p: [wc[0], wc[1] - 0.1, wc[2]], v: [back[0] * 0.3, 0, back[2] * 0.3], col: [1, 1, 1, 1], size: 0.45 + Math.min(0.5, sp / 40), life: 0.55, age: 0, grow: 0, solid: true, spr: 'splash' });   // salpicón del original (con el aspecto de 1995)
             }
             else {   // polvo: una nube que se queda flotando, crece y se deja llevar
               const big = Math.min(1, sp / 25), col = [...(s.type === 'nieve' ? s.col : s.col.map(x => x * 0.6 + 0.22)), s.type === 'nieve' ? 0.6 : 0.3 + 0.1 * big];
@@ -161,7 +169,10 @@ void main(){ float a=vcol.a;
     draw(VP, cam, view, far, fog) {
       const gl = this.gl, D = this.data; let n = 0;
       const put = (p, u, v, c, a) => { if (n + 9 > D.length) return; D[n++] = p[0]; D[n++] = p[1]; D[n++] = p[2]; D[n++] = u; D[n++] = v; D[n++] = c[0]; D[n++] = c[1]; D[n++] = c[2]; D[n++] = a; };
+      const claro = fog ? Math.max(0.2, Math.min(1, 0.2 + (fog[0] * 0.3 + fog[1] * 0.59 + fog[2] * 0.11) * 1.7)) : 1;   // de noche la espuma no brilla
       for (const m of this.marks) {
+        if (m.f) { if (m.age > m.w) continue; const g = m.age / m.w, z = m.s0 + (m.s1 - m.s0) * Math.sqrt(g), e = 1 - Math.exp(-m.age * 1.1), cx = m.f[0] + m.o[0] * e, cy = m.f[1] + 0.03, cz = m.f[2] + m.o[2] * e, ca = Math.cos(m.r) * z, sa = Math.sin(m.r) * z, K = 2 * m.t, al = m.al * (1 - g) ** 1.3 * Math.min(1, m.age * 9), q = [[cx - ca + sa, cy, cz - sa - ca], [cx + ca + sa, cy, cz + sa - ca], [cx + ca - sa, cy, cz + sa + ca], [cx - ca - sa, cy, cz - sa + ca]], cl = m.col.map(v => v * claro);
+          put(q[0], K, 0, cl, al); put(q[1], K + 1, 0, cl, al); put(q[2], K + 1, 1, cl, al); put(q[0], K, 0, cl, al); put(q[2], K + 1, 1, cl, al); put(q[3], K, 1, cl, al); continue; }   // espuma de la estela: manchas blandas tumbadas sobre el agua que crecen, se abren y se deshacen
         const a = m.al * Math.min(1, (40 - m.age) / 10), y = 0.03;
         const A = [m.a[0], m.a[1] + y, m.a[2]], B = [m.b[0], m.b[1] + y, m.b[2]], C = [m.c[0], m.c[1] + y, m.c[2]], Dd = [m.d[0], m.d[1] + y, m.d[2]];
         for (const p of [A, B, C, A, C, Dd]) put(p, -1, 0, m.col, a);

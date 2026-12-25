@@ -2645,6 +2645,7 @@
   const customKindOf = id => { const c = customKinds.find(q => q.id === id); if (c) return c.kind; if (edTrack && edTrack.id === id) return edTrack.derby ? 'derby' : edTrack.mx ? 'mx' : edTrack.kanjo ? 'kanjo' : edTrack.kind || 'normal'; return null; };   // los hechos en el editor (también el que se está probando)
   function isKanjoLevel(level) { const id = String(level || '').split('~')[1]; return !!id && ((BRR.KANJO_TRACKS || []).some(g => g.id === id) || customKindOf(id) === 'kanjo'); }
   function isGPLevel(level) { const id = String(level || '').split('~')[1]; return !!id && (kindOfId(id) === 'gp' || customKinds.some(c => c.id === id && c.kind === 'gp')); }
+  let retoListo = false;   // el recuadro del reto espera a que estén todos los circuitos
   async function customRefresh() {
     if (!front || !BRR.editor) return; let A = []; try { A = await BRR.editor.active(); } catch (e) { }
     front.tracks = front.tracks.filter(t => !t.custom); customKinds = [];
@@ -2662,7 +2663,7 @@
     const ls = $('m_level'); [...ls.querySelectorAll('.cust')].forEach(o => o.remove());
     for (const [lab, C] of [['Circuitos propios y de la comunidad', front.tracks.filter(t => t.custom && t.kind !== 'gp' && t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby')], ['Grand Prix', front.tracks.filter(t => t.kind === 'gp')], ['Drift', front.tracks.filter(t => t.kind === 'drift')], ['Karting', front.tracks.filter(t => t.kind === 'kart')], ['Kanjo Loop', front.tracks.filter(t => t.kind === 'kanjo')], ['Motocross', front.tracks.filter(t => t.kind === 'mx')], ['Destruction Derby', front.tracks.filter(t => t.kind === 'derby')]]) if (C.length) { const g = document.createElement('optgroup'); g.className = 'cust'; g.label = lab; for (const t of C) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.place; g.appendChild(o); } ls.appendChild(g); }
     const cur = $('m_level').value;
-    renderGrid(cur);
+    renderGrid(cur); if (!retoListo) { retoListo = true; try { retoHome(); } catch (e) { } }
   }
   // rejilla de circuitos según el modo: en Grand Prix y drift solo los suyos; en los demás, los normales y los de Grand Prix en su recuadro
   function renderGrid(cur) {
@@ -3846,18 +3847,19 @@
     const MON = Date.UTC(2024, 0, 1), W = 7 * 864e5, k = Math.floor((now - MON) / W);   // 1-ene-2024 fue lunes
     let x = (k * 2654435761) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
-    const T = (front && front.tracks || []).filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
+    if (!front || !(front.tracks || []).some(t => t.builtin && t.kind === 'gp')) return null;   // la lista aún no está completa: saldría otro circuito
+    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
     let t = T[Math.floor(rnd() * T.length)]; while (FREE_ONLY.has(t.id)) t = T[Math.floor(rnd() * T.length)];   // (CITY3 solo en el modo libre)
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
-    const g = t.kind === 'gp' ? gpTracks('gp').find(x => gpLv(x) === t.id) : null, laps = g ? Math.min(2, Math.max(1, g.laps || 2)) : 1 + (k % 2);   // 1 o 2 vueltas (en los normales, una semana 1 y la siguiente 2; igual para todos)
+    const laps = /^(gp|f1|kanjo)$/.test(t.kind) ? 1 : 1 + (k % 2);   // los de Grand Prix, F1 y Kanjo son largos: siempre 1 vuelta; los demás, una semana 1 y la siguiente 2 (igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];
-    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n' : ''),   /* (n: circuitos del Grand Prix rehechos) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
+    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : ''),   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
   }
   const HORA_N = { original: 'Original', manana: 'Amanecer', dia: 'Mediodía', tarde: 'Atardecer', noche: 'Noche' }, CLIMA_N = { despejado: 'Despejado', nublado: 'Nublado', niebla: 'Niebla', lluvia: 'Lluvia', nieve: 'Nieve' };
   async function retoPodium() {   // al acabar cada reto: si quedaste entre los tres primeros, logro
     try { const w = retoWeek(); if (!w || !BRR.cloud) return; const done = JSON.parse(ST.get('brr_retopod') || '{}'); let ch = false;
-      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
+      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
         const by = new Map(); for (const r of (L.rows || [])) { const kk = r.pid || r.name; const o = by.get(kk); if (!o || r.lap < o.lap) by.set(kk, r); }
         const rank = [...by.values()].sort((a, b) => a.lap - b.lap).findIndex(r => r.pid === BRR.cloud.id); done[id] = rank >= 0 ? rank + 1 : 99; ch = true; if (rank >= 0 && rank < 3) achUnlock('reto_top3'); }
       if (ch) ST.set('brr_retopod', JSON.stringify(done)); } catch (e) { } }
