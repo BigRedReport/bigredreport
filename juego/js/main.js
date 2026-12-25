@@ -101,7 +101,7 @@
 
   // ---------- pantallas ----------
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; if (id !== 'race' && id !== 'hud') { const a = document.getElementById('dbs_btn'), b = document.getElementById('dbstats'); if (a) a.hidden = true; if (b) b.hidden = true; } };
-  let ambi = null, pickB = null, terrainB = [], fx = null, props = null, files = null, lvl = null, car = null, statics = [], animDraws = [], LIGHT_SEQ = [3, 1, 1], LIGHT_GO = 6,   /* semáforo de salida: cada bit apaga una luz (1 verde, 2 ámbar, 4 roja) */ horizonB = null, carDraw = null, state = 'folder', race = null, audio = null, snd = {}, rivals = [];
+  let ambi = null, pickB = null, terrainB = [], fx = null, props = null, files = null, lvl = null, car = null, statics = [], animDraws = [], LIGHT_SEQ = [3, 5, 6], LIGHT_GO = 6,   /* semáforo de salida: cada bit apaga una luz (1 verde, 2 ámbar, 4 roja) */ horizonB = null, carDraw = null, state = 'folder', race = null, audio = null, snd = {}, rivals = [];
   const TEAM = [null, { n: 'Rojo', c: '#e23b3b', v: 'RED' }, { n: 'Verde', c: '#3bb54a', v: 'GREEN' }, { n: 'Amarillo', c: '#f2d230', v: 'YELLOW' },
     { n: 'Azul', c: '#3b6fe2', v: 'BLUE' }, { n: 'Naranja', c: '#f28c28', v: 'ORANGE' }, { n: 'Morado', c: '#9b4fd6', v: 'PURPLE' }];
   // accesibilidad: colores de equipo que se distinguen con daltonismo (paleta Okabe-Ito) en marcador, minimapa y nombres
@@ -1296,8 +1296,9 @@
       trackPipes = []; if (cT) for (const o of cT.objs || []) if (o.n === 'HALFPIPE') { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // half pipes puestos en el editor
         trackPipes.push({ p: [x, lvl.terrain(x, z) - 0.03, z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]] }); }
       if (cT && BRR.vallasReady) await BRR.vallasReady;
-      trackProcs = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { if (o.n === 'SHAPE' && BRR.SHAPES) { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, K = BRR.SHAPES.mesh(R, o.sh, o.col); trackProcs.push({ n: o.sh === 'ramp' ? 'RAMP' : 'FORMA', p: [x, lvl.terrain(x, z) + (+o.y || 0), z], R: BRR.SHAPES.mat(o), up: K.up, tris: o.solid === false ? [] : K.tris }); continue; }   /* formas del editor 3D (sólidas o de adorno) */
+      trackProcs = []; trackSem = []; trackMerge = []; if (cT) for (const o of cT.objs || []) { if (o.n === 'SHAPE' && BRR.SHAPES) { const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, K = BRR.SHAPES.mesh(R, o.sh, o.col); trackProcs.push({ n: o.sh === 'ramp' ? 'RAMP' : 'FORMA', p: [x, lvl.terrain(x, z) + (+o.y || 0), z], R: BRR.SHAPES.mat(o), up: K.up, tris: o.solid === false ? [] : K.tris }); continue; }   /* formas del editor 3D (sólidas o de adorno) */
         const D = BRR.PROC_OBJS && BRR.PROC_OBJS[o.n]; if (!D) continue; const S8 = 512 * BRR.S, x = o.x * S8, z = -o.z * S8, a = (o.r || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);   // gradas, boxes, humo…
+        if (o.n === 'SEMAFORO') { const k = o.k || 1, y0 = lvl.terrain(x, z) - 0.03 + (+o.y || 0); for (let i = 0; i < 5; i++) for (const y of [5.55, 6.25]) trackSem.push({ p: [x + c * (i - 2) * 1.1 * k, y0 + y * k, z + sn * (i - 2) * 1.1 * k], n: [-sn, 0, c], r: 0.24 * k, e: 0.28 * k }); }
         if (D.merge) { trackMerge.push({ n: o.n, x, z, c, sn, k: o.k || 1, y: +o.y || 0 }); continue; }   // vallas: se unen en bloques (abajo)
         trackProcs.push({ n: o.n, p: [x, lvl.terrain(x, z) - 0.03 + (+o.y || 0), z], R: [[c, 0, -sn], [0, 1, 0], [sn, 0, c]], up: procMesh(o.n).up, smoke: D.smoke }); }
       for (const q of [...(trackBridges || []), ...(Array.isArray(trackFences) ? trackFences : [])]) if (q && q.up) R.free(q.up); if (trackDerby && trackDerby.up) R.free(trackDerby.up); trackFences = [];   // vallas, puentes y arena de la carrera anterior
@@ -2075,7 +2076,7 @@
     if (audio) audio.play('GEN/SIGN.WAV', { vol: 0.6 }); flash(h, 'Half pipe', 1, 'stunt'); if (h.i === 0) achCount('ramps', 10, 'rampero');
   }
   // rampas de los demás jugadores (online): se ven y se puede saltar con ellas
-  const netRamps = new Map(); let bosque = null, trackPipes = [], trackProcs = [], trackMerge = [], trackFences = [], trackBridges = [], trackKanjo = null, trackTraffic = null, trackDerby = null;
+  const netRamps = new Map(); let bosque = null, trackPipes = [], trackProcs = [], trackSem = [] /* luces de los pórticos «SEMAFORO» del creador de circuitos */, trackMerge = [], trackFences = [], trackBridges = [], trackKanjo = null, trackTraffic = null, trackDerby = null;
   // muchos objetos pequeños iguales (vallas): una malla por bloque de ~100 m, cada vértice pegado al terreno
   function buildMerged(list) {
     const blocks = new Map(), BS = 100;
@@ -4292,9 +4293,9 @@
         if (!c.isPlayer) c.lastHit = 0; }
       fx.density = (+opt.parts || 1) * (isKartLevel(curLevelId) || isKanjoLevel(curLevelId) ? 0.3 : 1); fx.update(dt);   /* karting y Kanjo Loop: mucho menos humo */ for (const c of realCars) c.decoA = (c.decoA || 0) + dt;
       if (lvl.signs && lvl.signs.length) for (const h of humans) if (!h.cpu && lvl.signs.some(q => Math.hypot(q[0] - h.car.p[0], q[2] - h.car.p[2]) < 14)) achUnlock('fin_mundo');   // logro secreto: acercarse al cartel del fin del mundo (CITY4)
-      if (lvl.lamps && lvl.lamps.length && humans[0]) {   // semáforos de salida: rojo con el 3, ámbar con el 2, verde con el 1 (y un momento tras la salida), como en el original
+      if (humans[0] && (trackSem.length || (lvl.lamps && lvl.lamps.length))) {   // semáforos de salida: rojo con el 3, ámbar con el 2, verde con el 1 (y un momento tras la salida), como en el original
         const rc = humans[0].race, k = rc.phase === 'countdown' ? (rc.cd > 2 ? 'r' : rc.cd > 1 ? 'y' : 'g') : rc.phase === 'race' && rc.t < 2 ? 'g' : null;
-        if (k) { const C = { r: [1, 0.12, 0.08], y: [1, 0.7, 0.1], g: [0.2, 1, 0.3] }[k]; for (const L of lvl.lamps) if (L.k === k) for (const sg of [1, -1]) { const q = V.madd(L.p, L.n, 0.12 * sg); fx.glow(q, [...C, 1], L.r * 2.6); fx.glow(q, [Math.min(1, C[0] + 0.5), Math.min(1, C[1] + 0.5), Math.min(1, C[2] + 0.5), 1], L.r * 1.1); } } }
+        if (k) { const C = { r: [1, 0.12, 0.08], y: [1, 0.7, 0.1], g: [0.2, 1, 0.3] }[k]; for (const L of [...(lvl.lamps || []), ...trackSem]) if (!L.k || L.k === k) for (const sg of [1, -1]) { const q = V.madd(L.p, L.n, (L.e || 0.12) * sg); fx.glow(q, [...C, 1], L.r * 2.6); fx.glow(q, [Math.min(1, C[0] + 0.5), Math.min(1, C[1] + 0.5), Math.min(1, C[2] + 0.5), 1], L.r * 1.1); } } }
     } else for (const h of humans) readInput(h, 0);
     if (netRace) puppets(dt);
     soundFrame(dt); for (const h of humans) h.car.lastHit = 0; hornFrame(dt); if (state === 'race') for (const h of humans) rumble(h, dt);
@@ -4326,7 +4327,7 @@
         for (const q of lvl.derby.picks) { if (q.off > 0) continue; const a = t * 1.6 + q.p[0], ca = Math.cos(a), sa = Math.sin(a), y = q.p[1] + Math.sin(performance.now() / 350 + q.p[0]) * 0.22;
           const Ry = [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], Rt = q.t === 'rep' ? mm3(Ry, [[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]]) : Ry;
           R.draw(pickB[q.t === 'rep' ? 'rep' : 'nitro'], BRR.M4.fromRT(Rt.map(r => r.map(x => x * 1.1)), [q.p[0], y, q.p[2]])); } }
-      if (animDraws.length) { const t = performance.now() / 1000, rc = humans[0] && humans[0].race, LV = window.BRR_LIGHTSV != null ? window.BRR_LIGHTSV : (!rc || rc.phase !== 'countdown' ? LIGHT_GO : rc.cd > 2.4 ? LIGHT_SEQ[0] : rc.cd > 1.2 ? LIGHT_SEQ[1] : LIGHT_SEQ[2]);
+      if (animDraws.length) { const t = performance.now() / 1000, rc = humans[0] && humans[0].race, LV = window.BRR_LIGHTSV != null ? window.BRR_LIGHTSV : (!rc || rc.phase !== 'countdown' ? LIGHT_GO : rc.cd > 2 ? LIGHT_SEQ[0] : rc.cd > 1 ? LIGHT_SEQ[1] : LIGHT_SEQ[2]);
         for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) R.draw(trackDerby.up); if (trackKanjo) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - cam.pos[0], q.c[2] - cam.pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); if (trackTraffic) trackTraffic.draw(BRR.M4); } for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up, FENCE_M); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up, FENCE_M); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
       const kjA = c => { if (c.kjTun && R.ambient) { R.ambient(BRR.kanjo.AMB_SKY, BRR.kanjo.AMB_GND); return true; } return false; };   // Kanjo: dentro de los túneles los coches se bañan de luz amarilla
       for (const hh of humans) { const ka = kjA(hh.car); drawCar(hh.car, hh.draw, hh === h && ['capo', 'parachoques'].includes(h.camMode || opt.cam) ? (h.camMode || opt.cam) : false, hh === humans[0] ? carDraw : hh.dd); if (ka) R.ambient(); }
