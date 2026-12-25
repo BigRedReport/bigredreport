@@ -69,9 +69,11 @@
         for (let b = 0; b < st; b++) for (let a = 0; a < st; a++) { const i = (31 - (y * st + b)) * 32 + x * st + a; let m = -1e9, s = 0; for (let k = 0; k < NG; k++) m = Math.max(m, F[k][i]); for (let k = 0; k < NG; k++) s += Math.exp((F[k][i] - m) * 3); for (let k = 0; k < NG; k++) acc[k] += Math.exp((F[k][i] - m) * 3) / s; }
         for (let k = 0; k < NG; k++) o[(y * R + x) * NG + k] = acc[k] / (st * st) * 255 + .5; }
       return o; };
+    // casillas lisas de relleno (bajo la meta, bajo los edificios): el suelo de la casilla normal más cercana
+    const LISA = new Set([224, 240, 13]), puro = new Map(), vecino = (x, z) => { for (let r = 1; r < 14; r++) { const V = new Float32Array(NG); let n = 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const X = x + a, Y = z + b; if (X < 0 || Y < 0 || X > 255 || Y > 255) continue; const t = T[512 + C[Y * 256 + X]]; if (t === 255 || t >= NT || keep[t]) continue; if (!puro.has(t)) { const o = seg(t), s = new Float32Array(NG); for (let i = 0; i < o.length; i++) s[i % NG] += o[i]; puro.set(t, s.indexOf(Math.max(...s))); } const k = puro.get(t); if (G[k].t > 7) continue; V[k]++; n++; } if (n) return V.indexOf(Math.max(...V)); } return 0; };
     const M = new Uint8Array(W * H * NG), kept = new Uint8Array(cw * ch);
     for (let z = 0; z < ch; z++) for (let x = 0; x < cw; x++) { const c = C[(z + z0) * 256 + x + x0]; let t = T[512 + c], key = t; if (t === 255 || t >= NT) key = 1000 + T[c]; let o = cache.get(key);
-      if (!o) { if (key >= 1000) { const p = T[c], dk = pal[p * 3] + pal[p * 3 + 1] + pal[p * 3 + 2] < 45; o = one(asph >= 0 && dk ? NG - 1 : nearest(p)); } else if (keep[t]) o = one(-1); else { const g = G.findIndex(q => q.ids.includes(t)); o = seg(t); } cache.set(key, o); }
+      if (!o) { if (key >= 1000) { const p = T[c], dk = pal[p * 3] + pal[p * 3 + 1] + pal[p * 3 + 2] < 45; o = one(asph >= 0 && dk ? NG - 1 : LISA.has(p) ? vecino(x + x0, z + z0) : nearest(p)); if (LISA.has(p)) { for (let y = 0; y < R; y++) M.set(o.subarray(y * R * NG, (y + 1) * R * NG), ((z * R + y) * W + x * R) * NG); continue; } } else if (keep[t]) o = one(-1); else { const g = G.findIndex(q => q.ids.includes(t)); o = seg(t); } cache.set(key, o); }
       if (key < 1000 && keep[t]) kept[z * cw + x] = 1;
       for (let y = 0; y < R; y++) M.set(o.subarray(y * R * NG, (y + 1) * R * NG), ((z * R + y) * W + x * R) * NG); }
     // se redondean las esquinas y las diagonales en todo el mapa (también entre una baldosa y la siguiente)
