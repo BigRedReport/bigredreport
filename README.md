@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **Official trailer** (5 Dec 2026): the 1995 tracks and vehicles with day, night, rain, fog and snow, the new menus and all the new modes. [Watch it on YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.7:** the original maps renewed (ground, trees, trackside objects, buildings, scenery and atmosphere), new water, and a choice between new and 1995 for each part.
 - **1.6:** remade vehicles and characters (the 1995 ones are still there), rebuilt Grand Prix, F1 and karting circuits, Monaco, new Drift tracks, new wheels and a Christmas menu.
 - **1.5:** three new Drift maps: Red Rock Canyon, Kami Road (a Japanese mountain pass) and Drift track rebuilt as a stadium.
 - **1.4.1 and 1.4.2:** Drift handling rebuilt from scratch: easy, balanced and more spectacular; tidier main menu.

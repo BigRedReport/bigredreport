@@ -7,6 +7,15 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.7**
+- Los 25 mapas del juego original, renovados: suelos con detalle, bordes naturales, árboles, plantas y objetos de pista nuevos. Los recorridos y los récords son los mismos.
+- Edificios nuevos en las ciudades y los pueblos, con ventanas que se encienden de noche.
+- Paisaje de fondo propio en cada país: rascacielos, montañas nevadas, volcanes, pirámides…
+- Ambiente de cada país: barcos, globos, cometas, farolillos, molinos, pájaros, polvo, pétalos y auroras.
+- Agua nueva: oleaje, reflejos, espuma en la orilla, estelas y ondas de lluvia.
+- Cada parte se puede dejar como en 1995. El juego lo pregunta una vez al actualizar y se cambia luego en Opciones.
+- Reto semanal: los circuitos de Grand Prix van a 1 vuelta, y el menú ya no enseña por un momento un circuito equivocado.
+
 **Novedades de la 1.6**
 - Vehículos originales, coches extra, kart y Fórmula con modelos nuevos. Los de 1995 siguen en Opciones → Vehículos.
 - Personajes nuevos, rehechos de arriba abajo, con mandos de altura y peso y tono de piel a elegir. Los de 1995 siguen en Opciones → Personajes.
