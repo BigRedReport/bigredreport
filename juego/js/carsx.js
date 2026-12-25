@@ -6,7 +6,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR;
-  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, GT: { base: 'MINI', name: 'GT' }, RRULTRA: { base: 'MINI', name: 'Ultra Rojo' }, RRAZUL: { base: 'MINI', name: 'Rayo Azul' }, RRMANDA: { base: 'MINI', name: 'Mandarina' }, RRRYUKYU: { base: 'MINI', name: 'Ryukyu' }, GTS: { base: 'MINI', name: 'GT Sprint' }, CIVICO: { base: 'MINI', name: 'Cívico 6' }, CIVICO9: { base: 'MINI', name: 'Cívico 9' }, CIVICO4: { base: 'MINI', name: 'Cívico' }, VILSIA13: { base: 'MINI', name: 'Vilsia 13' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, DIRTBIKE: { base: 'MINI', name: 'Moto de cross' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
+  BRR.CUSTOM_CARS = { PANDA: { base: 'MINI', name: 'Tofu 86' }, RRULTRA: { base: 'MINI', name: 'Ultra Rojo' }, RRAZUL: { base: 'MINI', name: 'Rayo Azul' }, RRMANDA: { base: 'MINI', name: 'Mandarina' }, RRRYUKYU: { base: 'MINI', name: 'Ryukyu' }, CIVICO: { base: 'MINI', name: 'Cívico 6' }, CIVICO9: { base: 'MINI', name: 'Cívico 9' }, CIVICO4: { base: 'MINI', name: 'Cívico' }, VILSIA13: { base: 'MINI', name: 'Vilsia 13' }, BAV30: { base: 'MINI', name: 'B 30' }, ZETA35: { base: 'MINI', name: 'Lady350' }, KART: { base: 'MINI', name: 'Go-kart' }, F1: { base: 'MINI', name: 'Fórmula' }, MINIMO: { base: 'MINI', name: 'Mínimo 50' }, JETSKI: { base: 'INFLATE', name: 'Moto de agua' }, CYBER: { base: 'CAT', name: 'Ciberpickup' }, SUPREMO: { base: 'MINI', name: 'Supremo' }, HORIZONTE: { base: 'MINI', name: 'Horizonte' }, HOVERBIKE: { base: 'JETCAR', name: 'Moto aérea' }, DEFENSOR: { base: 'JEEP', name: 'Defensor' }, ROTATIVO: { base: 'MINI', name: 'Rotativo' }, MOWER: { base: 'COPTER', name: 'Hover Mower' }, SNOWBIKE: { base: 'PLOUGH', name: 'Moto de nieve' }, QUAD: { base: 'JEEP', name: 'Quad' }, MONTES: { base: 'JEEP', name: 'Montés 4x4' }, AVISPA: { base: 'MINI', name: 'Avispa' }, DIRTBIKE: { base: 'MINI', name: 'Moto de cross' }, BAMBINO: { base: 'MINI', name: 'Bambino' } };
   // de dónde sale la luz de cada vehículo: h, el faro (lado, alto, fondo; con lado 0, uno solo en el centro) y b, el piloto de freno cuando el dibujo original no lo marcaba bien. Medido sobre cada malla
   const LAMPS = BRR.LAMPS = { JEEP: { h: [0.31, 0.14, -1.16] }, ATV: { h: [0.5, 0.14, -1.17] }, MINI: { h: [0.48, -0.03, -1.61] }, CABMINI: { h: [0.48, -0.04, -1.61] },
     BEETLE: { h: [0.59, -0.08, -1.45] }, CABBET: { h: [0.59, -0.08, -1.45], b: [0.7, -0.15, 1.91] }, MONS: { h: [0.5, -0.05, -2.22], b: [0.6, -0.07, 2.23] }, TRUCK: { h: [0.64, -0.38, -2.35] },
@@ -21,10 +21,12 @@
     ROTATIVO: { h: [0.53, -0.02, -1.87], b: [0.58, 0.07, 1.96] }, VILSIA13: { h: [0.59, -0.15, -2.02], b: [0.5, -0.05, 2.16] } };
   const pair = (q, dz) => (q[0] ? [-1, 1] : [0]).map(s => [q[0] * s, q[1], q[2] + dz]);
   const orig = async (...a) => { const d = await orig0(...a), L = d && LAMPS[String(a[1]).toUpperCase()]; if (L) { d.headl = pair(L.h, -0.12); if (L.b) d.brakeSpots = pair(L.b, 0); } return d; }, orig0 = BRR.loadVehicle;
-  BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) {
+  BRR.loadVehicle = async function (files, name, lvl, team = 1, extra = {}) { if (/^GTS?$/i.test(name)) name = 'RRULTRA';   // el GT se retiró: si queda guardado en algún sitio, sale el Ultra Rojo
     const C = BRR.CUSTOM_CARS[String(name).toUpperCase()]; if (!C) return clasico(files, name, lvl, team, extra);
-    const X = String(name).toUpperCase(), mine = (BRR.EXTRAS && BRR.EXTRAS[X]) || X === 'CYBER' || X === 'DEFENSOR', rgb = extra.paint || CLAS_RGB[(team + 5) % 6]; if (mine) extra = { ...extra, _rgb: rgb, paint: rgb };   // con el color del equipo, para que case con el logo
+    const X = String(name).toUpperCase(), rgb = extra.paint || CLAS_RGB[(team + 5) % 6]; extra = { ...extra, _rgb: rgb, paint: rgb };   // con el color del equipo, para que case con el logo
     const cab = {}, r = await custom(files, name, lvl, team, { ...extra, _cab: cab }, C), NMU = String(name).toUpperCase();
+    if (r && RUEDAS[NMU] && BRR.llanta) try { ruedas(r, RUEDAS[NMU], rgb); } catch (e) { console.warn(e); }
+    if (r && (SUAVES.has(NMU))) try { suaviza(r.mesh.groups.get('COLOR'), 0.8); } catch (e) { console.warn(e); }
     // cámara de cabina: los coches cerrados nuevos llevan el salpicadero, los relojes y el volante de su coche base (Mini o Jeep), con el capó de su color; en los abiertos se ve su propia carrocería
     if (NMU === 'DEFENSOR' && BRR.clasicoMas) try { BRR.clasicoMas(r, 'DEFENSOR_MAS', rgb); } catch (e) { console.warn(e); }
     if (r && OPEN_CARS.has(NMU)) r.openCab = true; else if (r && KJ_CAB[NMU] && typeof document !== 'undefined') r.interior = { lazy: () => kjCabin(KJ_CAB[NMU], r, (extra.paint || [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][(team + 5) % 6]).map(v => v / 255)) }; else if (r && !r.interior && cab.i) try { r.interior = cabinFor(cab.i, r.mesh); } catch (e) { console.warn(e); }
@@ -32,6 +34,18 @@
     if (r && !extra.logo && !extra.logoHi) {   /* siempre el logo del equipo tal como lo lleva el Mini (algunos vehículos base tienen el hueco con otra cosa) */ const k = team; if (!logoCache.has(k)) logoCache.set(k, (async () => { for (const b of ['MINI', 'JEEP', 'BEETLE']) { try { if (!files.has(b + '.VHC')) continue; const q = await orig(files, b, lvl, team, {}); if (q && q.teamLogo) return q.teamLogo; } catch (e) { } } return null; })());
       r.teamLogo = (await logoCache.get(k)) || r.teamLogo; }   // vehículo base sin dibujo en el hueco del logo: el logo del equipo de otro coche del juego
     try { addLogo(r, extra, team); } catch (e) { console.warn(e); } return r; };
+  // ruedas de serie de cada coche: las llantas de llantas.js (las mismas que se pueden elegir en el garaje) [estilo, color, tamaño]
+  const PLATA = [0.78, 0.8, 0.83], GRAFITO = [0.33, 0.34, 0.37], ORO = [0.8, 0.62, 0.24], BLANCA = [0.92, 0.92, 0.9], NEGRA = [0.1, 0.1, 0.11], BRONCE = [0.55, 0.38, 0.2];
+  const RUEDAS = { CIVICO4: ['clasica8', BLANCA, 0.68], CIVICO: ['comp10', PLATA, 0.72], CIVICO9: ['jdm6', BLANCA, 0.72], SUPREMO: ['radios5', PLATA, 0.76], HORIZONTE: ['ysp', GRAFITO, 0.76], ROTATIVO: ['doble5', PLATA, 0.74], VILSIA13: ['multi', PLATA, 0.73],
+    PANDA: ['clasica8', NEGRA, 0.7], BAV30: ['malla', PLATA, 0.73], ZETA35: ['puntas', GRAFITO, 0.78], RRULTRA: ['comp10', ORO, 0.75], RRAZUL: ['malla', PLATA, 0.75], RRMANDA: ['estrella', PLATA, 0.74], RRRYUKYU: ['jdm6', GRAFITO, 0.75], CYBER: ['turbina', GRAFITO, 0.62], DEFENSOR: ['acero', BLANCA, 0.6] };
+  const SUAVES = new Set(['CIVICO4', 'CIVICO', 'CIVICO9', 'SUPREMO', 'HORIZONTE', 'ROTATIVO', 'VILSIA13', 'PANDA', 'BAV30', 'ZETA35', 'DEFENSOR']);
+  function ruedas(d, [estilo, col, frac]) { d.wheelMeshes = d.wheels.map((w, i) => { let hw = 0.1; const m0 = d.wheelMeshes && d.wheelMeshes[i]; if (m0) { let a = 1e9, b = -1e9; for (const g of m0.groups.values()) for (let k = 0; k < g.pos.length; k += 3) { a = Math.min(a, g.pos[k]); b = Math.max(b, g.pos[k]); } hw = (b - a) / 2; }
+    const mb = new BRR.MeshBuilder(null); BRR.llanta(mb, { r: w.radius, hw: Math.min(0.17, hw), lado: Math.sign(w.c[0]) || 1, estilo, col, frac }); return mb; }); }
+  // chapa suave: normales por vértice que respetan las aristas (cs: coseno del ángulo desde el que una arista se marca). La malla puede traer cada cara por los dos lados
+  function suaviza(g, cs) { const P = g.pos, n = P.length / 9, N = new Float32Array(n * 3), A = new Map(), K = new Array(n * 3); for (let t = 0; t < n; t++) { const k = t * 9, a = [P[k + 3] - P[k], P[k + 4] - P[k + 1], P[k + 5] - P[k + 2]], b = [P[k + 6] - P[k], P[k + 7] - P[k + 1], P[k + 8] - P[k + 2]]; N[t * 3] = a[1] * b[2] - a[2] * b[1]; N[t * 3 + 1] = a[2] * b[0] - a[0] * b[2]; N[t * 3 + 2] = a[0] * b[1] - a[1] * b[0];
+      for (let v = 0; v < 3; v++) { const q = k + v * 3, id = Math.round(P[q] * 700) * 73856093 ^ Math.round(P[q + 1] * 700) * 19349663 ^ Math.round(P[q + 2] * 700) * 83492791; K[t * 3 + v] = id; let L = A.get(id); if (!L) A.set(id, L = []); L.push(t); } }
+    const len = t => Math.hypot(N[t * 3], N[t * 3 + 1], N[t * 3 + 2]) || 1e-12, out = new Array(P.length); for (let t = 0; t < n; t++) { const l = len(t), x = N[t * 3] / l, y = N[t * 3 + 1] / l, z = N[t * 3 + 2] / l;
+      for (let v = 0; v < 3; v++) { let sx = 0, sy = 0, sz = 0; for (const u of A.get(K[t * 3 + v])) { const c = (N[u * 3] * x + N[u * 3 + 1] * y + N[u * 3 + 2] * z) / len(u); if (c > cs) { sx += N[u * 3]; sy += N[u * 3 + 1]; sz += N[u * 3 + 2]; } } const m = Math.hypot(sx, sy, sz) || 1, o = t * 9 + v * 3; out[o] = sx / m; out[o + 1] = sy / m; out[o + 2] = sz / m; } } g.nrm = out; }
   const logoCache = new Map();
   // vehículos clásicos: con «Vehículos: Original» salen los modelos de 1995; si no, los propios de clasicos.js (misma física, caja y cabina)
   const CLAS_RGB = [[200, 22, 18], [30, 140, 48], [232, 184, 14], [28, 72, 200], [232, 104, 12], [120, 44, 180]];   // los colores de las escuderías, con el tono vivo de los modelos de 1995
@@ -191,16 +205,12 @@
     d.mesh.textures.set('LOGOHI', { w: img.w, h: img.h, data: img.data, smooth: true });
   }
   async function custom(files, name, lvl, team, extra, C) {
-    // coches del Kanjo Loop sin color propio: con el color del equipo (como los rivales, que llevan el suyo)
-    if (!extra.paint && /^(CIVICO|CIVICO4|CIVICO9|SUPREMO|HORIZONTE|ROTATIVO|VILSIA13)$/i.test(name) && team >= 1 && team <= 6) extra = { ...extra, paint: [[226, 59, 59], [59, 181, 74], [242, 210, 48], [59, 111, 226], [242, 140, 40], [155, 79, 214]][team - 1] };
     const d = await orig(files, C.base, lvl, team, { ...extra, paint: null, logo: null, logoHi: null }); if (extra._cab) extra._cab.i = d.interior;
     const paint = (extra.paint || [238, 238, 234]).map(v => v / 255);
     const gl = extra.glass ? extra.glass.map(v => v / 255 * 0.8) : null;   // cristales del garaje
     const NM = String(name).toUpperCase();
     if (NM === 'CIVICO') return civico(d, (extra.paint || [215, 40, 30]).map(v => v / 255), gl);
     if (BRR.RR_MESH && BRR.RR_MESH[NM]) return rrcar(d, NM, gl, extra.paint);
-    if (NM === 'GT') return gt(d, (extra.paint || [200, 30, 26]).map(v => v / 255), 'GT', gl);
-    if (NM === 'GTS') return gt(d, (extra.paint || [30, 90, 200]).map(v => v / 255), 'GTS', gl, 'sprint');   // la variante del GT: mismo coche, otra carrocería
     if (NM === 'ZETA35' && !(BRR.KJ_MESH && BRR.KJ_MESH.ZETA35)) return zeta(d, (extra.paint || [235, 150, 30]).map(v => v / 255), gl);
     if (BRR.EXTRAS && BRR.EXTRAS[NM]) { const r = BRR.EXTRAS[NM](d, extra._rgb); BRR.clasico(r, NM, extra._rgb, extra.glass); return r; }   // modelos propios de extras.js
     if (NM === 'BAV30' && !(BRR.KJ_MESH && BRR.KJ_MESH.BAV30)) return coupe(d, (extra.paint || (NM === 'BAV30' ? [235, 235, 230] : NM === 'ZETA35' ? [160, 18, 30] : [235, 150, 30])).map(v => v / 255), NM, gl);
@@ -509,18 +519,20 @@
   function meshCar(pal, o, colOf, brakeCats, one) {
     const { V, F, C, sc } = unpackMesh(o), mb = new BRR.MeshBuilder(pal), g = mb.group('COLOR'), brake = new BRR.MeshBuilder(pal), gb = brake.group('COLOR');
     const yo = o.yOff || 0, vx = i => [V[i * 3] / sc, V[i * 3 + 1] / sc + yo, V[i * 3 + 2] / sc];
-    for (let t = 0; t < C.length; t++) { const a = vx(F[t * 3]), b2 = vx(F[t * 3 + 1]), c = vx(F[t * 3 + 2]), col = colOf(C[t]);
-      const L = one ? [a, b2, c] : [a, b2, c, a, c, b2];   // one: la malla ya viene con las caras hacia fuera (una sola cara)
-      for (const v of L) { g.pos.push(v[0], v[1], v[2]); g.col.push(...col); g.lay.push(0); }
-      if (brakeCats && brakeCats.has(C[t])) for (const v of L) { gb.pos.push(v[0], v[1], v[2]); gb.col.push(1, 0.16, 0.1); gb.lay.push(0); } }
+    for (let t = 0; t < C.length; t++) { const a = vx(F[t * 3]), b2 = vx(F[t * 3 + 1]), c = vx(F[t * 3 + 2]);
+      const L = one ? [a, b2, c] : [a, b2, c, a, c, b2], kc = o.cat ? o.cat(C[t], a, b2, c, yo) : C[t];   // one: la malla ya viene con las caras hacia fuera (una sola cara)
+      const col = colOf(kc); for (const v of L) { g.pos.push(v[0], v[1], v[2]); g.col.push(...col); g.lay.push(0); }
+      if (brakeCats && brakeCats.has(kc)) for (const v of L) { gb.pos.push(v[0], v[1], v[2]); gb.col.push(1, 0.16, 0.1); gb.lay.push(0); } }
     return { mb, brake };
   }
   // ---------- coches del Kanjo Loop además del Cívico (Supremo: deportivo japonés de los 90 con alerón; Horizonte: berlina deportiva japonesa): malla de kjcars_data.js, ruedas del juego ----------
   function kjcar(d, P, gl, NM) {
     const M = BRR.KJ_MESH[NM], wf = M.wheels.front, wr = M.wheels.rear, [mn, mx] = M.ext;
     const { W, M: WM, G } = placeWheels(d, [wf[0], wf[1], wf[2], wf[3]], [wr[0], wr[1], wr[2], wr[3]], [0.72, 0.73, 0.76]);
-    const COL = M.cols.map(c => c === 'paint' ? P : c === 'glass' ? (gl || [0.07, 0.09, 0.12]) : c === 'brake' ? [0.55, 0.04, 0.03] : c), bi = M.cols.indexOf('brake');
-    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G }, k => COL[k] || P, new Set(bi >= 0 ? [bi] : []), false);
+    const COL = M.cols.map(c => c === 'paint' ? P : c === 'glass' ? (gl || [0.07, 0.09, 0.12]) : c === 'brake' || (c[0] > 0.5 && c[1] < 0.1 && c[2] < 0.1) ? [0.4, 0.015, 0.02] : c), bi = M.cols.indexOf('brake');
+    const ci = M.cols.indexOf('glass'), cat = NM === 'SUPREMO' ? (k, a) => k === 5 && a[2] > 1.2 ? 4 : k   /* pilotos traseros: rojos enteros (llevaban los aros claros) */ : NM === 'ROTATIVO' ? k => k === 7 || k === 8 ? ci : k   /* cristales lisos, sin las tiras claras */ : null;
+    const body = meshCar(d.mesh.pal, { ...M.body, yOff: G, cat }, k => COL[k] || P, new Set(bi >= 0 ? [bi] : []), false);
+    if (NM === 'BAV30') { const g = body.mb.group('COLOR'); for (const [c, n, rr] of [[[0, 0.735, -1.975], [0, 0.905, -0.425], 0.052], [[0, 0.823, 2.145], [0, 0.119, 0.993], 0.052]]) for (let i = 0; i < 16; i++) { const p = a => [Math.cos(a) * rr + n[0] * 0.006, c[1] + G - n[2] * Math.sin(a) * rr + n[1] * 0.006, c[2] + n[1] * Math.sin(a) * rr + n[2] * 0.006], a = p(i / 16 * 6.2832), b = p((i + 1) / 16 * 6.2832), m = [n[0] * 0.006, c[1] + G + n[1] * 0.006, c[2] + n[2] * 0.006]; for (const v of [m, a, b, m, b, a]) { g.pos.push(...v); g.col.push(...P); g.lay.push(1); } } }   // capó y maletero lisos, sin hueco de emblema
     const BB = NM === 'BAMBINO', DF = NM === 'DEFENSOR' || NM === 'MONTES', TF = NM === 'PANDA', B3 = NM === 'BAV30', Z3 = NM === 'ZETA35', gearF = BB || DF ? d.gearF : TF ? d.gearF.map(r => [r[0] * 1.45, r[1] * 1.9, ...r.slice(2)]) : B3 ? d.gearF.map(r => [r[0] * 1.42, r[1] * 1.85, ...r.slice(2)]) : Z3 ? d.gearF.map(r => [r[0] * 1.5, r[1] * 2.0, ...r.slice(2)]) : d.gearF.map(r => [r[0] * 1.7, r[1] * 2.15, ...r.slice(2)]);   // Tofu 86: el motor de siempre del Panda 86 (mucho par para derrapar)
     if (TF || B3 || Z3) { const zb = mx[2] - 0.05, zf = mn[2] + 0.1;   // Tofu 86, B 30 y Lady350 (coches de drift): su motor de siempre, con mucho par
       return { ...d, gearF, name: NM, vname: NM, mesh: body.mb, brake: body.brake, wheels: W, wheelMeshes: WM, box: { c: [0, G + (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [mx[0] - 0.06, (mx[1] - mn[1]) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false,
@@ -547,34 +559,29 @@
   // ---------- GT de carreras ----------
   // ---------- Cívico (modo Kanjo Loop): compacto japonés de los 90. Malla 3D de civico_data.js (modelo de KidBi-Gaming, CC BY 4.0), ruedas del juego ----------
   function civico(d, P, gl) {
-    const M = BRR.CIVICO_MESH; if (!M) return gt(d, P, 'CIVICO', gl);
+    const M = BRR.CIVICO_MESH; if (!M) return d;
     const G0 = Math.min(...d.wheels.map(w => w.c[1] - w.radius)), COL = M.cols.map((c, k) => k === 0 ? P : k === 1 ? (gl || [0.07, 0.09, 0.12]) : c);
     const body = meshCar(d.mesh.pal, { ...M.body, yOff: G0 }, k => COL[k] || P, null, false);
     const g = body.mb.group('COLOR'), gb = body.brake.group('COLOR');   // pilotos traseros (el modelo los traía pintados del color del coche)
     const RL = [[[-0.4, 0.7, 1.864], [-0.72, 0.7, 1.796], [-0.72, 0.86, 1.773], [-0.4, 0.86, 1.867]], [[0.4, 0.7, 1.869], [0.72, 0.7, 1.816], [0.72, 0.86, 1.797], [0.4, 0.86, 1.866]]];   // pegados a la trasera (medidos sobre la malla)
-    for (const Q of RL) for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = Q[k]; g.pos.push(v[0], v[1] + G0, v[2]); g.col.push(0.6, 0.04, 0.03); g.lay.push(2); gb.pos.push(v[0], v[1] + G0, v[2] + 0.004); gb.col.push(1, 0.16, 0.1); gb.lay.push(3); }
+    for (const Q of RL) for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = Q[k]; g.pos.push(v[0], v[1] + G0, v[2]); g.col.push(0.4, 0.015, 0.02); g.lay.push(2); gb.pos.push(v[0], v[1] + G0, v[2] + 0.004); gb.col.push(1, 0.16, 0.1); gb.lay.push(3); }
     const W = d.wheels.map(w => ({ ...w, c: [Math.sign(w.c[0]) * 0.74, w.c[1], w.c[2] < 0 ? -1.27 : 1.215] })), gearF = d.gearF.map(r => [r[0] * 1.7, r[1] * 2.15, ...r.slice(2)]);   // punta ~215 km/h, como los otros coches del Kanjo
     return { ...d, gearF, name: 'CIVICO', vname: 'CIVICO', mesh: body.mb, brake: body.brake, wheels: W, box: { c: [0, 0.1, -0.07], h: [0.86, 0.5, 2.0] }, interior: null, logoSlot: false,
       brakeSpots: [[-0.56, 0.78 + G0, 1.84], [0.56, 0.78 + G0, 1.85]], headl: [[-0.56, 0.59 + G0, -1.85], [0.6, 0.59 + G0, -1.85]], nitro: [0.35, 0.22 + G0, 1.9], decoParts: [], headPos: null };
   }
-  // ---------- coches del Grand Prix (rr64_data.js): malla low-poly con su decoración (una textura por coche, hecha por tools/gp/librea_build.py) y las ruedas del juego; motor, marchas y normas del GT ----------
-  const rrPix = new Map();   // textura ya leída: cada píxel lleva en los dos bits bajos del rojo qué es (0 pintura, 1 pieza, 2 tira RGB, 3 faro o piloto)
+  // ---------- coches del Grand Prix (rr64_data.js): malla low-poly con decoración de carreras del color del equipo (tools/gp/libreas_equipo.py) y las ruedas del juego; motor, marchas y normas del GT ----------
+  const rrPix = new Map();   // textura ya leída: cada píxel lleva en los dos bits bajos del rojo qué es (0 pintura, 1 pieza, 3 faro o piloto)
   const rrLoad = NM => { if (!rrPix.has(NM)) rrPix.set(NM, new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); ok({ w: im.width, h: im.height, data: g.getImageData(0, 0, im.width, im.height).data }); }; im.onerror = ko; im.src = BRR.RR_MESH[NM].tex; })); return rrPix.get(NM); };
-  const toHsl = (r, g, b) => { const x = Math.max(r, g, b), n = Math.min(r, g, b), l = (x + n) / 2, d = x - n; if (!d) return [0, 0, l]; return [(x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, d / (1 - Math.abs(2 * l - 1)), l]; };
-  const toRgb = (h, s, l) => { const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
-  // la decoración con el color elegido (o el del rival): gira todos los tonos a la vez, así cada piloto lleva la suya; con blanco, gris o negro cambia solo el color principal y los dibujos siguen con los suyos
-  function rrTint(T, prim, paint) { const { w, h, data } = T, out = new Uint8Array(w * h * 4), A = toHsl(...prim.map(v => v / 255)), B = paint ? toHsl(...paint.map(v => v / 255)) : null, grey = B && (B[1] < 0.18 || B[2] < 0.08 || B[2] > 0.94), dh = B && !grey ? B[0] - A[0] : 0, memo = new Map();
-    for (let i = 0; i < data.length; i += 4) { const k = data[i] & 3, key = data[i] << 16 | data[i + 1] << 8 | data[i + 2]; let c = memo.get(key);
-      if (c === undefined) { let q = [data[i] & 252, data[i + 1], data[i + 2]]; if (B && k === 0) { const H = toHsl(q[0] / 255, q[1] / 255, q[2] / 255); if (H[1] > 0.2 && H[2] > 0.09) { const hd = Math.abs((H[0] - A[0] + 1.5) % 1 - 0.5), kg = grey ? 1 - Math.max(0, Math.min(1, (hd - 0.07) / 0.09)) : 0, a = toRgb((H[0] + dh + 2) % 1, H[1], H[2]), b = Math.max(0.05, Math.min(0.95, B[2] + (H[2] - A[2]) * 0.6)); q = a.map(v => Math.round((v * (1 - kg) + b * kg) * 255)); } }
-        c = q; memo.set(key, c); }
-      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = k === 2 ? 191 : k === 3 ? 225 : k === 1 ? 253 : 255; }   // el alfa dice al dibujar cuánto luce
+  // la decoración con el color del equipo (o el elegido): cada píxel dice cuánto lleva de blanco (verde), de tono oscuro del propio color (azul) y de negro (rojo); las piezas (cristales, faros, rejillas) van tal cual
+  function rrTint(T, paint) { const { w, h, data } = T, out = new Uint8Array(w * h * 4), lum = paint[0] * 0.3 + paint[1] * 0.59 + paint[2] * 0.11, osc = lum < 45 ? [70, 72, 78] : paint.map(v => v * 0.3), bla = lum > 205 ? [28, 29, 33] : [240, 240, 236];   // coche casi negro: el tono oscuro pasa a gris; coche casi blanco: las franjas, en negro
+    for (let i = 0; i < data.length; i += 4) { const k = data[i] & 3; if (k) { out[i] = data[i] & 252; out[i + 1] = data[i + 1]; out[i + 2] = data[i + 2]; out[i + 3] = k === 3 ? 225 : 253; continue; } const n = (data[i] >> 2) / 63, b = data[i + 1] / 255, o = data[i + 2] / 255, q = Math.max(0, 1 - n - b - o); for (let c = 0; c < 3; c++) out[i + c] = Math.min(255, paint[c] * q + bla[c] * b + osc[c] * o + 12 * n); out[i + 3] = 255; }   // el alfa dice al dibujar cuánto luce
     if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return { w, h, data: out, smooth: true, led: true };
     const w2 = w >> 1, h2 = h >> 1, o2 = new Uint8Array(w2 * h2 * 4); for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let a = 0; a < 4; a++) { const p = (y * 2 * w + x * 2) * 4 + a; o2[(y * w2 + x) * 4 + a] = (out[p] + out[p + 4] + out[p + w * 4] + out[p + w * 4 + 4] + 2) >> 2; }   // móviles: a la mitad
     return { w: w2, h: h2, data: o2, smooth: true, led: true }; }
   async function rrcar(d, NM, gl, paint) {
     const M = BRR.RR_MESH[NM], { W, M: WM, G } = placeWheels(d, M.front, M.rear, [0.75, 0.76, 0.79]), [mn, mx] = M.ext, y0 = G + 0.04;
     const un = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }, V = un(M.v, Int16Array), U = un(M.uv, Int16Array), F = un(M.f, Uint16Array);
-    const T = rrTint(await rrLoad(NM), M.prim, paint), mb = new BRR.MeshBuilder(d.mesh.pal), g = mb.group('tex:RRLIV'), brake = new BRR.MeshBuilder(d.mesh.pal); brake.group('COLOR'); g.col = []; mb.textures.set('RRLIV', T);
+    const T = rrTint(await rrLoad(NM), paint || M.prim), mb = new BRR.MeshBuilder(d.mesh.pal), g = mb.group('tex:RRLIV'), brake = new BRR.MeshBuilder(d.mesh.pal); brake.group('COLOR'); g.col = []; mb.textures.set('RRLIV', T);
     if (gl) { for (let i = 0; i < T.data.length; i += 4) { const a = T.data; if (a[i + 3] > 251 && a[i + 3] < 255 && a[i] < 62 && a[i + 1] < 75 && a[i + 2] > a[i] + 5 && a[i + 1] >= a[i] && a[i + 2] < 75) { const k = a[i + 2] / 28; for (let c = 0; c < 3; c++) a[i + c] = Math.min(255, gl[c] * 95 * k); } } }   // cristales del garaje
     for (let t = 0; t < F.length; t += 3) { const I = [F[t], F[t + 1], F[t + 2]], cu = (U[I[0] * 2] + U[I[1] * 2] + U[I[2] * 2]) / 49152, cv = (U[I[0] * 2 + 1] + U[I[1] * 2 + 1] + U[I[2] * 2 + 1]) / 49152, q = (Math.min(T.h - 1, cv * T.h | 0) * T.w + Math.min(T.w - 1, cu * T.w | 0)) * 4;
       for (const k of [I[0], I[1], I[2], I[0], I[2], I[1]]) { g.pos.push(V[k * 3] / M.sc, V[k * 3 + 1] / M.sc + y0, V[k * 3 + 2] / M.sc); g.uv.push(U[k * 2] / 16384, U[k * 2 + 1] / 16384); g.lay.push(0); g.col.push(T.data[q] / 255, T.data[q + 1] / 255, T.data[q + 2] / 255); } }   // (col: color de cada cara para el garaje; al dibujar manda la textura)
@@ -591,77 +598,5 @@
         const Y = (p * a[1] + q * b[1] + r * c[1] - mn[1]) / H, Z = p * a[2] + q * b[2] + r * c[2], i = (y * w + x) * 4; if (D[i + 3] < 255 || !((tm !== 'capo' && Y > 0.8 && Z < 1) || (tm !== 'techo' && Y <= 0.8 && Z < -0.55))) continue; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; } } };
     return { ...d, gearF, name: NM, vname: NM, mesh: mb, brake, wheels: W, wheelMeshes: WM, box: { c: [0, y0 + (Math.max(0.1, mn[1]) + mx[1]) / 2, (mn[2] + mx[2]) / 2], h: [Math.max(0.85, mx[0] - 0.05), (mx[1] - Math.max(0.1, mn[1])) / 2, (mx[2] - mn[2]) / 2] }, interior: null, logoSlot: false, rrLogo, rrTone, 
       brakeSpots: M.brk ? M.brk.map(q => [q[0], q[1] + y0, q[2] + 0.03]) : [[-0.6, yb, zb], [0.6, yb, zb]], headl: M.headl ? M.headl.map(q => [q[0], q[1] + y0 + 0.02, q[2] - 0.12]) : undefined, nitro: [0.25, G + 0.3, zb + 0.03], decoParts: [], headPos: null, gtLike: true };
-  }
-  function gt(d, P, name, gl, variant) {
-    if (BRR.GT_MESH) {   // GT con malla 3D (gtmesh_data.js): carrocería del modelo, ruedas del juego
-      const G0 = Math.min(...d.wheels.map(w => w.c[1] - w.radius)), GLS = gl || [0.07, 0.09, 0.12];
-      const COL = [P, [0.05, 0.05, 0.055], GLS, [0.8, 0.81, 0.84], [0.12, 0.12, 0.13], [0.95, 0.95, 0.88], [0.8, 0.05, 0.04], [0.95, 0.55, 0.12], [0.85, 0.08, 0.06], [0.92, 0.92, 0.9], [0.3, 0.31, 0.34], [0.2, 0.2, 0.22]];
-      const WK = 1.17, body = meshCar(d.mesh.pal, { ...BRR.GT_MESH.body, yOff: G0 + 0.03 }, k => COL[k] || P, new Set([6]), false);   // ruedas un 17 % más grandes (llenan los pasos de rueda); el coche pisa el suelo igual
-      const W = d.wheels.map(w => ({ ...w, radius: w.radius * WK, c: [Math.sign(w.c[0]) * 0.8, w.c[1] + w.radius * (WK - 1), w.c[2] < 0 ? -1.38 : 1.36] })), gearF = d.gearF.map(r => [r[0] * 1.55, r[1] * 2.0, ...r.slice(2)]);
-      return { ...d, gearF, name: 'GT', vname: 'GT', mesh: body.mb, brake: body.brake, wheels: W, wheelK: WK, box: { c: [0, 0.12, -0.2], h: [0.92, 0.45, 2.17] }, interior: null, logoSlot: false,
-        brakeSpots: [[-0.59, 0.69 + G0, 1.98], [0.59, 0.69 + G0, 1.98]], nitro: [0.2, 0.29 + G0, 1.99], decoParts: [], headPos: null };
-    }
-    const SPR = variant === 'sprint', ACC = [0.98, 0.78, 0.1];   // GT Sprint: misma mecánica, otra carrocería (morro con toma, franja lateral amarilla, alerón doble, escape central)
-    const G = -0.6, BLACK = [0.06, 0.06, 0.07], GLASS = gl || [0.08, 0.1, 0.14], WHITE = [0.93, 0.93, 0.9], RED = [0.8, 0.05, 0.04], LENS = [0.95, 0.95, 0.88], CARB = [0.13, 0.13, 0.15];
-    const mb = new BRR.MeshBuilder(d.mesh.pal), g = mb.group('COLOR'), brake = new BRR.MeshBuilder(d.mesh.pal), gb = brake.group('COLOR');
-    const tri = (q, a, b, c, col) => { for (const v of [a, b, c]) { q.pos.push(v[0], v[1] + G, v[2]); q.col.push(...col); q.lay.push(0); } };
-    const quad = (a, b, c, e, col, q = g) => { tri(q, a, b, c, col); tri(q, a, c, e, col); tri(q, a, c, b, col); tri(q, a, e, c, col); };
-    const box = (p0, p1, col) => { const [a, b, c] = p0, [e, f, h] = p1, V = [[a, b, c], [e, b, c], [e, f, c], [a, f, c], [a, b, h], [e, b, h], [e, f, h], [a, f, h]];
-      quad(V[0], V[1], V[2], V[3], col); quad(V[4], V[5], V[6], V[7], col); quad(V[3], V[2], V[6], V[7], col); quad(V[0], V[1], V[5], V[4], col); quad(V[0], V[3], V[7], V[4], col); quad(V[1], V[2], V[6], V[5], col); };
-    // secciones (como el Panda): bajo, ancho, capó largo y trasera fastback que cae hasta la cola
-    const K = [
-      { z: -2.3, w: 0.84, lo: 0.14, belt: 0.3, sh: 0.4, wt: 0.78, top: 0.4, k: 'bumper' },
-      { z: -2.2, w: 0.9, lo: 0.13, belt: 0.36, sh: 0.52, wt: 0.82, top: 0.55, k: 'hood' },
-      { z: -1.4, w: 0.94, lo: 0.13, belt: 0.42, sh: 0.64, wt: 0.84, top: 0.68, k: 'hood' },
-      { z: -0.55, w: 0.93, lo: 0.13, belt: 0.42, sh: 0.66, wt: 0.82, top: 0.7, k: 'wind' },
-      { z: 0.1, w: 0.92, lo: 0.13, belt: 0.42, sh: 0.68, wt: 0.6, top: 1.05, k: 'roof' },
-      { z: 0.75, w: 0.93, lo: 0.13, belt: 0.43, sh: 0.7, wt: 0.6, top: 1.03, k: 'hatch' },
-      { z: 1.95, w: 0.94, lo: 0.13, belt: 0.45, sh: 0.74, wt: 0.8, top: 0.78, k: 'tail' },
-      { z: 2.22, w: 0.9, lo: 0.16, belt: 0.45, sh: 0.74, wt: 0.82, top: 0.76, k: 'bumper' },
-      { z: 2.3, w: 0.84, lo: 0.2, belt: 0.44, sh: 0.62, wt: 0.76, top: 0.62, k: 'end' }];
-    const lerpAt = z => { let i = 0; while (i < K.length - 2 && K[i + 1].z < z) i++; const a = K[i], b = K[i + 1], t = (z - a.z) / (b.z - a.z), L = x => a[x] + (b[x] - a[x]) * t; return { z, w: L('w'), lo: L('lo'), belt: L('belt'), sh: L('sh'), wt: L('wt'), top: L('top'), k: a.k }; };
-    const archZ = [-1.38, 1.36], AR = 0.42, extra = [];
-    for (const zc of archZ) for (let q = 0; q <= 8; q++) { const t = q / 8, st = lerpAt(zc + Math.cos(Math.PI * t) * -AR); st.lo = Math.max(st.lo, 0.26 + Math.sin(Math.PI * t) * 0.32); st.w += Math.sin(Math.PI * t) * 0.04; extra.push(st); }   // pasos de rueda ensanchados
-    const S = K.concat(extra).sort((a, b) => a.z - b.z);
-    const ring = s => { const R = [[s.w, s.lo], [s.w, s.belt], [s.w * 0.97, s.sh], [s.wt, s.top]]; return [...R.map(([x, y]) => [x, y, s.z]), ...R.slice().reverse().map(([x, y]) => [-x, y, s.z])]; };
-    const colOf = (k, seg) => { if (seg === 0) return CARB; if (k === 'bumper' || k === 'end') return seg === 4 ? P : seg === 1 ? P : CARB;
-      if (seg === 3) return k === 'roof' || k === 'hatch' || k === 'wind' ? GLASS : P; if (seg === 4) return k === 'wind' || k === 'hatch' ? GLASS : P; return P; };
-    for (let i = 0; i < S.length - 1; i++) { const a = ring(S[i]), b = ring(S[i + 1]), k = S[i].k, n = a.length, SEG = [0, 1, 3, 4, 3, 1, 0];
-      for (let j = 0; j < n - 1; j++) quad(a[j], a[j + 1], b[j + 1], b[j], colOf(k, SEG[j])); quad(a[n - 1], a[0], b[0], b[n - 1], BLACK); }
-    quad([-0.7, 0.26, -2.1], [0.7, 0.26, -2.1], [0.7, 0.26, 2.15], [-0.7, 0.26, 2.15], BLACK);
-    for (const zc of archZ) for (const sx of [-1, 1]) { const x = sx * 0.56, y = 0.56; quad([x, 0.26, zc - AR], [x, 0.26, zc + AR], [x, y, zc + AR], [x, y, zc - AR], BLACK); quad([x, y, zc - AR], [x, y, zc + AR], [sx * 0.96, y, zc + AR], [sx * 0.96, y, zc - AR], BLACK); }
-    for (const i of [0, S.length - 1]) { const r = ring(S[i]), c0 = [0, (S[i].lo + S[i].sh) / 2, S[i].z]; for (let j = 0; j < r.length; j++) { const a = r[j], b = r[(j + 1) % r.length]; tri(g, c0, a, b, BLACK); tri(g, c0, b, a, BLACK); } }
-    // franjas blancas de carreras por el centro (capó, techo y maletero), un pelo por encima de la chapa
-    const topAt = z => lerpAt(z).top + 0.012; if (!SPR) for (const sx of [-1, 1]) { const x0 = sx * 0.1, x1 = sx * 0.26; let zs = [-2.2, -1.8, -1.4, -0.98, -0.55]; for (let i = 0; i < zs.length - 1; i++) quad([x0, topAt(zs[i]), zs[i]], [x1, topAt(zs[i]), zs[i]], [x1, topAt(zs[i + 1]), zs[i + 1]], [x0, topAt(zs[i + 1]), zs[i + 1]], WHITE);
-      zs = [0.1, 0.45, 0.75]; for (let i = 0; i < zs.length - 1; i++) quad([x0, topAt(zs[i]), zs[i]], [x1, topAt(zs[i]), zs[i]], [x1, topAt(zs[i + 1]), zs[i + 1]], [x0, topAt(zs[i + 1]), zs[i + 1]], WHITE);
-      zs = [1.95, 2.22]; quad([x0, topAt(zs[0]), zs[0]], [x1, topAt(zs[0]), zs[0]], [x1, topAt(zs[1]), zs[1]], [x0, topAt(zs[1]), zs[1]], WHITE); }
-    if (SPR) { // franja lateral amarilla de punta a punta, toma de aire en el techo y capó negro mate
-      for (const sx of [-1, 1]) { const zs = [-2.15, -1.8, -0.9, 0.2, 1.2, 2.15]; for (let i = 0; i < zs.length - 1; i++) { const a = lerpAt(zs[i]), b = lerpAt(zs[i + 1]), x0 = sx * (a.w + 0.006), x1 = sx * (b.w + 0.006);
-        quad([x0, a.belt - 0.05, zs[i]], [x1, b.belt - 0.05, zs[i + 1]], [x1, b.belt + 0.03, zs[i + 1]], [x0, a.belt + 0.03, zs[i]], ACC); } }
-      { const z0 = -1.5, z1 = -0.6; quad([-0.5, topAt(z0) + 0.004, z0], [0.5, topAt(z0) + 0.004, z0], [0.5, topAt(z1) + 0.004, z1], [-0.5, topAt(z1) + 0.004, z1], BLACK); }
-      box([-0.16, 1.02, 0.0], [0.16, 1.12, 0.42], BLACK); quad([-0.13, 1.03, -0.005], [0.13, 1.03, -0.005], [0.13, 1.1, -0.005], [-0.13, 1.1, -0.005], [0.02, 0.02, 0.02]); }
-    // círculo de dorsal blanco en las puertas
-    for (const sx of [-1, 1]) { const x = sx * 0.945, cz = -0.05, cy = 0.42, r = 0.2; for (let k = 0; k < 10; k++) { const a0 = k / 10 * 2 * Math.PI, a1 = (k + 1) / 10 * 2 * Math.PI; tri(g, [x, cy, cz], [x, cy + Math.sin(a0) * r, cz + Math.cos(a0) * r], [x, cy + Math.sin(a1) * r, cz + Math.cos(a1) * r], WHITE); tri(g, [x, cy, cz], [x, cy + Math.sin(a1) * r, cz + Math.cos(a1) * r], [x, cy + Math.sin(a0) * r, cz + Math.cos(a0) * r], WHITE); } }
-    // morro: faros estrechos, toma de aire negra y labio delantero
-    const zf = -2.305; for (const sx of [-1, 1]) quad([sx * 0.48, 0.34, zf], [sx * 0.8, 0.36, zf + 0.02], [sx * 0.8, 0.4, zf + 0.04], [sx * 0.48, 0.39, zf], LENS);
-    quad([-0.4, 0.18, zf - 0.005], [0.4, 0.18, zf - 0.005], [0.4, 0.32, zf - 0.005], [-0.4, 0.32, zf - 0.005], BLACK);
-    quad([-0.9, 0.12, -2.42], [0.9, 0.12, -2.42], [0.9, 0.12, -2.15], [-0.9, 0.12, -2.15], CARB);
-    // alerón trasero sobre dos soportes, con derivas laterales
-    if (SPR) { quad([-0.9, 1.15, 1.96], [0.9, 1.15, 1.96], [0.9, 1.18, 2.12], [-0.9, 1.18, 2.12], ACC); for (const sx of [-1, 1]) box([sx * 0.2 - 0.025, 1.02, 2.0], [sx * 0.2 + 0.025, 1.16, 2.08], CARB); }   // segundo plano del alerón
-    for (const sx of [-1, 1]) box([sx * 0.42 - 0.03, 0.74, 1.98], [sx * 0.42 + 0.03, 1.02, 2.1], CARB);
-    quad([-0.92, 1.04, 1.94], [0.92, 1.04, 1.94], [0.92, 1.08, 2.26], [-0.92, 1.08, 2.26], CARB); quad([-0.92, 1.0, 1.94], [0.92, 1.0, 1.94], [0.92, 1.04, 2.26], [-0.92, 1.04, 2.26], P);
-    for (const sx of [-1, 1]) quad([sx * 0.92, 0.94, 1.9], [sx * 0.92, 0.94, 2.3], [sx * 0.92, 1.14, 2.3], [sx * 0.92, 1.14, 1.9], CARB);
-    // pilotos (franja roja), luces de freno y difusor
-    const zr = 2.305; for (const sx of [-1, 1]) { quad([sx * 0.4, 0.62, zr], [sx * 0.82, 0.62, zr], [sx * 0.82, 0.7, zr], [sx * 0.4, 0.7, zr], RED);
-      quad([sx * 0.4, 0.62, zr + 0.01], [sx * 0.82, 0.62, zr + 0.01], [sx * 0.82, 0.7, zr + 0.01], [sx * 0.4, 0.7, zr + 0.01], [1, 0.15, 0.1], gb); }
-    for (const x of [-0.5, -0.17, 0.17, 0.5]) quad([x, 0.14, 2.0], [x, 0.14, 2.32], [x, 0.3, 2.32], [x, 0.3, 2.0], CARB);
-    if (SPR) box([-0.1, 0.2, 2.28], [0.1, 0.3, 2.36], [0.3, 0.3, 0.32]);   // escape central
-    for (const sx of [-1, 1]) quad([sx * 0.9, 0.74, -0.45], [sx * 1.03, 0.74, -0.43], [sx * 1.03, 0.82, -0.41], [sx * 0.9, 0.82, -0.43], P);   // espejos
-    frames(quad, lerpAt, 0.97, P, { strips: [[0.42, 0.5, BLACK], [0.9, 1.95, P], [-0.55, -0.5, P]], lines: [[[-0.55, -0.2, 0.1], P, 1, 0.03], [[0.1, 0.5, 0.9], BLACK, 1, 0.013]], wind: [-0.55, 0.1, 0.05], rear: [0.75, 1.95, 0.06] });   // pilares B y C, marcos
-    const W = d.wheels.map(w => ({ ...w, c: [Math.sign(w.c[0]) * 0.8, w.c[1], w.c[2] < 0 ? -1.38 : 1.36] }));   // (la carrocería va 12 cm más alta que antes: no toca el suelo y las ruedas caben en sus pasos)
-    // motor de carreras: más punta y mucho más empuje que el Mini (y en el Grand Prix, todo a escala de GP)
-    const gearF = d.gearF.map(r => [r[0] * 1.55, r[1] * 2.0, ...r.slice(2)]);   // punta ~200 km/h en el Grand Prix
-    return { ...d, gearF, name, vname: name, mesh: mb, brake, wheels: W, box: { c: [0, 0.12, 0], h: [0.92, 0.45, 2.26] }, interior: null, logoSlot: false,
-      brakeSpots: [[-0.6, 0.66 + G, 2.31], [0.6, 0.66 + G, 2.31]], nitro: [0.3, 0.22 + G, 2.32], decoParts: [], headPos: null };   // cerrado: el piloto no se ve (con el techo bajo asomaría la cabeza)
   }
 })();

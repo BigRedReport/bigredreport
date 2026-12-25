@@ -23,7 +23,7 @@
         if ((x < x1 && x < x2 && x < x3) || (x > x1 && x > x2 && x > x3) || (z < z1b && z < z2 && z < z3) || (z > z1b && z > z2 && z > z3)) continue;
         const den = (z2 - z3) * (x1 - x3) + (x3 - x2) * (z1b - z3); if (Math.abs(den) < 1e-9) continue; const a = ((z2 - z3) * (x - x3) + (x3 - x2) * (z - z3)) / den, b = ((z3 - z1b) * (x - x3) + (x1 - x3) * (z - z3)) / den, c = 1 - a - b; if (a < -1e-4 || b < -1e-4 || c < -1e-4) continue;
         const y = a * p[i + 1] + b * p[i + 4] + c * p[i + 7]; if (y > best) { best = y; dk = dark; } } return best > -1e8 && !dk ? best : null; };
-    const quad = (g, P, col, uv, lay) => { for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(P[k][0], P[k][1], P[k][2]); if (g.col) g.col.push(col[0], col[1], col[2]); if (g.uv) g.uv.push(uv[k][0], uv[k][1]); g.lay.push(lay); } };
+    const quad = (g, P, col, uv, lay) => { for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { g.pos.push(P[k][0], P[k][1], P[k][2]); if (g.col) g.col.push(col[0], col[1], col[2]); if (g.uv) g.uv.push(uv[k][0], uv[k][1]); g.lay.push(lay); if (g.nrm) g.nrm.push(0, 0, 0); } };
     // 2) franjas
     if (st !== 'no') { const bands = st === 'ancha' ? [[-0.22, 0.22]] : [[-0.29, -0.07], [0.07, 0.29]];
       for (const [xa, xb] of bands) { let pa = null; for (let z = z0 + 0.04; z <= z1 - 0.03; z += 0.09) { const ya = top(xa, z), yb = top(xb, z), ym = top((xa + xb) / 2, z);
