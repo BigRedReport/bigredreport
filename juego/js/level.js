@@ -141,7 +141,7 @@
 
   BRR.envOf = level => { level = String(level || ''); return level.includes('~') ? level.split('~')[0].replace(/\d+$/, '') : level.replace(/\d+$/, ''); };   // «CITY1~id»: circuito propio hecho con el editor sobre CITY1
   BRR.loadLevel = async function (files, level, progress = () => { }) {
-    const env = BRR.envOf(level);
+    const env = BRR.envOf(level); if (BRR.NAT) BRR.NAT.mundo = env;
     const CELL = 512 * (files.cellK || 1);   // casillas más grandes en los mapas que lo piden (el loop de Osaka mide 4,4 km de punta a punta)
     const L = await files.archive(level + '.LEV');
     const E = files.has(env + '.ENV') ? await files.archive(env + '.ENV') : new Map();
@@ -279,6 +279,7 @@
     // objetos que flotan sobre el terreno (en el original casi no se notaba): se bajan al suelo, y lo que está encima (copas, tejados) baja con ellos.
     // No se tocan puentes, tubos, nubes ni lo que se apoya en otro objeto. Los carteles y vallas siguen la pendiente.
     // los NODE de Marte (cabezas de los tubos con público) son la torre sin su base: se pintan con la base (TOWER3), a su altura, con el pie hasta el suelo
+    let tubosL = null, TORRES = []; const VTUBO = () => { if (!tubosL) { tubosL = []; for (let i = 0; i + 22 <= dat.length; i += 22) { const n = names[dat[i]] || '', q = [dv.getInt32(i + 1, true), dv.getInt32(i + 5, true), dv.getInt32(i + 9, true)]; if (/TUBE$/.test(n)) tubosL.push(q); else if (/TOWER[13]$|NODE$/.test(n)) TORRES.push([q[0], q[2]]); } } return tubosL; };
     const modelNameO = n => env === 'MOON' && n === 'NODE' && find('TOWER3.3DW') ? 'TOWER3' : n, getModelO = n => getModel(modelNameO(n));
     const KEEP_UP = /UFO|SAUCER|LUNAPOD|^NODE$|^[MV]?SIGN\d$|SIGNPOS|SATEL|CLOUD|SKY|BRIDG(?!END)|BRIJ|TUBE|ROOF|PLAT|PAGODA2|TORII|BIRD|BALLOON|BLIMP|AIRSHIP|ZEPP|PLANE|KITE|WIRE|CABLE|START|CHECKP|SUN$|STAR|RAINBOW|FX$/;
     const THIN = /FENCE|BILBORD|BILLB|BOARD|SIGN|BANNER|WALL|BARR|RAIL|HOARD/;
@@ -445,7 +446,7 @@
       if (bits && /LIGHTS$/.test(name)) animK = -2;
       else if (bits && ANIMC && ANIMS.length) { animK = dat[i + 21]; const A = ANIMS[animK]; if (!A || !A.seq.some(v => v & bits)) animK = ANIMS.findIndex(a => (a.mask | bits) === a.mask && a.seq.some(v => v & bits)); }
       const vals = animK === -2 ? [0, 1, 2, 3, 4, 5, 6, 7] : animK >= 0 ? [...new Set(ANIMS[animK].seq)] : [];
-      for (const v of vals) { const key = animK + ':' + v; let mv = getModelV(name, animK >= 0 ? (dat[i + 19] & ~ANIMS[animK].mask) | v : v); if (!mv) continue; if (!animMB.has(key)) { const nb = new BRR.MeshBuilder(pal); nb.hd = true; animMB.set(key, nb); } animMB.get(key).addModel(mv, xfm, findTM, null, 1); }
+      for (const v of vals) { const key = animK + ':' + v; let mv = getModelV(modelNameO(name), animK >= 0 ? (dat[i + 19] & ~ANIMS[animK].mask) | v : v); if (!mv) continue; if (!animMB.has(key)) { const nb = new BRR.MeshBuilder(pal); nb.hd = true; animMB.set(key, nb); } animMB.get(key).addModel(mv, xfm, findTM, null, 1); }
       if (vals.length) animK = Math.max(animK, -2); else if (animK !== -2) animK = -1;
       // esquinas de las pirámides: tapan la muesca que deja la diagonal del terreno en la arista. Cada vértice se apoya en la altura del terreno en su esquina de la casilla
       // (tal como venían, su cumbre era horizontal y asomaban como dientes por la arista)
@@ -456,7 +457,15 @@
       if (name === 'S_GRID' && nuevos && MNu.obj) { metas.push(m.verts.filter(Boolean).map(xf0)); nobj++; continue; }   // la meta se pinta entera al final
       // caballetes de los puentes de agua: solo chocan los dos postes (los tirantes en aspa cerraban el paso al aerodeslizador)
       if (solid && name === 'SUPP' && env === 'WATER') for (const sg of [-1, 1]) { const P = [[-.16, sg * .75 - .16], [.16, sg * .75 - .16], [.16, sg * .75 + .16], [-.16, sg * .75 + .16]], lo = P.map(([x, z]) => { const g = xfm([x, 0, z]); return [g[0], Math.min(g[1], groundAt(g[0] / S, -g[2] / S)) - .4, g[2]]; }), hi = P.map(([x, z]) => xfm([x, 1.4, z])); for (let k = 0; k < 4; k++) { const q = (k + 1) % 4; col.add(lo[k], lo[q], hi[q], name); col.add(lo[k], hi[q], hi[k], name); } }
-      const nv = nuevos && animK === -1 ? BRR.NAT.modelo(name, mm, pal, findTM, /TREE|PINE|PALM|ROCK|BLOCK|OFFICE|SHOP|BIGBLK/.test(name) ? semN.n++ % 3 : 0) : null; if (nv) BRR.NAT.pon(mbN, nv, name === 'SUPP' ? v => { const g = xfm(v); if (v[1] >= -1) g[1] = Math.min(g[1], groundAt(g[0] / S, -g[2] / S)) - .4; return g; } : hil && hil.get(i) || xfm, 1, findTM);   /* (los caballetes de los puentes llegan hasta el fondo) */ if (nuevos && !decal) ocupado.push([-0 + ox * S, -oz * S]);
+      // tubos con público de Marte y Venus: en las puntas libres se veía el cielo a través y no llegaban a tocar las torres. Se cierran por dentro y se alargan con un manguito que entra en la torre
+      if (env === 'MOON' && /TUBE$/.test(name)) { const V = [], F = [], c = (r, g, b) => { let best = 1, bd = 1e9; for (let k = 1; k < 256; k++) { const e = (pal[k * 3] - r) ** 2 + (pal[k * 3 + 1] - g) ** 2 + (pal[k * 3 + 2] - b) ** 2; if (e < bd) { bd = e; best = k; } } return best; };
+        const claro = m.faces.find(f => !f.tex && f.color != null && pal[f.color * 3 + 1] > 40 && f.idx.length === 4), dentro = m.faces.filter(f => !f.tex && f.color != null).sort((p, q) => Math.max(...[0, 1, 2].map(k => pal[q.color * 3 + k])) - Math.max(...[0, 1, 2].map(k => pal[p.color * 3 + k])))[0].color, sr = VTUBO(), P = [[0, -84], [45, -73], [73, -42], [84, 0], [73, 42], [45, 73], [0, 84], [-45, 73], [-73, 42], [-84, 0], [-73, -42], [-45, -73]].map(([z, y]) => [z * 1.03, y * 1.03]);
+        for (const s2 of [-1, 1]) { const dx = R[0][0] * s2, dz = R[2][0] * s2; if (sr.some(q => Math.hypot(q[0] - (ox + dx * 512), q[2] - (oz + dz * 512)) < 80 && Math.abs(q[1] - oy) < 60)) continue;   /* sigue con otro tubo */
+          const torre = TORRES.some(q => Math.hypot(q[0] - (ox + dx * 512), q[1] - (oz + dz * 512)) < 120), x0 = s2 * 246, x1 = s2 * (torre ? 500 : 268), base2 = V.length; for (const x of [x0, x1]) for (const [z, y] of P) V.push([x, y, z]); const n = P.length, t = [];
+          for (let k = 0; k < n; k++) { const j = (k + 1) % n, my = (P[k][1] + P[j][1]) / 2; F.push({ idx: [base2 + k, base2 + j, base2 + n + j, base2 + n + k], color: my < -50 ? claro ? claro.color : dentro : my < 20 ? c(72, 72, 72) : c(44, 44, 44), two: true }); t.push(k); }
+          F.push({ idx: t.map(k => base2 + k), color: dentro, two: true }, { idx: t.map(k => base2 + n + k), color: dentro, two: true }); }
+        if (F.length) mb.addModel({ ...m, verts: V, faces: F }, xfm, findTM, null, 1); }
+      const nv = nuevos && animK === -1 ? BRR.NAT.modelo(name, mm, pal, findTM, /TREE|PINE|PALM|ROCK|BLOCK|OFFICE|SHOP|BIGBLK/.test(name) ? semN.n++ % 3 : 0) : null; if (nv) BRR.NAT.pon(mbN, nv, name === 'SUPP' ? v => { const g = xfm(v); if (v[1] >= -1) g[1] = Math.min(g[1], groundAt(g[0] / S, -g[2] / S)) - .4; return g; } : name === 'BRIDGEND' && env === 'MOON' && dGL ? v => { const g = xfm(v); if (v[1] < -150) g[1] += dGL; return g; } : hil && hil.get(i) || xfm, 1, findTM);   /* (los caballetes de los puentes llegan hasta el fondo) */ if (nuevos && !decal) ocupado.push([-0 + ox * S, -oz * S]);
       (animK !== -1 || (nv && name !== 'S_LIGHTS') ? (mbAnimSolid || (mbAnimSolid = new BRR.MeshBuilder(pal))) : mb).addModel(mm, xfm, findTM, solid && !(name === 'SUPP' && env === 'WATER') ? (a, b, c) => { if (/BRIJ|BRIDG/.test(name)) { const V = BRR.V, u = V.sub(b, a), w = V.sub(c, a), n = V.norm(V.cross(u, w)), ny = Math.abs(n[1]), hs = Math.max(a[1], b[1], c[1]) - Math.min(a[1], b[1], c[1]); if (ny > 0.25 && ny < 0.85 && hs > 3) return; if (/^NEWBRIJ/.test(name) && Math.abs(n[0] * R[0][2] - n[1] * R[1][2] - n[2] * R[2][2]) > 0.7) return; }   /* sus tapas de las bocas (celosía pintada en una caja) tampoco son pared */ col.add(a, b, c, name); } : null,   /* puentes de celosía (RUF3): la cara inclinada de la boca (invisible) era una pared que no dejaba entrar */ decal ? 3 + (decalN % 8) * 2 : 1);
       nobj++;
       // puentes y pasarelas que flotan: pilares en las esquinas hasta el suelo o el agua (sin paredes: las lanchas pasan por debajo)
