@@ -89,7 +89,7 @@ bool suelo(inout vec3 c, inout vec3 n, float d, out vec2 ag, out float lv, out f
   if(duro>0.){ float wp6=0.; for(int i=0;i<8;i++) if(gT[i]==6) wp6+=v[i]; float bo=smoothstep(.46,.50,wp6)*(1.-smoothstep(.66,.70,wp6)); if(bo>0.&&d<220.){ vec3 cl=vec3(lum3(dg))*.35+dg*.85+.05; dg=mix(dg,cl,bo*.8); g*=1.-bo*.6; } float som=smoothstep(.36,.46,wp6)*(1.-smoothstep(.47,.50,wp6)); dg*=1.-som*.35*cer; }
   c=dg; float rel=(1.-smoothstep(35.,130.,d))*(relief>0.?1.:.35); vec3 pn=vec3(g.x,0.,g.y)*2.*rel; if(abs(n.y)<.72 && ta!=6){ vec3 h=normalize(vec3(-n.z,0.,n.x)+1e-4); pn=(h*g.x+vec3(0.,1.,0.)*g.y)*2.*rel; } n=normalize(n-pn*.95);
   brillo=(m>.5?ta:tb)==5?1.:0.; return true; }
-void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(useTex==4){ float lo=max(0.,log2(max(length(dFdx(vuv)),length(dFdy(vuv)))*1024.)); c.a*=1.+lo*.28; if(c.a<.42) discard; c=vec4(c.rgb*vcol*2.,1.); } if(c.a<.5) discard;   /* 4: hojas, corteza, madera… teñidas del color de cada pieza */
+void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; vec3 vc4=vcol; if(useTex==4){ if(vcol.r>1.9){ vc4=vcol-2.; ven=smoothstep(.93,.78,c.a); } float lo=max(0.,log2(max(length(dFdx(vuv)),length(dFdy(vuv)))*1024.)); c.a*=1.+lo*.28; if(c.a<.42) discard; c=vec4(c.rgb*vc4*2.,1.); } if(c.a<.5) discard;   /* 4: hojas, corteza, madera… teñidas del color de cada pieza */
   /* decoración de los coches del Grand Prix: el alfa dice lo que luce (0,75: tira RGB, que recorre los colores despacio; 0,88: faros y pilotos) */
   float luz=0.; if(useTex==3){ luz=clamp((1.-c.a)*4.,0.,1.); float tr=smoothstep(.72,.95,luz); vec3 hs=clamp(abs(mod((vo-time*.22)*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); c.rgb=mix(c.rgb,hs*.95+.05,tr); c.a=1.; }
   bool wpx = useTex==2 && c.a<0.9985;   /* píxel de agua del terreno (alfa 254 o color animado) */
@@ -108,6 +108,11 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(useTex==4){
       if(ter){ float dn=vnoise(wp.xz*2.3)*.55+vnoise(wp.xz*7.7)*.3+vnoise(wp.xz*21.)*.15; c.rgb*=1.+(dn-.5)*.3*relief*fd; } } }
   if(glow>9.){   /* interior del coche (cámara de cabina): luz propia, más clara que fuera para que se vean los relojes y los plásticos negros; de noche, solo los relojes */
     float dl=clamp(lum3(sunC)*.45+lum3(skyC)*.6,.2,1.05); vec3 b=useTex>=1?c.rgb*max(dl,.85)*1.6:max(c.rgb,vec3(.085,.09,.1))*(.8+.95*abs(dot(n,normalize(vec3(.35,.8,.45)))))*(dl*1.35); if(useTex<1) b=.8*(1.-exp(-b*1.45));   /* (sin quemar los suelos y paneles de color) */ o=vec4(b,1.); return; }
+  if(glow>8.4&&glow<8.6){ /* paisaje de fondo: siluetas que nacen de la bruma del horizonte (vuv.x: cuánto se ven; vuv.y: ventanas) */
+    vec3 lz=mix(gndC,skyC,.7)*.55+sunC*.62; vec3 b=vcol*lz; float a=clamp(vuv.x,0.,1.)/pow(max(1.,fogK),1.6); vec3 r=mix(fogc,b,a);
+    if(vuv.y>.5){ vec3 dr=normalize(wp-cam); vec2 q=vec2(atan(dr.z,dr.x)*420.,dr.y*380.); vec2 cq=fract(q); float on=step(.60,hsh(floor(q)))*step(.22,cq.x)*step(cq.x,.78)*step(.25,cq.y)*step(cq.y,.75); float no=1.-smoothstep(.45,.85,lum3(sunC)); r=mix(r,vec3(1.,.78,.42),on*no*a*1.1); r*=1.-on*(1.-no)*.10; }
+    o=vec4(r,1.); return; }
+  if(glow>8.2&&glow<8.3){ /* aurora: cortinas de luz */ float h=vuv.x, n1=vnoise(vec2(vuv.y*3.+time*.12,time*.05)), n2=vnoise(vec2(vuv.y*26.-time*.25,h*1.2)); float a=smoothstep(0.,.12,h)*pow(1.-h,1.5)*(.25+.95*n1)*(.55+.6*n2); float no=1.-smoothstep(.45,.85,lum3(sunC)); o=vec4(vcol*mix(1.,1.25,no),a*mix(.40,.95,no)/max(1.,fogK)); return; }
   if(glow>0.){ float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(c.rgb*glow,fogc,f*.7),1.); return; }   // luces: sin sombreado
   if(glow<-2.5){ o=vec4(c.rgb,-glow-3.); return; }   /* haces de luz (checkpoints del motocross): color plano translúcido */
   if(glow<0.){ float l=.62+.38*abs(dot(n,normalize(vec3(.4,.85,.3)))); bool gold=glow<-1.&&glow>=-2.5; o=vec4(mix(c.rgb*l,gold?vec3(1.,.82,.3):vec3(.62,.86,1.),.45),gold?-glow-1.:-glow); return; }   /* fantasma: translúcido azulado */
@@ -145,6 +150,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); if(useTex==4){
   rgb=clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.);
   float lu=dot(rgb,vec3(.299,.587,.114)); rgb=mix(vec3(lu),rgb,toon>0.?1.3:1.12);
   if(luz>0.) rgb=mix(rgb,max(rgb,c.rgb),smoothstep(.1,.6,luz)*mix(1.,.55,clamp(lum3(sunC),0.,1.)));
+  if(ven>0.){ float no=1.-smoothstep(.45,.85,lum3(sunC)); float q=hsh(floor(wp.xz*.35)+floor(wp.y*.3)); rgb=mix(rgb,mix(vec3(1.,.74,.36),vec3(.86,.90,.95),step(.8,q))*(.62+.5*lum3(c.rgb)),ven*no*(.55+.45*q)); }   /* ventanas encendidas */
   if(slv>0.){ vec2 q=wp.xz; float t=time*.12; vec2 e=vec2(vnoise(q*.22+t),vnoise(q*.22-t+7.))*2.2; float f1=vnoise(q*.55+e+t*.6), f2=vnoise(q*1.7+e*1.6-t), k=f1*.62+f2*.38; vec3 la=mix(vec3(.16,.02,.01),vec3(.95,.16,.02),smoothstep(.30,.48,k)); la=mix(la,vec3(1.,.72,.16),smoothstep(.52,.72,k)); la*=.88+.2*sin(time*.9+f1*9.); rgb=mix(rgb,la,slv); }   /* lava */
   // niebla atmosférica + desvanecido al final de la distancia de dibujado
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
@@ -270,7 +276,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
         if (g.col) put(2, g.col, 3); else gl.vertexAttrib3f(2, 1, 1, 1);
         if (g.lay && g.lay.length) put(3, g.lay, 1); else gl.vertexAttrib1f(3, 0);
         if (g.nrm && g.nrm.length === g.pos.length) put(4, g.nrm, 3);
-        let esf = null; if (g.trozo) { const a = [1e9, 1e9, 1e9], z = [-1e9, -1e9, -1e9], P = g.pos; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < a[k]) a[k] = P[i]; if (P[i] > z[k]) z[k] = P[i]; } esf = { c: a.map((v, i) => (v + z[i]) / 2), r: Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) / 2, max: g.trozo === 2 ? 150 : 1e9 }; }
+        let esf = null; if (g.trozo) { const a = [1e9, 1e9, 1e9], z = [-1e9, -1e9, -1e9], P = g.pos; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < a[k]) a[k] = P[i]; if (P[i] > z[k]) z[k] = P[i]; } esf = { c: a.map((v, i) => (v + z[i]) / 2), r: Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) / 2, max: g.trozo === 2 ? 150 : 1e9, sin: g.trozo > 1 }; }
         out.push({ esf, vao, n: g.pos.length / 3, tex, pbuf, bufs, base: g.pos, key });   // base/pbuf: para abollar la carrocería
       }
       gl.bindVertexArray(null);
@@ -312,7 +318,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
     }
     drawDepth(batches, W) {
       const gl = this.gl; gl.uniformMatrix4fv(this.DU.W, false, W || BRR.M4.I);
-      for (const b of batches) { if (!b.vao || (b.esf && this.camP && (b.esf.max < 1e9 || Math.hypot(b.esf.c[0] - this.camP[0], b.esf.c[2] - this.camP[2]) - b.esf.r > this.shadowRange * 1.3))) continue; gl.uniform1i(this.DU.useTex, b.tex ? 1 : 0); if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); }
+      for (const b of batches) { if (!b.vao || (b.esf && this.camP && (b.esf.sin || Math.hypot(b.esf.c[0] - this.camP[0], b.esf.c[2] - this.camP[2]) - b.esf.r > this.shadowRange * 1.3))) continue; gl.uniform1i(this.DU.useTex, b.tex ? 1 : 0); if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); }
     }
     shadowEnd() { const gl = this.gl; gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.target || null); }
     // posproceso de toda la imagen: antialiasing FXAA, exposición y desenfoque por profundidad (modo foto)
