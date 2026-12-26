@@ -45,16 +45,18 @@ All release notes: [CHANGELOG.md](CHANGELOG.md)
 ## Features
 
 - **The original 1995 game, rebuilt:** all 25 tracks and the 20 original vehicles, with the original recorded AI rivals; or press F2 to run the original RACING.EXE in a built-in DOS emulator.
-- **Graphics:** high resolution, modern lighting with sun and shadows (or the original 1995 look), HD textures, wavy water with reflections, smoke, dust and visible damage, ultrawide support and any refresh rate.
+- **Graphics:** every original map renewed (ground, trees, rocks, objects, buildings and scenery), modern lighting with sun and shadows, new water with waves, foam and wakes, animated lava, neon that lights up the ground, smoke, dust and visible damage; from 720p to 4K, with ultrawide support and any refresh rate.
+- **1995 or today:** choose separately how the ground, trees, objects, buildings, scenery, vehicles, characters and lighting look, or set everything to 1995 with one button.
 - **Time and weather:** dawn, midday, sunset or night with headlights; rain, fog or snow on every track.
 - **12 game modes:** quick race, championship, time trial with ghost and online leaderboards, free mode with ramps and stunts, weekly challenge, and the new **Grand Prix**, **Formula 1**, **Karting**, **Drift**, **Kanjo Loop** (Osaka and Tokyo C1 at night, with traffic), **Motocross & Baja** and **Destruction Derby**.
 - **Crazy modes:** elimination, hot bomb, zombie infection and cops & robbers.
-- **About 30 new vehicles:** Kanjo and drift cars (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand Prix cars (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formula car, go-kart, dirt bike, jet ski, the Avispa scooter, the Mínimo 50 and more.
+- **47 vehicles:** the 20 originals remade (the 1995 versions are still there) and more than 25 new ones: Kanjo and drift cars (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand Prix cars (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formula car, go-kart, dirt bike, jet ski, the Avispa scooter, the Mínimo 50 and more.
 - **Garage:** rims, neons, window tint, light and turbo colours, ride height, camber, matte/metallic/pearl paint, two-tone, stripes.
-- **Multiplayer:** split-screen for 2 to 8 players, serverless online play for up to 12 (also in Grand Prix, Formula 1, Karting, Drift, Kanjo Loop and Motocross), LAN, friends list, text and voice chat.
+- **Multiplayer:** split-screen for 2 to 8 players, serverless online play for up to 12 (also in Grand Prix, Formula 1, Karting, Drift, Kanjo Loop, Motocross and Destruction Derby), LAN, friends list, text and voice chat.
 - **3D map editor:** terrain, road, objects and shapes, for normal tracks, Grand Prix, Drift, Karting, Motocross, Kanjo and Destruction Derby arenas; publish your maps and play the community's.
 - **Your team:** driver head and body, team name, more than 40 logos or your own, RGB colours and more than 35 horns.
-- **More:** 88 achievements, replays, TV cameras, photo mode, 6 languages, colour-blind modes, driving assists, any gamepad and mods.
+- **Cameras and controls:** chase, top-down, TV and cockpit cameras, with an interior and the driver's arms in every vehicle; keyboard, any gamepad, or steering wheel and pedals.
+- **More:** 102 achievements, replays, TV cameras, photo mode, 6 languages, colour-blind modes, driving assists, any gamepad and mods.
 - **Platforms:** Windows, Mac and Linux (self-updating app), browser, Android and Steam Deck.
 
 ## How to play

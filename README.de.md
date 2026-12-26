@@ -34,16 +34,18 @@ Alle Neuigkeiten: [CHANGELOG.md](CHANGELOG.md)
 ## Funktionen
 
 - **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
-- **Grafik:** hohe Auflösung, moderne Beleuchtung mit Sonne und Schatten (oder der Look von 1995), HD-Texturen, Wasser mit Wellen und Spiegelungen, Rauch, Staub und sichtbare Schäden, Ultrawide-Bildschirme und jede Bildwiederholrate.
+- **Grafik:** alle Originalkarten erneuert (Böden, Bäume, Felsen, Objekte, Gebäude und Landschaft), moderne Beleuchtung mit Sonne und Schatten, neues Wasser mit Wellen, Schaum und Kielwasser, animierte Lava, Neonlicht, das den Boden beleuchtet, Rauch, Staub und sichtbare Schäden; von 720p bis 4K, mit Ultrawide-Bildschirmen und jeder Bildwiederholrate.
+- **1995 oder heute:** wähle einzeln, wie Böden, Bäume, Objekte, Gebäude, Landschaft, Fahrzeuge, Figuren und Licht aussehen, oder stelle mit einem Knopf alles auf 1995.
 - **Tageszeit und Wetter:** Morgengrauen, Mittag, Sonnenuntergang oder Nacht mit Scheinwerfern; Regen, Nebel oder Schnee auf jeder Strecke.
 - **12 Spielmodi:** Schnelles Rennen, Meisterschaft, Zeitfahren mit Geist und Online-Bestenlisten, freier Modus mit Rampen und Stunts, Wochen-Challenge sowie die neuen Modi **Grand Prix**, **Formel 1**, **Kart**, **Drift**, **Kanjo Loop** (Osaka und Tokyo C1 bei Nacht, mit Verkehr), **Motocross & Baja** und **Destruction Derby**.
 - **Verrückte Modi:** Eliminierung, heiße Bombe, Zombie-Infektion und Räuber und Gendarm.
-- **Rund 30 neue Fahrzeuge:** Kanjo- und Drift-Autos (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand-Prix-Autos (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formelwagen, Gokart, Motocross-Maschine, Jetski, der Roller Avispa, der Mínimo 50 und mehr.
+- **47 Fahrzeuge:** die 20 Originale neu gebaut (die Versionen von 1995 gibt es weiterhin) und mehr als 25 neue: Kanjo- und Drift-Autos (Cívico 6, Cívico, Cívico 9, Vilsia 13, Supremo, Horizonte, Rotativo), Grand-Prix-Autos (Ultra Rojo, Rayo Azul, Mandarina, Ryukyu), Formelwagen, Gokart, Motocross-Maschine, Jetski, der Roller Avispa, der Mínimo 50 und mehr.
 - **Garage:** Felgen, Neons, getönte Scheiben, Licht- und Turbofarbe, Fahrhöhe, Sturz, matte, Metallic- oder Perlmuttlackierung, Zweifarbig, Streifen und Startnummer.
-- **Mehrspieler:** geteilter Bildschirm für 2 bis 8, serverloses Online-Spiel für bis zu 12 (auch in Grand Prix, Formel 1, Kart, Drift, Kanjo Loop und Motocross), LAN, Freundesliste, Text- und Sprachchat.
+- **Mehrspieler:** geteilter Bildschirm für 2 bis 8, serverloses Online-Spiel für bis zu 12 (auch in Grand Prix, Formel 1, Kart, Drift, Kanjo Loop, Motocross und Destruction Derby), LAN, Freundesliste, Text- und Sprachchat.
 - **3D-Karteneditor:** Gelände, Strecke, Objekte und Formen für normale Strecken, Grand Prix, Drift, Kart, Motocross, Kanjo und Destruction-Derby-Arenen; veröffentliche deine Karten und spiele die der Community.
 - **Dein Team:** Kopf und Körper des Fahrers, Teamname, über 40 Logos oder dein eigenes, RGB-Farben und über 35 Hupen.
-- **Außerdem:** 88 Erfolge, Wiederholungen, TV-Kameras, Fotomodus, 6 Sprachen, Farbenblind-Modi, Fahrhilfen, jeder Controller und Mods.
+- **Kameras und Steuerung:** Verfolger-, Vogel-, TV- und Cockpitkamera, mit Innenraum und Armen des Fahrers in jedem Fahrzeug; Tastatur, jeder Controller oder Lenkrad und Pedale.
+- **Außerdem:** 102 Erfolge, Wiederholungen, TV-Kameras, Fotomodus, 6 Sprachen, Farbenblind-Modi, Fahrhilfen, jeder Controller und Mods.
 - **Plattformen:** Windows, Mac und Linux (App mit automatischen Updates), Browser, Android und Steam Deck.
 
 ## So spielst du
