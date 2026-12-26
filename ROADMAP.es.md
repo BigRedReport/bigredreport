@@ -273,4 +273,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Rendimiento, tiempos de carga y memoria (1.8.2)
 - [x] San Francisco, Kanjo revisado y arreglos en los mapas originales (1.8.5)
 - [x] Neones, texturas del derbi, detalle a lo lejos y fondo del menú (1.8.6)
+- [x] Drift con más fuerza, elegir resolución y texturas del Kanjo (1.8.7)
 - [ ] Ideas: modo fútbol (tipo Rocket League)

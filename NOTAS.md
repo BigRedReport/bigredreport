@@ -7,6 +7,12 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.7**
+- Drift: de lado y con gas el coche mantiene la velocidad (unos 80 km/h en nuestras pruebas, antes 62). Los récords se conservan.
+- Opción nueva «Resolución», de 720p a 4K. La resolución automática actúa antes si bajan los fotogramas.
+- Kanjo: las texturas de la autopista ya no dependen de la opción de personajes, y ventanas nuevas en los edificios.
+- El humo del drift pesa menos y ya no tapa la cámara.
+
 **Novedades de la 1.8.6**
 - Neones: luz de verdad bajo el coche, en cualquier suelo, puente o túnel. El garaje la muestra con la forma del coche.
 - Destruction Derby: tablones, chapa y bordes con franjas, sin parpadeos en los cruces, y mucho menos humo.

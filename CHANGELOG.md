@@ -8,6 +8,12 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.7**
+- Drift: going sideways on the throttle, the car keeps its speed (about 80 km/h in our tests, up from 62). Records are kept.
+- New "Resolution" option, from 720p to 4K. Automatic resolution reacts sooner when the frame rate drops.
+- Kanjo: the motorway textures no longer depend on the character option, and the buildings have new windows.
+- Drift smoke is lighter and no longer covers the camera.
+
 **What's new in 1.8.6**
 - Neon lights: real light under the car, on any ground, bridge or tunnel. The garage shows it in the shape of the car.
 - Destruction Derby: planks, steel plates and striped edges, no more flickering where pieces cross, and much less smoke.
