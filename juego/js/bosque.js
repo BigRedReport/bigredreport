@@ -37,6 +37,6 @@
     pon(D, n, o) { n *= 8; D[n] = o.x; D[n + 1] = o.y; D[n + 2] = o.z; D[n + 3] = o.k; D[n + 4] = o.c; D[n + 5] = o.s; D[n + 6] = o.t; D[n + 7] = 0; }
     dibuja(cam, far) { const R = this.R, e = { c: [0, 0, 0], r: 0, max: far }, F2 = (far + 20) ** 2, C2 = (CERCA * (R.bosqueK || 1)) ** 2;
       for (const q of this.g.values()) { let a = 0, b = 0; for (const o of q.L) { const d = (o.x - cam[0]) ** 2 + (o.z - cam[2]) ** 2; if (d > F2) continue; e.c[0] = o.x; e.c[1] = o.y + o.h * .5; e.c[2] = o.z; e.r = o.h * .75; if (!R.seVe(e)) continue; if (d < C2) this.pon(q.A, a++, o); else this.pon(q.B, b++, o); } R.copias(q.m.cerca, q.A, a); R.copias(q.m.lejos, q.B, b); } }
-    sombra(p) { const R = this.R, S2 = (R.shadowRange * 1.35) ** 2, C2 = 32 ** 2; for (const q of this.g.values()) { let a = 0, b = 0; for (const o of q.L) { const d = (o.x - p[0]) ** 2 + (o.z - p[2]) ** 2; if (d > S2) continue; if (d < C2) this.pon(q.A, a++, o); else this.pon(q.B, b++, o); } R.copias(q.m.cerca, q.A, a, 1); R.copias(q.m.lejos, q.B, b, 1); } }
+    sombra(p) { const R = this.R, S2 = (R.shadowRange * 1.45) ** 2, C2 = 40 ** 2; for (const q of this.g.values()) { let a = 0, b = 0; for (const o of q.L) { const d = (o.x - p[0]) ** 2 + (o.z - p[2]) ** 2; if (d > S2) continue; if (d < C2) this.pon(q.A, a++, o); else this.pon(q.B, b++, o); } R.copias(q.m.cerca, q.A, a, 1); R.copias(q.m.lejos, q.B, b, 1); } }
   };
 })();

@@ -190,7 +190,7 @@
     for (const sd of [-1, 1]) { const R2 = rnd(sd > 0 ? 7001 : 9103);
       for (let s = 0; s < total;) { const w = 16 + R2() * 26, d = 14 + R2() * 22, u = R2(), h = u < 0.55 ? 20 + R2() * 28 : u < 0.88 ? 48 + R2() * 45 : 95 + R2() * 70; building(s + w / 2, sd, 5 + R2() * 16, w, d, h, R2); s += w + 3 + R2() * (R2() < 0.15 ? 40 : 9); }
       for (let s = 30; s < total;) { const w = 24 + R2() * 30, h = 60 + R2() * 130; building(s, sd, 70 + R2() * 110, w, 22 + R2() * 20, h, R2); s += w + 20 + R2() * 90; } }   // segunda fila: torres al fondo
-    const out = { city: R.upload(B), chunks: chunks.map(q => ({ up: R.upload(q.A.mb), glow: q.Gl.g.pos.length ? R.upload(q.Gl.mb) : null, tris: q.tris, c: q.c })) };
+    const out = { city: R.upload(B, true), chunks: chunks.map(q => ({ up: R.upload(q.A.mb, true), glow: q.Gl.g.pos.length ? R.upload(q.Gl.mb, true) : null, tris: q.tris, c: q.c })) };
     out.free = () => { if (R.free) { R.free(out.city); for (const q of out.chunks) { R.free(q.up); if (q.glow) R.free(q.glow); } } };
     return out;
   };

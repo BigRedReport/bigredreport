@@ -128,7 +128,7 @@
       const A = at(t0, -hw), B = at(t0, hw), C = at(t1, hw), E = at(t1, -hw), A2 = at(t0, -hw, -TH), B2 = at(t0, hw, -TH), C2 = at(t1, hw, -TH), E2 = at(t1, -hw, -TH);
       for (const [a, b, c, d] of [[A, B, C, E], [A2, B2, C2, E2], [A, B, B2, A2], [B, C, C2, B2], [C, E, E2, C2], [E, A, A2, E2]]) { tris.push([a, b, c]); tris.push([a, c, d]); }
     }   // sin pilotes: las vigas y losas flotan
-    return { up: R.upload(mb), tris };
+    return { up: R.upload(mb, true), tris };
   };
 
   // ---------- IA: conduce por las vigas como un coche (sigue el trazado y gira en los cruces), y cuando tiene a alguien a tiro va a por él a fondo ----------

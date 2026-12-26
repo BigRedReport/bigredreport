@@ -222,8 +222,7 @@
     const rd = async key => { if (!BRR.MX_IMG[key]) return null; const im = new Image(); im.src = BRR.MX_IMG[key]; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
       return { w: c.width, h: c.height, data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), smooth: true }; };
     const out = await rd(id); if (out) out.outer = await rd(id + '_o'); return out;
-    const bm = null, c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0);
-    return { w: c.width, h: c.height, data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), smooth: true }; } catch (e) { console.warn('suelo motocross', e); return null; } };
+    } catch (e) { console.warn('suelo motocross', e); return null; } };
   function asphalt(av) { const N = 256, D = new Uint8Array(N * N * 4); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, F = new Float32Array(N * N);
     for (const [c, a] of [[4, 0.05], [16, 0.045], [64, 0.05]]) { const G = Array.from({ length: c * c }, () => rnd() - 0.5), q = (x, y) => G[(y % c) * c + (x % c)], f = t => t * t * (3 - 2 * t); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * c, v = y / N * c, i = Math.floor(u), j = Math.floor(v), s = f(u - i), t = f(v - j); F[y * N + x] += a * 2 * ((q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t); } }
     for (let k = 0; k < N * N; k++) { const g = 1 + F[k] + (rnd() - 0.5) * 0.2 + (rnd() > 0.985 ? 0.16 : 0); for (let c = 0; c < 3; c++) D[k * 4 + c] = Math.max(0, Math.min(255, av[c] * g)); D[k * 4 + 3] = 255; } return D; }
@@ -581,9 +580,8 @@
   ED.levelOf = t => t.base + '~' + t.id;
   const BI = new Map();   // circuitos que vienen con el juego (Redrock)
   // si el autor ha publicado una versión más nueva, se usa esa (y se queda guardada para la próxima vez)
-  const biChecked = new Map();
-  ED.builtinRefresh = async id => { try { const j0 = (BRR.BUILTIN_TRACKS || []).find(x => x.id === id); if (!j0 || !BRR.cloud || !BRR.cloud.trackGet) return; if (Date.now() - (biChecked.get(id) || 0) < 120000) return; biChecked.set(id, Date.now());   // como mucho una vez cada 2 minutos const loc = await dget('bi_' + id), cur = Math.max(j0.rev | 0, (loc && loc.rev) | 0);
-      const j = await Promise.race([BRR.cloud.trackGet(id), new Promise(r => setTimeout(() => r(null), 4000))]); if (j && (j.rev | 0) > cur) { await dset('bi_' + id, j); BI.delete(id); } } catch (e) { } };
+  // los circuitos de serie son siempre los que trae el juego. (Buscaba en internet una versión más nueva, pero nunca llegó a aplicarla: solo hacía esperar hasta 4 segundos antes de cada carrera)
+  ED.builtinRefresh = async () => { };
   // decoración extra de los circuitos que vienen con el juego (gp_decor.js): solo si el trazado no ha cambiado
   const roadSig = road => { let h = 0x811c9dc5; for (const [x, z] of road) for (const ch of Math.floor(x * 10 + 0.5) + ',' + Math.floor(z * 10 + 0.5) + ';') { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
   const EXTRA = /^(GRADA|BOXES|TORRE|PINO|NORIA|PAGODA|LADRILLOS|PASARELA|ARBOL|CIPRES|PALMERA)$/;

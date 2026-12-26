@@ -476,7 +476,8 @@
   // ---------- mando ----------
   function pollPad(dt) {
     const P = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!P.length) return;
-    { const g0 = P[0], bk = !!(g0.buttons[8] && g0.buttons[8].pressed); if (bk && !bkPrev) { if ($('e3_home').hidden) { saveNow(false); showHome(); } else exit(); } bkPrev = bk; if (!$('e3_home').hidden) return; }   // Back/Select: a la lista de mapas; en la lista, salir. En la lista se navega con el mando como en el menú const g = P[0], b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
+    { const g0 = P[0], bk = !!(g0.buttons[8] && g0.buttons[8].pressed); if (bk && !bkPrev) { if ($('e3_home').hidden) { saveNow(false); showHome(); } else exit(); } bkPrev = bk; if (!$('e3_home').hidden) return; }   // Back/Select: a la lista de mapas; en la lista, salir. En la lista se navega con el mando como en el menú
+    const g = P[0], b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
     const pr = i => b(i) && !padPrev[i]; if (!$('e3_ask').hidden) { if (pr(0)) $('e3_askgo').onclick(); else if (pr(1)) $('e3_ask').hidden = true; padPrev = {}; for (let i = 0; i < g.buttons.length; i++) padPrev[i] = b(i); return; } const any = [0, 1, 2, 3, 4, 5, 12, 13, 14, 15].some(i => b(i)) || Math.abs(ax(0)) + Math.abs(ax(1)) + Math.abs(ax(2)) + Math.abs(ax(3)) > 0 || (g.buttons[6] && g.buttons[6].value > 0.2) || (g.buttons[7] && g.buttons[7].value > 0.2);
     if (any) padMode = true; if (!padMode) { padPrev = {}; for (let i = 0; i < g.buttons.length; i++) padPrev[i] = b(i); return; }
     const sp = cam.dist * 1.1 * dt, lx = ax(0), ly = ax(1); if (lx || ly) { cam.t[0] += (lx * Math.cos(cam.yaw) + ly * Math.sin(cam.yaw)) * sp; cam.t[2] += (-lx * Math.sin(cam.yaw) + ly * Math.cos(cam.yaw)) * sp; }
