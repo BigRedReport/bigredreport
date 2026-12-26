@@ -1517,7 +1517,8 @@
   async function startSounds(level, def) {
     if (!audio || !audio.ctx) return;
     audio.stopAll(); audio.loops = [];
-    snd.voices = files.listDir(level).filter(n => n.endsWith('.WAV')).map(n => level + '/' + n);
+    const lvS = level === 'CITY3' ? 'CITY2' : level;   /* San Francisco: las voces y sonidos de la otra ciudad de EE. UU. */
+    snd.voices = files.listDir(lvS).filter(n => n.endsWith('.WAV')).map(n => lvS + '/' + n);
     snd.pickVoice = pre => { const l = snd.voices.filter(v => v.split('/')[1].startsWith(pre)); return l.length ? l[Math.random() * l.length | 0] : null; };
     snd.bangs = files.listDir('GEN').filter(n => /^BANG\d+\.WAV$/.test(n)).map(n => 'GEN/' + n);
     // por jugador: motor, derrape y rodadura según la superficie (los de varios jugadores suenan más bajos)

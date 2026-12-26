@@ -147,6 +147,7 @@
     const E = files.has(env + '.ENV') ? await files.archive(env + '.ENV') : new Map();
     const extra = [];
     for (const n of ['INGAME.WAP', 'ALWAYS.WAP']) if (files.has(n)) extra.push(await files.archive(n));
+    const C3 = level === 'CITY3' && BRR.CITY3 || null; if (C3 && files.has('CITY2.LEV')) extra.push(await files.archive('CITY2.LEV'));   /* CITY3: los conos son los de la otra ciudad de EE. UU. */
     const script = BRR.text(L.get(level + '.TXT'));
     const mapn = (script.match(/^map\s+(\w+)/m) || [0, 'MAP'])[1].toUpperCase();
     // paleta del circuito: <map>.COL (la que carga el juego); CARSEL.RAW solo como reserva
@@ -224,7 +225,7 @@
       tileSurf.push({ type, col: col.map(x => Math.min(1, x * 1.15)), tile: t, wet, hist, grass: type === 'tierra' && g > r });
     }
     const HF = find(mapn + '.MPF'), HH = HF && HF.length === 65536 ? HF : H;   /* circuitos del editor: alturas sin redondear */
-    const hgt = new Float32Array(256 * 256); for (let i = 0; i < 65536; i++) hgt[i] = HH[i] * HSTEP * S;
+    const hgt = new Float32Array(256 * 256); for (let i = 0; i < 65536; i++) hgt[i] = HH[i] * HSTEP * S; if (C3) C3.alturas(hgt);
     const corner = (x, z) => [x * CELL * S, hgt[(z & 255) * 256 + (x & 255)], -z * CELL * S];
     // normal suave en cada esquina (diferencias centradas del mapa de alturas): el suelo se ve redondeado, sin "placas"
     const hAt = (x, z) => hgt[(Math.max(0, Math.min(255, z))) * 256 + Math.max(0, Math.min(255, x))];
@@ -345,9 +346,12 @@
       if (cls === 50) continue;
       if (BRR.newClouds && /^CLOUD/.test(name)) continue;   // nubes nuevas (en el cielo): fuera las planas del original
       let m = getModelO(name); if (!m) continue;
+      if (C3 && name === 'BARRIER') { const x = dv.getInt32(i + 1, true) * S, z = -dv.getInt32(i + 9, true) * S; if (C3.corta(x, z)) { props.push({ name: 'CONE2', cls: 5, mv: null, o: [x, groundAt(x / S, -z / S), z], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], r: .4 }); continue; } }   // las vallas que cortaban la calle tras las rampas: conos
       // el byte 19 del registro elige la versión del modelo en TODOS los objetos fijos: flechas a un lado u otro, tramos de puente con o sin pared, tiendas, árboles, ventanas…
       // (antes solo se usaba en vallas y señales: el resto salía siempre con la misma, con flechas al revés y edificios clónicos)
       if (!(cls === 10 || cls === 20 || cls === 40 || cls === 53 || cls === 252) && name !== 'START' && !/LIGHTS$/.test(name) && animBitsOf(modelNameO(name))) { const mv = getModelV(modelNameO(name), dat[i + 19]); if (mv && mv.faces.length) m = mv; }
+      // paneles de curva y pancartas: en estos dos el bit va al revés que en el resto (los galones apuntaban en contra de la carrera; la pancarta 0 es la de START y las demás llevan el rótulo de los controles)
+      if (/^(CHEVRONS|START2?)$/.test(name) && !(files.brrCustom && name !== 'CHEVRONS')) { const mv = getModelV(modelNameO(name), dat[i + 19] ^ 1); if (mv && mv.faces.length) m = mv; }
       const ox = dv.getInt32(i + 1, true), oz = dv.getInt32(i + 9, true); let oy = dv.getInt32(i + 5, true);
       // decorado lejano que flota sobre el terreno (icebergs del ártico...): se apoya en el suelo
       if (env === 'SNOW' && /^(STACK|ICEBRIJ)/.test(name) && !stackMoved.has(i) && farFromCourse(ox, oz)) { const lift = -oy * S - groundAt(ox, oz); if (lift > 3) oy += lift / S; }   // icebergs del ártico
@@ -393,9 +397,6 @@
       // bloques de edificios que se solapan en las esquinas (CITY4): sus fachadas coincidían en el mismo plano y parpadeaban; cada uno se encoge un poquito distinto
       if (!decal && /^(BLOCK|BIGBUIL|OFFICE|BUILD)/.test(name)) { const d = (0.004 + 0.007 * (bldN++ % 4)) / S, base = xfm; xfm = v => base([v[0] - Math.sign(v[0]) * d, v[1], v[2] - Math.sign(v[2]) * d]); }
       let mm = m;
-      // fallo heredado del original: todas las pancartas de control ponen START; solo la de salida lo lleva, las demás usan la franja lisa de la textura
-      if (name === 'START' && startCP && Math.hypot(ox - startCP[0], oz - startCP[1]) > 3000) mm = { ...m, faces: m.faces.map(f => { if (f.tex !== 'START' || !f.uv || f.uv.length < 3) return f; const v0 = Math.min(...f.uv.map(q => q[1])), v1 = Math.max(...f.uv.map(q => q[1]));
-        /* la textura tiene franjas de 32 px: START, START, BRS y la lisa (96-127) */ const sh = v1 <= 32.5 ? 96 : v0 >= 31.5 && v1 <= 64.5 ? 64 : 0; return sh ? { ...f, uv: f.uv.map(q => [q[0], q[1] + sh]) } : f; }) };
       if (name === 'START' && files.brrCustom) mm = { ...mm, faces: mm.faces.map(f => f.tex === 'START' && f.uv ? { ...f, uv: f.uv.map(q => [64 + q[0] * 0.5, q[1]]) } : f) };   // circuitos propios: solo el START con sus cuadros, sin las banderas de los lados (la mitad central del dibujo)
       if (env === 'MOON' && /POD/.test(name) && false) mm = { ...mm, faces: mm.faces.map(f => ({ ...f, two: true })) };   // base lunar: caras que faltaban vistas desde abajo
       if (env === 'SNOW' && /^(STACK|ICEBRIJ)/.test(name)) { if (iceC == null) { iceC = -1; const tm = findTM('GLACIER'); if (tm) { let r = 0, g = 0, b = 0; for (let k = 0; k < tm.length; k += 7) { const c = tm[k]; r += pal[c * 3]; g += pal[c * 3 + 1]; b += pal[c * 3 + 2]; } const n = Math.ceil(tm.length / 7); r /= n; g /= n; b /= n; let bd = 1e9;
@@ -620,6 +621,8 @@
         const LC = course.flatMap((q, i) => { const r = course[(i + 1) % course.length]; return [0, .25, .5, .75].map(t => [q[0] + (r[0] - q[0]) * t, q[2] + (r[2] - q[2]) * t]); });
         const distPista = (x, z) => { let m = 1e9; for (let i = 0; i < course.length; i++) { const a = course[i], b = course[(i + 1) % course.length], vx = b[0] - a[0], vz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[2]) * vz) / (vx * vx + vz * vz || 1))); m = Math.min(m, Math.hypot(a[0] + vx * t - x, a[2] + vz * t - z) - (courseW[i] + (courseW[(i + 1) % course.length] - courseW[i]) * t) / 2); } return m; };
         try { col.t = Array.from(col.T); BRR.siembra(level, lvl._siembra = { molinos: lvl.molinos = [], suelo: lvl.suelo, mb: mbN, pal, getModel, findTM, ocupado, lite: mv, zona: { x0: Math.max(10, x0 - M), x1: Math.min(2030, x1 + M), z0: Math.max(-2030, z0 - M), z1: Math.min(-10, z1 + M) }, linea: LC, dist: distPista, alto: (x, z) => groundAt(x / S, -z / S), choque: (a, b, c) => col.add(a, b, c, 'ARBOL') }); } catch (e) { console.error(e); } if (col.t) col.finish(); } }
+    if (C3) try { const F = [], k = names.indexOf('LAMPOST'); for (let i = 0; i + 22 <= dat.length; i += 22) if (dat[i] === k) F.push([dv.getInt32(i + 1, true) * S, -dv.getInt32(i + 9, true) * S]); if (!col.t) col.t = Array.from(col.T);
+      C3.monta({ mb: nuevos ? mbN : mb, alto: (x, z) => groundAt(x / S, -z / S), choque: (a, b, c) => col.add(a, b, c, 'RAMP'), asfalto: (x, z) => lvl.surface(x, z).type === 'asfalto', farolas: F }); col.finish(); } catch (e) { console.error(e); }
     { const g = mbT.groups.get('TERRENO'); if (g && g.tiles) for (let i = 0; i < g.tiles.length; i++) { const t = tileSurf[g.tiles[i]]; if (t && t.wfx) g.lay[i] = -1; } }
     lvl.hole = (x, z) => { const ix = Math.floor(x / CS), iz = Math.floor(-z / CS); return ix >= 0 && iz >= 0 && ix < 256 && iz < 256 && isHole(iz * 256 + ix); };
     lvl.tunnel = (x, z) => { const ix = Math.floor(x / CS), iz = Math.floor(-z / CS); return ix >= 0 && iz >= 0 && ix < 256 && iz < 256 && tunnel[iz * 256 + ix] === 1; };
