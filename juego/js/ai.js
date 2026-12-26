@@ -247,6 +247,20 @@
       for (const o of [-1, 1]) { const A = [a[0] + nx * o, Math.max(H[i], H[j]) + 0.75, a[2] + nz * o], d = [b[0] - a[0], 0, b[2] - a[2]], L = Math.hypot(d[0], d[2]); if (L > 0.1 && L < 12 && BRR.objRay(lvl, A, [d[0] / L, 0, d[2] / L], L) < L) bad++; }
       if (bad) hit.push(i); }
     return hit; };
+  // los que vuelan: altura a la que hay que ir en cada punto. Sale de la grabación del original (que pasa por debajo de los puentes y por dentro de los túneles), con sitio por arriba y por abajo,
+  // y empezando a subir o a bajar con tiempo para no darse contra la ladera ni contra el dintel
+  BRR.lineFly = function (lvl, line) { if (line.alt || !line.pts[0] || line.pts[0].h == null) return line; const P = line.pts, n = P.length, st = line.step || 3, F = new Float32Array(n), C = new Float32Array(n), Y = new Float32Array(n), at = i => ((i % n) + n) % n;
+    for (let i = 0; i < n; i++) { const { p, t } = P[i], h = Math.max(P[i].h, lvl.terrain(p[0], p[2]) < P[i].h + 6 && !(lvl.tunnel && lvl.tunnel(p[0], p[2])) ? lvl.terrain(p[0], p[2]) + 1.5 : P[i].h); let f = -1e9, c = 1e9;
+      for (const o of [-1.6, 0, 1.6]) { const q = [p[0] - t[2] * o, h, p[2] + t[0] * o], d = BRR.raycast(lvl, [q[0], h + .5, q[2]], [0, -1, 0], 60), u = BRR.raycast(lvl, q, [0, 1, 0], 25); if (d) f = Math.max(f, h + .5 - d.t); if (u) c = Math.min(c, h + u.t); }
+      if (f < -1e8) f = lvl.terrain(p[0], p[2]); F[i] = f + 2.2; C[i] = c - 2.3; Y[i] = Math.max(F[i] + 1.2, h); if (C[i] < F[i]) C[i] = F[i]; Y[i] = Math.min(Y[i], C[i]); }
+    // aire de sobra a los lados y a lo largo (ventana de ±6 m), y pendientes que el aparato puede seguir
+    const F2 = F.map((_, i) => Math.max(...[-2, -1, 0, 1, 2].map(k => F[at(i + k)]))), C2 = C.map((_, i) => Math.min(...[-3, -2, -1, 0, 1, 2, 3].map(k => C[at(i + k)]))), pend = .34 * st;
+    for (let i = 0; i < n; i++) Y[i] = Math.min(Math.max(Y[i], F2[i]), Math.max(C2[i], F2[i]));
+    for (let v = 0; v < 2; v++) { for (let i = 2 * n - 1; i >= 0; i--) { const a = at(i); Y[a] = Math.min(Math.max(Y[a], Y[at(i + 1)] - pend), Math.max(C2[a], F2[a])); } for (let i = 0; i < 2 * n; i++) { const a = at(i); Y[a] = Math.min(Math.max(Y[a], Y[at(i - 1)] - pend), Math.max(C2[a], F2[a])); } }   // subir antes de la cuesta; no caer a plomo después
+    for (let i = 2 * n - 1; i >= 0; i--) { const a = at(i); Y[a] = Math.max(Math.min(Y[a], Y[at(i + 1)] + pend * 1.4), F2[a]); }   // bajar antes del túnel
+    // sitio a los lados a esa altura
+    const rm = [-1, 1].map(s => P.map((q, i) => { const o = [q.p[0], Y[i], q.p[2]], h = BRR.raycast(lvl, o, [-q.t[2] * s, 0, q.t[0] * s], 7); return Math.max(0, Math.min(3, (h ? h.t : 7) - 3)); }));
+    P.forEach((q, i) => { const w = k => Math.min(...[-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(j => rm[k][at(i + j)])); q.y = Y[i]; q.techo = C2[i] < 1e8 ? C2[i] : null; q.roomL = w(0); q.roomR = w(1); }); line.alt = true; return line; };
   // rampas de salto: la trazada que pasa cerca de una y en su sentido se endereza para cogerla por el centro (carrerilla recta, salto y vuelta suave a su sitio)
   BRR.lineRamps = function (lvl, line) { if (line.ramped || !(lvl.rampas || []).length || lvl.kanjo) return line; line.ramped = true; const antes = { pts: line.pts, N: line.N, total: line.total, vrec: line.vrec }, st = line.step || 3; let malo = null;
     for (const R of lvl.rampas) { const P = line.pts, n = P.length, ax = p => (p[0] - R.c[0]) * R.d[0] + (p[2] - R.c[2]) * R.d[2]; let b = 1e9, bi = 0; P.forEach((q, i) => { const d = Math.hypot(q.p[0] - R.c[0], q.p[2] - R.c[2]); if (d < b) { b = d; bi = i; } });
@@ -274,7 +288,7 @@
       for (const [o, rm] of [[3, 1.2], [1.6, 0.2]]) { const Q = P.map(q => ({ p: [q.p[0] - q.t[2] * o * sg, 0, q.p[2] + q.t[0] * o * sg], t: q.t })); for (const i of BRR.lineBlocked(lvl, { pts: Q }, 0.5)) for (let k = -12; k <= 1; k++) { const j = (i + k + n) % n; room[j] = Math.min(room[j], rm); } }
       P.forEach((q, i) => { q[sg > 0 ? 'roomR' : 'roomL'] = Math.min(sg > 0 ? q.roomR : q.roomL, room[i]); }); } return line; };
   // caché en IndexedDB de la trazada (tarda unos segundos en calcularse la primera vez)
-  const AIV = 'v24';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
+  const AIV = 'v25';   // v15: trazadas de karting medidas contra su propio tramo (circuitos con tramos muy juntos)
   // (antes) v13:   // v13: suelo, objetos apoyados y lanchas sin montañas: las trazadas se recalculan
   const aidb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr_ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('l'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
   const rle = a => { const o = []; let v = a[0], n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { o.push(n); v = a[i]; n = 1; } } o.push(n); return { first: a[0], runs: o }; };
@@ -378,6 +392,7 @@
       let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) { const hd = this.li != null && car.lvl.custom && car.lvl.custom.hd; pj = null; if (hd) { const N = line.N, w = Math.min(80, N >> 2); for (let k = -w; k <= w; k++) { const i = (this.li + k + N) % N, q = line.pts[i].p, d = (car.p[0] - q[0]) ** 2 + (car.p[2] - q[2]) ** 2; if (!pj || d < pj.d) pj = { d, i }; } if (pj.d > 14400) pj = null; }   // salido de pista: se vuelve al mismo tramo, no a otro que pase cerca
         if (!pj) pj = BRR.aiProject(line, car.p, null); } this.li = pj.i;
       const v = Math.max(0, car.speed()), s = pj.i * line.step;
+      if (car.K.fly) { car.flyY = null; if (line.alt) { const N = line.N, k = Math.round(v * .25 / line.step), q = line.pts[(pj.i + k) % N], q2 = line.pts[(pj.i + k + 3) % N]; car.flyY = q.y; car.flyV = (q2.y - q.y) / (3 * line.step) * v; } }   /* altura que toca y lo que está subiendo o bajando */
       car.ghost = line.corridorAt(car.p[0], car.p[2]) && this.hidden();   // vallas finas de su pasillo: solo las atraviesa si nadie lo ve (a la vista choca como todos)
       const here = BRR.aiAt(line, s), half = Math.max(0, Math.min(here.w / 2 - 3, 6));
       // rubber banding suave: según la distancia (en controles) al jugador

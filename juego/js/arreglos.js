@@ -24,7 +24,16 @@
       const uF = j => -a + 2 * a * j / 6, uP = j => -b + 2 * b * j / 6; for (let j = 0; j < 6; j++) Q([[uP(j), y + .04, w], [uP(j + 1), y + .04, w], [uF(j + 1), y + .04, fo], [uF(j), y + .04, fo]], C.suelo, 'adobe');
       viga(-b - .5, yt - .05, w + e * .02, b + .5, yt + .6, w + e * .4, C.viga, 'madera'); for (const s of [-1, 1]) viga(s > 0 ? b - .05 : -b - .5, y, w + e * .02, s > 0 ? b + .5 : -b + .05, yt, w + e * .4, C.viga, 'madera'); } };
   const LAVA = { pared: [.40, .38, .42], techo: [.80, .76, .84], suelo: [.50, .48, .52], viga: [.50, .48, .50], tv: 'piedra', ts: 'hormigon', luz: .75 };
+  // cambia de sitio objetos del mapa (o añade copias): cada orden dice nombre y sitio de ahora (x, z en metros) y [x, subir, z] nuevos; con copia, el original se queda
+  const recoloca = L => (dat, names) => { const dv0 = new DataView(dat.buffer, dat.byteOffset, dat.byteLength) , n = Math.floor(dat.length / 22); let out = new Uint8Array(dat.length - dat.length % 22 + L.filter(q => q.copia).length * 22); out.set(dat.subarray(0, n * 22)); const dv = new DataView(out.buffer); let k = n;
+    for (const q of L) for (let i = 0; i < n; i++) { const b = i * 22; if (names[dat[b]] !== q.n ) continue; const S = BRR.S, x = dv0.getInt32(b + 1, true) * S, z = -dv0.getInt32(b + 9, true) * S; if (Math.abs(x - q.de[0]) > 1 || Math.abs(z - q.de[1]) > 1) continue;
+      const c = q.copia ? k++ * 22 : b; if (q.copia) out.set(dat.subarray(b, b + 22), c); dv.setInt32(c + 1, Math.round(q.a[0] / S), true); dv.setInt32(c + 5, dv0.getInt32(b + 5, true) - Math.round(q.a[1] / S), true); dv.setInt32(c + 9, Math.round(-q.a[2] / S), true); break; }
+    return k * 22 < out.length ? out.subarray(0, k * 22) : out; };
   BRR.ARREGLOS = {
+    // Marte y Venus: los miradores con público que cruzan la pista. Una de las dos torres caía en medio del recorrido: cada torre, a su orilla, y el tubo con los tramos que hagan falta
+    MOON1: { objetos: recoloca([{ n: 'TOWER3', de: [1460, -1044], a: [1456, 1.6, -1044] }, { n: 'NODE', de: [1428, -1044], a: [1408, 1.6, -1044] }, { n: 'TUBE', de: [1436, -1044], a: [1432, 1.6, -1044] }, { n: 'TUBE', de: [1444, -1044], a: [1440, 1.6, -1044] }, { n: 'TUBE', de: [1452, -1044], a: [1448, 1.6, -1044] }, { n: 'TUBE', de: [1436, -1044], a: [1424, 1.6, -1044], copia: 1 }, { n: 'TUBE', de: [1444, -1044], a: [1416, 1.6, -1044], copia: 1 },
+      { n: 'NODE', de: [1420, -1212], a: [1420, 0, -1204] }, { n: 'TUBE', de: [1420, -1220], a: [1420, 0, -1212], copia: 1 }, { n: 'NODE', de: [1396, -1228], a: [1396, 0, -1236] }, { n: 'TUBE', de: [1396, -1220], a: [1396, 0, -1228], copia: 1 }]) },
+    MOON2: { objetos: recoloca([{ n: 'VNODE', de: [860, -900], a: [860, 0, -916] }, { n: 'VTUBE', de: [860, -892], a: [860, 0, -900], copia: 1 }, { n: 'VTUBE', de: [860, -884], a: [860, 0, -908], copia: 1 }]) },
     // Hawái: los dos túneles de roca tenían el techo negro liso
     CHOPPER3: { monta({ K }) { for (const [x, y, z] of [[1044, 24, -880], [828, 30.25, -864]]) tunel(K, (u, v, w) => [w, v, z + u], { b: 8, y, h: 6.3, w0: x - 12, w1: x + 12 }, LAVA); } },
     // Méjico: al muro de las bocas le faltaba un trozo por arriba (se veía el cielo) y por dentro era gris liso

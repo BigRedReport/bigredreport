@@ -269,7 +269,7 @@
     const col = new BRR.Collider();
     const shl = find(mapn + '.SHL'), names = [];
     for (let i = 0; i + 13 <= shl.length; i += 13) { let s = ''; for (let k = i; k < i + 13 && shl[k]; k++) s += String.fromCharCode(shl[k]); names.push(s.toUpperCase()); }
-    const dat = find(mapn + '.DAT'), dv = new DataView(dat.buffer, dat.byteOffset, dat.byteLength);
+    const AO = !files.brrCustom && BRR.ARREGLOS && BRR.ARREGLOS[level] && BRR.ARREGLOS[level].objetos; const dat = AO ? AO(find(mapn + '.DAT'), names) : find(mapn + '.DAT'), dv = new DataView(dat.buffer, dat.byteOffset, dat.byteLength);
     const findTM = n => find(n + '.TM');
     const cseRaw = []; { const cs = find(mapn + '.CSE'); if (cs) { const v = new DataView(cs.buffer, cs.byteOffset, cs.byteLength); for (let j = 0; j + 16 <= cs.length; j += 16) cseRaw.push([v.getInt32(j, true), v.getInt32(j + 4, true), 0, v.getInt16(j + 12, true), v.getInt16(j + 14, true)]); } }
     const courseDist = (x, z) => { let m = 1e9; for (let j = 0; j < cseRaw.length; j++) { const a = cseRaw[j], b = cseRaw[(j + 1) % cseRaw.length], vx = b[0] - a[0], vz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz || 1))); m = Math.min(m, Math.hypot(a[0] + vx * t - x, a[1] + vz * t - z)); } return m * S; };   // metros hasta la línea del recorrido
@@ -358,6 +358,7 @@
       // (antes solo se usaba en vallas y señales: el resto salía siempre con la misma, con flechas al revés y edificios clónicos)
       if (!(cls === 10 || cls === 20 || cls === 40 || cls === 53 || cls === 252) && name !== 'START' && !/LIGHTS$/.test(name) && animBitsOf(modelNameO(name))) { const mv = getModelV(modelNameO(name), dat[i + 19]); if (mv && mv.faces.length) m = mv; }
       // paneles de curva y pancartas: en estos dos el bit va al revés que en el resto (los galones apuntaban en contra de la carrera; la pancarta 0 es la de START y las demás llevan el rótulo de los controles)
+      const torreT = env === 'MOON' && /^V?(TOWER3|NODE)$/.test(name) && !files.brrCustom; if (torreT) { const mv = getModelV(modelNameO(name), dat[i + 19] ^ 32); if (mv && mv.faces.length) m = mv; }   /* torres de los tubos: también al revés (el mirador quedaba hacia el tubo, y la boca redonda con su cristal, donde encaja, al otro lado) */
       if (/^(CHEVRONS|START2?)$/.test(name) && !(files.brrCustom && name !== 'CHEVRONS')) { const mv = getModelV(modelNameO(name), dat[i + 19] ^ 1); if (mv && mv.faces.length) m = mv; }
       const ox = dv.getInt32(i + 1, true), oz = dv.getInt32(i + 9, true); let oy = dv.getInt32(i + 5, true);
       // decorado lejano que flota sobre el terreno (icebergs del ártico...): se apoya en el suelo
@@ -448,7 +449,7 @@
       // piezas animadas de los otros planetas (tele de Venus, público de los tubos): una malla por cada valor de su animación
       // piezas animadas de los otros planetas: tele de Venus, público y luces de los tubos (una malla por cada valor de su animación);
       // los semáforos de salida van con la cuenta atrás y los carteles se quedan fijos (antes cambiaban solos)
-      let animK = -1; const bits = env === 'MOON' || /^FLAG/.test(name) ? animBitsOf(name) : 0;   // (las banderas ondean con el viento en todos los circuitos)
+      let animK = -1; const bits = torreT ? 0 : env === 'MOON' || /^FLAG/.test(name) ? animBitsOf(name) : 0;   // (las banderas ondean con el viento en todos los circuitos)
       // variante de cada objeto (byte 19 del registro): el anuncio de cada valla publicitaria, la flecha de cada señal, el número de cada control…
       // (antes todas salían con la primera: los mismos dos anuncios en todo el circuito)
             const ANIMC = cls === 10 || cls === 20 || cls === 40 || cls === 252;   // clases animadas
@@ -470,7 +471,7 @@
       if (env === 'MOON' && /TUBE$/.test(name)) { const V = [], F = [], c = (r, g, b) => { let best = 1, bd = 1e9; for (let k = 1; k < 256; k++) { const e = (pal[k * 3] - r) ** 2 + (pal[k * 3 + 1] - g) ** 2 + (pal[k * 3 + 2] - b) ** 2; if (e < bd) { bd = e; best = k; } } return best; };
         const claro = m.faces.find(f => !f.tex && f.color != null && pal[f.color * 3 + 1] > 40 && f.idx.length === 4), dentro = m.faces.filter(f => !f.tex && f.color != null).sort((p, q) => Math.max(...[0, 1, 2].map(k => pal[q.color * 3 + k])) - Math.max(...[0, 1, 2].map(k => pal[p.color * 3 + k])))[0].color, sr = VTUBO(), P = [[0, -84], [45, -73], [73, -42], [84, 0], [73, 42], [45, 73], [0, 84], [-45, 73], [-73, 42], [-84, 0], [-73, -42], [-45, -73]].map(([z, y]) => [z * 1.03, y * 1.03]);
         for (const s2 of [-1, 1]) { const dx = R[0][0] * s2, dz = R[2][0] * s2; if (sr.some(q => Math.hypot(q[0] - (ox + dx * 512), q[2] - (oz + dz * 512)) < 80 && Math.abs(q[1] - oy) < 60)) continue;   /* sigue con otro tubo */
-          const torre = TORRES.some(q => Math.hypot(q[0] - (ox + dx * 512), q[1] - (oz + dz * 512)) < 120), x0 = s2 * 246, x1 = s2 * (torre ? 500 : 268), base2 = V.length; for (const x of [x0, x1]) for (const [z, y] of P) V.push([x, y, z]); const n = P.length, t = [];
+          const torre = TORRES.some(q => Math.hypot(q[0] - (ox + dx * 512), q[1] - (oz + dz * 512)) < 120), x0 = s2 * 246, x1 = s2 * (torre ? 254 : 268), base2 = V.length; for (const x of [x0, x1]) for (const [z, y] of P) V.push([x, y, z]); const n = P.length, t = [];
           for (let k = 0; k < n; k++) { const j = (k + 1) % n, my = (P[k][1] + P[j][1]) / 2; F.push({ idx: [base2 + k, base2 + j, base2 + n + j, base2 + n + k], color: my < -50 ? claro ? claro.color : dentro : my < 20 ? c(72, 72, 72) : c(44, 44, 44), two: true }); t.push(k); }
           F.push({ idx: t.map(k => base2 + k), color: dentro, two: true }, { idx: t.map(k => base2 + n + k), color: dentro, two: true }); }
         if (F.length) mb.addModel({ ...m, verts: V, faces: F }, xfm, findTM, null, 1); }

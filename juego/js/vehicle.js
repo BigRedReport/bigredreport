@@ -626,9 +626,13 @@
         const fh = V.norm([fwd[0], 0, fwd[2]]), rh = [-fh[2], 0, fh[0]];
         const gy = (x, z) => { const h = BRR.raycast(this.lvl, [x, this.p[1] + 40, z], [0, -1, 0], 140); return h ? this.p[1] + 40 - h.t : this.lvl.terrain(x, z); };
         this.flyT = (this.flyT || 0) - dt;
-        if (this.flyT <= 0) { this.flyT = 0.1; this.flyG = Math.max(gy(this.p[0], this.p[2]), gy(this.p[0] + this.v[0] * 1.5, this.p[2] + this.v[2] * 1.5), gy(this.p[0] + fh[0] * 12, this.p[2] + fh[2] * 12)); }
-        const tgt = this.flyG + 6 + this.altOff, vyT = Math.max(-6, Math.min(8, (tgt - this.p[1]) * 1.5));
-        F[1] += this.m * 9.81 + (vyT - this.v[1]) * this.m * 3;
+        if (this.flyT <= 0) { this.flyT = 0.1; const Q = [[this.p[0], this.p[2], 0], [this.p[0] + this.v[0] * 1.5, this.p[2] + this.v[2] * 1.5, 1], [this.p[0] + fh[0] * 12, this.p[2] + fh[2] * 12, 1]]; for (const k of [.3, .6, .9, 1.2]) Q.push([this.p[0] + this.v[0] * k, this.p[2] + this.v[2] * k, 0, 1]); this.techoY = null;
+          /* puentes y túneles: si a su altura el paso está libre, lo que haya por encima no cuenta (antes se subía siempre por encima y no había manera de pasar por dentro) */
+          const libre = (x, y, z) => { const o = [this.p[0], this.p[1] - .4, this.p[2]], d = V.sub([x, y, z], o), L = V.len(d); if (L < 1) return true; const h = BRR.raycast(this.lvl, o, V.mul(d, 1 / L), L + 2); return !h || h.t > L + 1; };
+          this.flyG = Math.max(...Q.map(([x, z, , solo]) => { const no = solo ? -1e9 : null, alto = gy(x, z); if (alto < this.p[1] + .5) return no ?? alto; const h = BRR.raycast(this.lvl, [x, this.p[1], z], [0, -1, 0], 140); if (!h) return no ?? alto; const y0 = this.p[1] - h.t, u = BRR.raycast(this.lvl, [x, this.p[1], z], [0, 1, 0], 14), y1 = u ? this.p[1] + u.t : null; if (y1 != null && y1 - y0 < 4.5) return no ?? alto;
+            if (!libre(x, y1 != null ? Math.min(this.p[1] - .4, (y0 + y1) / 2) : this.p[1] - .4, z)) return no ?? alto; if (y1 != null) this.techoY = Math.min(this.techoY == null ? 1e9 : this.techoY, y1); return no ?? y0; })); }
+        const ia = this.flyY != null, tgt = ia ? this.flyY : Math.min(this.flyG + 6 + this.altOff, this.techoY != null ? Math.max(this.flyG + 1.8, this.techoY - 2.4) : 1e9), vyT = ia ? Math.max(-14, Math.min(18, (this.flyV || 0) + (tgt - this.p[1]) * 3)) : Math.max(-6, Math.min(8, (tgt - this.p[1]) * 1.5));   /* los rivales llevan la altura de su trazada */
+        F[1] += this.m * 9.81 + (vyT - this.v[1]) * this.m * (ia ? 7 : 3);
         const thrust = (inp.throttle - inp.brake * 0.6) * 13 * this.m + (this.nitroT > 0 ? 7 * this.m : 0);
         F = V.madd(F, fh, thrust); F = V.madd(F, rh, -V.dot(this.v, rh) * this.m * 1.5);
         F = V.madd(F, [this.v[0], 0, this.v[2]], -0.26 * this.m);

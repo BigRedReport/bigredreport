@@ -50,12 +50,12 @@
     const i1 = argmin(Math.floor(n * 0.2), Math.floor(n * 0.5)), i2 = argmin(i1 + Math.floor(n * 0.2), i1 + Math.floor(n * 0.5));
     if (i2 - i1 < 30 || d(i1) > 2500 || d(i2) > 2500) return null;
     // puntos cada 3 m con la velocidad grabada
-    const raw = []; for (let i = i1; i < i2; i++) raw.push([P[i * 6] * S, 0, -P[i * 6 + 2] * S, Math.hypot(P[(i + 1) * 6] - P[i * 6], P[(i + 1) * 6 + 2] - P[i * 6 + 2]) * S / period]);
+    const y0 = lvl.terrain(x0 * S, -z0 * S) + 1, raw = []; for (let i = i1; i < i2; i++) raw.push([P[i * 6] * S, y0 - P[i * 6 + 1] * S, -P[i * 6 + 2] * S, Math.hypot(P[(i + 1) * 6] - P[i * 6], P[(i + 1) * 6 + 2] - P[i * 6 + 2]) * S / period]);
     const step = 3, res = []; let carry = 0;
     for (let k = 0; k < raw.length; k++) { const a = raw[k], b = raw[(k + 1) % raw.length], L = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      let q = carry; while (q < L) { const f = q / L; res.push([a[0] + (b[0] - a[0]) * f, 0, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]); q += step; } carry = q - L; }
+      let q = carry; while (q < L) { const f = q / L; res.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]); q += step; } carry = q - L; }
     const N = res.length; if (N < 20) return null;
-    const pts = res.map(p => ({ p: [p[0], 0, p[2]], w: 10, vh: 3000, roomL: 2.5, roomR: 2.5, s: 0 }));
+    const pts = res.map(p => ({ p: [p[0], 0, p[2]], h: p[1], w: 10, vh: 3000, roomL: 2.5, roomR: 2.5, s: 0 }));
     pts.forEach((q, k) => { const nx = pts[(k + 1) % N].p; q.t = V.norm([nx[0] - q.p[0], 0, nx[2] - q.p[2]]); });
     // pasillo de la grabación (como el del recorrido en la IA calculada): por ahí se atraviesan vallas finas, que el original saltaba
     const cor = new Set(); for (const q of res) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) cor.add((Math.floor(q[0]) + dx) * 100000 + Math.floor(q[2]) + dz);
