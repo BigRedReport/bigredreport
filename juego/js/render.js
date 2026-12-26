@@ -118,6 +118,8 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   // normal: suave si la malla la trae (terreno), si no la de la cara
   bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(rp),dFdy(rp))); if(dot(n,rp)>0.) n=-n; }
   /* Kanjo: asfalto con grano y parches, hormigón con juntas y chorretones, pantallas acanaladas y azulejo en los túneles (eran colores lisos). kjt 1: autopista */
+  if(useTex==0 && vuv.x<-500. && glow==0.){   /* cataratas: hebras de agua que caen (uv: metros a lo ancho y hacia abajo) */
+    vec2 q=vec2(-vuv.x-1000.,vuv.y); float cae=pow(max(q.y,0.),.8)*1.7, t=time*7.5; float a=vnoise(vec2(q.x*.9,cae*.16-t*.16))*.45+vnoise(vec2(q.x*2.7+5.,cae*.30-t*.32))*.33+vnoise(vec2(q.x*7.,cae*.62-t*.62))*.22; float b=smoothstep(.30,.66,a); if(a<.27) discard; c.rgb=mix(vec3(.40,.60,.66),vec3(.97,.99,1.),b); }
   if(kjt>1.5 && useTex==0 && vuv.x>500.){   /* Destruction Derby: tablones, chapa estriada y bordes de peligro (uv: material y metros) */
     float m=floor(vuv.x/1000.); vec2 q=vec2(vuv.x-m*1000.-300.,vuv.y); float px=max(length(fwidth(q)),1e-4), f1=1.-smoothstep(.02,.09,px), f2=1.-smoothstep(.10,.5,px), f3=1.-smoothstep(.4,1.6,px), man=vnoise(q*.35+m*9.)*.6+vnoise(q*1.1+3.)*.4;
     if(m<1.5){ float b=q.x/.34, id=floor(b), f=abs(fract(b)-.5)*2., w=clamp(px/.17,.05,.9), h=hsh(vec2(id,7.)), ju=(h-.5)*3.2, g=vnoise(vec2(q.x*30.+h*50.,q.y*1.5+h*30.))*.6+vnoise(vec2(q.x*75.,q.y*4.+h*9.))*.4;

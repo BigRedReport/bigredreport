@@ -3892,7 +3892,7 @@
     let x = (k * 2654435761) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
     if (!front || !(front.tracks || []).some(t => t.builtin && t.kind === 'gp')) return null;   // la lista aún no está completa: saldría otro circuito
-    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
+    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id)).filter(t => !t.nuevo || k >= 157);   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana; los mapas nuevos entran a partir del 4 de enero) */ if (!T.length) return null;
     const t = T[Math.floor(rnd() * T.length)];
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
