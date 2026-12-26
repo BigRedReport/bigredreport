@@ -25,9 +25,13 @@ Un port creato dai fan di **Big Red Racing** (Big Red Software, 1995) per i comp
 ## Novità
 
 - **Nuovo trailer ufficiale** (26 dic 2026): un volo sulle mappe rinnovate, la nuova acqua, il 1995 e oggi a confronto, i nuovi veicoli e le modalità extra. [Guardalo su YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
-- **1.2.12:** la Mínimo 50 è grande come la Mini del gioco e il pilota dell'Avispa siede correttamente.
-- **1.2.11:** Kanjo Loop rinnovato (Osaka con percorso completo, medio e corto; Tokyo C1 con dislivelli reali, trincea e percorso interno), nuove auto Cívico, Cívico 9 e Vilsia 13, boschi, cactus e rocce in Baja e un telecronista nel Destruction Derby.
-- **1.2.9:** editor di mappe in 3D con pennelli per il terreno, oggetti, forme e mappe di Motocross, Kanjo e Destruction Derby.
+- **1.8.7:** più potenza nelle derapate lunghe, scelta della risoluzione e texture del Kanjo più nitide.
+- **1.8.6:** vera luce al neon, nuovo aspetto per Destruction Derby, elicotteri nei tunnel, più dettagli in lontananza e nuovo sfondo del menu.
+- **1.8.5:** San Francisco, nuovo traffico e nuovo sterzo nel Kanjo, avversari che usano le rampe e molte correzioni alle mappe originali.
+- **1.8.2:** molto più veloce, con caricamenti più brevi e meno memoria usata.
+- **1.8.1:** garage ridisegnato, semafori di partenza funzionanti e nuovi caschi.
+- **1.7:** mappe originali rinnovate, nuova acqua e scelta tra nuovo e 1995 per ogni parte.
+- **1.6:** veicoli e personaggi rifatti, circuiti di Grand Prix, F1 e karting ricostruiti, Monaco e nuove piste di Drift.
 
 Tutte le novità: [CHANGELOG.md](CHANGELOG.md)
 
