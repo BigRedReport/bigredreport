@@ -9,9 +9,10 @@ T = {'gp-suzuka': ('SUZUKA', 'jp'), 'gp-mugello': ('MUGELLO', 'it'), 'gp-jerez':
      'drift-redrock': ('RED ROCK CANYON', 'us'), 'drift-kami': ('KAMI ROAD', 'jp'), 'drift-stadium': ('DRIFT TRACK', 'jp'), 'drift-ye': ('LA YE', 'at'), 'drift-poligono': ('EL POLÍGONO', 'nl'), 'drift-mixto': ('MIXTO', 'fi'), 'drift-espiral': ('LA ESPIRAL', 'de')}
 T.update({'gt-' + k[3:]: v for k, v in list(T.items()) if k.startswith('gp-')})   # modo GP: los mismos circuitos que la F1, con los coches del GP
 T.update({'kanjo-osaka': ('OSAKA LOOP', None), 'kanjo-c1tokyo': ('TOKYO C1', None)})
+T['sf'] = ('SAN FRANCISCO', 'us')   # CITY3 (va aparte: BRR.CITY3_COVER en city3.js)
 BAJA = {'beachbums': ('BEACH BUMS', 4), 'bioco': ('ISLA DE BIOCO', 4), 'redcanyon': ('RED CANYON', 6), 'turtlerock': ('TURTLE ROCK', 6), 'wrek': ('WREK', 6), 'moonshine': ('MOONSHINE', 4), 'mesa': ('MESA BAJA', 2), 'beaver': ('BEAVER COUNTY', 3), 'cochabamba': ('COCHABAMBA', 3), 'mogollon': ('MOGOLLON RIM', 3)}
 T.update({f'baja-{m}-r{i}': (n, None) for m, (n, k) in BAJA.items() for i in range(1, k + 1)})
-SUB = {'gt': 'GRAND PRIX', 'kanjo': 'KANJO', 'baja': 'BAJA', 'gp': 'RACETRACK', 'kart': 'KARTING', 'drift': 'DRIFT', 'drift-stadium': 'STADIUM'}
+SUB = {'sf': 'USA', 'gt': 'GRAND PRIX', 'kanjo': 'KANJO', 'baja': 'BAJA', 'gp': 'RACETRACK', 'kart': 'KARTING', 'drift': 'DRIFT', 'drift-stadium': 'STADIUM'}
 RED, YEL, WHT, BLU, BLK = (200, 16, 30), (252, 196, 20), (246, 246, 246), (10, 40, 120), (20, 20, 22)
 def flag(c):
     w, h = 900, 600; im = Image.new('RGB', (w, h), WHT); d = ImageDraw.Draw(im); hz = lambda *b: [d.rectangle((0, y0 * h, w, y1 * h), fill=k) for y0, y1, k in b]
