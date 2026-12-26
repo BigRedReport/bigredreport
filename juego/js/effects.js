@@ -14,9 +14,19 @@ in vec3 p; in vec2 uv; in vec4 col; uniform mat4 VP; out vec2 vuv; out vec4 vcol
 void main(){ vuv=uv; vcol=col; wp=p; gl_Position=VP*vec4(p,1.); }`;
       const FS = `#version 300 es
 precision highp float; in vec2 vuv; in vec4 vcol; in vec3 wp; uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform sampler2D S; out vec4 o;
+float al(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float ruido(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(al(i),al(i+vec2(1,0)),f.x),mix(al(i+vec2(0,1)),al(i+vec2(1,1)),f.x),f.y); }
 void main(){ float a=vcol.a;
   vec3 rgb=vcol.rgb;
-  if(vuv.x>=10.){ vec4 t=texture(S,vec2(vuv.x-10.,vuv.y)); if(t.a<.06) discard; rgb=t.rgb*mix(vec3(1.),vcol.rgb*1.3,.3); a*=smoothstep(.15,.75,t.a); }   /* humo y polvo del original (hojas SPOTFX2 del .ENV) */
+  /* marcas de rueda: -1..-2 goma sobre asfalto, -3..-4 rodada en tierra, arena o nieve. Lo ancho va en x y los metros recorridos en y */
+  if(vuv.x<0.){ bool go=vuv.x>-2.5; float x=clamp(go?-vuv.x-1.:-vuv.x-3.,0.,1.), y=vuv.y, fx=fwidth(x), fy=fwidth(y), c=abs(x-.5)*2.;
+    if(go){ float len=1.-smoothstep(.02,.10,fx*.35), g=ruido(vec2(x*26.,y*1.3)), g2=ruido(vec2(x*9.+7.,y*.45)), gr=ruido(wp.xz*34.), cer=1.-smoothstep(.02,.09,fy);
+      float est=.5+.5*cos(x*25.13), h=smoothstep(1.,.86,c)*mix(1.,.62+.38*smoothstep(.25,.6,est),len);   /* costillas del neumático */
+      h*=.72+.28*smoothstep(.35,.95,c); h*=mix(.8,.45+.75*g*.6+.75*g2*.4,.9); h*=mix(1.,.62+.6*gr,cer*.8); a*=clamp(h*1.25,0.,1.); }   /* goma arrastrada a rayas, más cargada en los hombros y rota por el grano del asfalto */
+    else { float cer=1.-smoothstep(.05,.22,fy*4.), bl=smoothstep(.42,.5,abs(fract(y*4.2+c*.9)-.5)*2.)*step(.14,c)*step(c,.80), n=ruido(wp.xz*9.)*.6+ruido(wp.xz*31.)*.4;
+      float bor=smoothstep(.80,.88,c)*(1.-smoothstep(.93,1.,c)); rgb*=mix(1.,.80+.5*bl,cer); rgb=mix(rgb,rgb*2.05,bor*.75);   /* tacos en espiga y el cordón de tierra que se levanta a los lados */
+      a*=(1.-smoothstep(.93,1.,c))*(.55+.75*n)*(1.-.3*bl*cer); } }
+  else if(vuv.x>=10.){ vec4 t=texture(S,vec2(vuv.x-10.,vuv.y)); if(t.a<.06) discard; rgb=t.rgb*mix(vec3(1.),vcol.rgb*1.3,.3); a*=smoothstep(.15,.75,t.a); }   /* humo y polvo del original (hojas SPOTFX2 del .ENV) */
   else if(vuv.y>=2.){ vec2 q=vec2(vuv.x,vuv.y-2.)*2.-1.; float r=max(length(q),0.); a*=1.-smoothstep(.15,1.,r); if(r>1.) discard; }   /* luces (neones, brillos): mancha suave y estable, sin bordes */
   else if(vuv.x>=0.){ float k=floor(vuv.x/2.); vec2 q=vec2(vuv.x-2.*k,vuv.y)*2.-1.;
     // borde irregular para que el humo y el polvo no sean círculos perfectos: la forma va con cada partícula (no con la posición: así no salen cortes rectos)
@@ -153,9 +163,11 @@ void main(){ float a=vcol.a;
         if (leave && prev && V.len(V.sub(wc, prev.p)) > 0.25) {
           const d = V.sub(wc, prev.p), side = V.mul(V.norm([-d[2], 0, d[0]]), Math.min(0.28, w.radius * 0.45) * (c.def.oneTrack ? 0.45 : 1));
           const col = s.type === 'asfalto' ? [0.05, 0.05, 0.05] : s.type === 'nieve' ? [0.62, 0.66, 0.74] : s.col.map(x => x * 0.55);
-          this.marks.push({ a: V.add(prev.p, side), b: V.sub(prev.p, side), c: V.sub(wc, side), d: V.add(wc, side), col, al: leave * (s.type === 'asfalto' ? 0.55 : 0.5), age: 0 });
+          // cada tramo empieza donde acabó el anterior (mismo borde y misma fuerza): sin escalones ni cortes, y la marca nace y muere poco a poco
+          const goma = s.type === 'asfalto', al = goma ? (leave === 1 ? Math.min(0.92, 0.35 + slip * 0.75) : 0) : leave === 1 ? 0.8 : 0.55, s0k = prev.sd && prev.go === goma ? prev.sd : side, a0 = prev.al != null && prev.go === goma ? prev.al : 0, L1 = (prev.L || 0) + V.len(d);
+          this.marks.push({ a: V.add(prev.p, s0k), b: V.sub(prev.p, s0k), c: V.sub(wc, side), d: V.add(wc, side), col, al, a0, u: goma ? -1 : -3, v0: prev.L || 0, v1: L1, age: 0 });
           if (this.marks.length > this.maxMarks) this.marks.shift();
-          this.last.set(key, { p: wc });
+          this.last.set(key, { p: wc, sd: side, al, L: L1 > 400 ? 0 : L1, go: goma });
         } else if (!prev || !leave) this.last.set(key, { p: wc });
       });
     }
@@ -178,7 +190,7 @@ void main(){ float a=vcol.a;
           put(q[0], K, 0, cl, al); put(q[1], K + 1, 0, cl, al); put(q[2], K + 1, 1, cl, al); put(q[0], K, 0, cl, al); put(q[2], K + 1, 1, cl, al); put(q[3], K, 1, cl, al); continue; }   // espuma de la estela: manchas blandas tumbadas sobre el agua que crecen, se abren y se deshacen
         const a = m.al * Math.min(1, (40 - m.age) / 10), y = 0.03;
         const A = [m.a[0], m.a[1] + y, m.a[2]], B = [m.b[0], m.b[1] + y, m.b[2]], C = [m.c[0], m.c[1] + y, m.c[2]], Dd = [m.d[0], m.d[1] + y, m.d[2]];
-        for (const p of [A, B, C, A, C, Dd]) put(p, -1, 0, m.col, a);
+        const k0 = Math.min(1, (40 - m.age) / 10), a0 = (m.a0 ?? m.al) * k0, u = m.u || -1; put(A, u, m.v0, m.col, a0); put(B, u - 1, m.v0, m.col, a0); put(C, u - 1, m.v1, m.col, a); put(A, u, m.v0, m.col, a0); put(C, u - 1, m.v1, m.col, a); put(Dd, u, m.v1, m.col, a);
       }
       const nMarks = n / 9;
       // partículas orientadas a la cámara
