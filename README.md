@@ -20,11 +20,11 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 
 ## ▶️ Trailer
 
-[![Watch the trailer on YouTube](https://img.youtube.com/vi/ObykvqRhwmQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=ObykvqRhwmQ)
+[![Watch the trailer on YouTube](https://img.youtube.com/vi/JNu5x-MKKQs/maxresdefault.jpg)](https://www.youtube.com/watch?v=JNu5x-MKKQs)
 
 ## What's new
 
-- **Official trailer** (5 Dec 2026): the 1995 tracks and vehicles with day, night, rain, fog and snow, the new menus and all the new modes. [Watch it on YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **New official trailer** (26 Dec 2026): a flight over the rebuilt maps, the new water, 1995 and today side by side, the new vehicles and the extra modes. [Watch it on YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
 - **1.8.7:** more power in long drifts, a resolution option and sharper Kanjo textures.
 - **1.8.6:** real neon light, a new look for Destruction Derby, helicopter tunnels, more distant detail and a new menu background.
 - **1.8.5:** San Francisco, new Kanjo traffic and steering, rivals that use the ramps, and many fixes on the original maps.

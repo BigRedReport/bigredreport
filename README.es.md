@@ -20,11 +20,11 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 
 ## ▶️ Tráiler
 
-[![Ver el tráiler en YouTube](https://img.youtube.com/vi/ObykvqRhwmQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=ObykvqRhwmQ)
+[![Ver el tráiler en YouTube](https://img.youtube.com/vi/JNu5x-MKKQs/maxresdefault.jpg)](https://www.youtube.com/watch?v=JNu5x-MKKQs)
 
 ## Novedades
 
-- **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **Nuevo tráiler oficial** (26 dic 2026): un vuelo por los mapas renovados, el agua nueva, 1995 y hoy frente a frente, los vehículos nuevos y los modos extra. [Míralo en YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
 - **1.8.7:** más fuerza en los derrapes largos, opción de resolución y texturas del Kanjo más nítidas.
 - **1.8.6:** neones de verdad, nuevo aspecto de Destruction Derby, helicóptero por los túneles, más detalle a lo lejos y fondo de menú nuevo.
 - **1.8.5:** San Francisco, tráfico y dirección nuevos en el Kanjo, rivales que usan las rampas y muchos arreglos en los mapas originales.

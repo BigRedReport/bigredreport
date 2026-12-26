@@ -20,11 +20,11 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 
 ## ▶️ Bande-annonce
 
-[![Voir la bande-annonce sur YouTube](https://img.youtube.com/vi/ObykvqRhwmQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=ObykvqRhwmQ)
+[![Voir la bande-annonce sur YouTube](https://img.youtube.com/vi/JNu5x-MKKQs/maxresdefault.jpg)](https://www.youtube.com/watch?v=JNu5x-MKKQs)
 
 ## Nouveautés
 
-- **Bande-annonce officielle** (5 déc. 2026) : les circuits et véhicules de 1995 de jour, de nuit, sous la pluie, le brouillard et la neige, les nouveaux menus et tous les nouveaux modes. [À voir sur YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **Nouvelle bande-annonce officielle** (26 déc. 2026) : un survol des cartes rénovées, la nouvelle eau, 1995 et aujourd'hui côte à côte, les nouveaux véhicules et les modes supplémentaires. [À voir sur YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
 - **1.2.12 :** la Mínimo 50 a la taille de la Mini du jeu et le pilote de l'Avispa est bien assis.
 - **1.2.11 :** Kanjo Loop rénové (Osaka avec parcours complet, moyen et court ; Tokyo C1 avec dénivelés réels, tranchée et parcours intérieur), nouvelles voitures Cívico, Cívico 9 et Vilsia 13, forêts, cactus et rochers en Baja, et un commentateur en Destruction Derby.
 - **1.2.9 :** éditeur de cartes en 3D avec pinceaux de terrain, objets, formes et cartes de Motocross, Kanjo et Destruction Derby.
