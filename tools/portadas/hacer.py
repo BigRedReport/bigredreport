@@ -7,7 +7,11 @@ W, H = 880, 550; F = '/usr/share/fonts/truetype/google-fonts/ofl/archivoblack/';
 T = {'gp-suzuka': ('SUZUKA', 'jp'), 'gp-mugello': ('MUGELLO', 'it'), 'gp-jerez': ('JEREZ', 'es'), 'gp-donington': ('DONINGTON PARK', 'gb'), 'gp-indianapolis': ('INDIANAPOLIS', 'us'), 'gp-cartagena': ('CARTAGENA', 'es'), 'gp-fuentealamo': ('FUENTE ÁLAMO', 'es'), 'gp-brands': ('BRANDS HATCH', 'gb'), 'gp-monaco': ('MÓNACO', 'mc'),
      'kart-alcazares': ('SAN JAVIER', 'es'), 'kart-lamanga': ('LA MANGA', 'es'), 'kart-finestrat': ('FINESTRAT', 'es'), 'kart-benidorm': ('BENIDORM', 'es'), 'kart-orihuela': ('ORIHUELA COSTA', 'es'), 'kart-oriokart': ('ORIOKART', 'es'),
      'drift-redrock': ('RED ROCK CANYON', 'us'), 'drift-kami': ('KAMI ROAD', 'jp'), 'drift-stadium': ('DRIFT TRACK', 'jp'), 'drift-ye': ('LA YE', 'at'), 'drift-poligono': ('EL POLÍGONO', 'nl'), 'drift-mixto': ('MIXTO', 'fi'), 'drift-espiral': ('LA ESPIRAL', 'de')}
-SUB = {'gp': 'RACETRACK', 'kart': 'KARTING', 'drift': 'DRIFT', 'drift-stadium': 'STADIUM'}
+T.update({'gt-' + k[3:]: v for k, v in list(T.items()) if k.startswith('gp-')})   # modo GP: los mismos circuitos que la F1, con los coches del GP
+T.update({'kanjo-osaka': ('OSAKA LOOP', None), 'kanjo-c1tokyo': ('TOKYO C1', None)})
+BAJA = {'beachbums': ('BEACH BUMS', 4), 'bioco': ('ISLA DE BIOCO', 4), 'redcanyon': ('RED CANYON', 6), 'turtlerock': ('TURTLE ROCK', 6), 'wrek': ('WREK', 6), 'moonshine': ('MOONSHINE', 4), 'mesa': ('MESA BAJA', 2), 'beaver': ('BEAVER COUNTY', 3), 'cochabamba': ('COCHABAMBA', 3), 'mogollon': ('MOGOLLON RIM', 3)}
+T.update({f'baja-{m}-r{i}': (n, None) for m, (n, k) in BAJA.items() for i in range(1, k + 1)})
+SUB = {'gt': 'GRAND PRIX', 'kanjo': 'KANJO', 'baja': 'BAJA', 'gp': 'RACETRACK', 'kart': 'KARTING', 'drift': 'DRIFT', 'drift-stadium': 'STADIUM'}
 RED, YEL, WHT, BLU, BLK = (200, 16, 30), (252, 196, 20), (246, 246, 246), (10, 40, 120), (20, 20, 22)
 def flag(c):
     w, h = 900, 600; im = Image.new('RGB', (w, h), WHT); d = ImageDraw.Draw(im); hz = lambda *b: [d.rectangle((0, y0 * h, w, y1 * h), fill=k) for y0, y1, k in b]
@@ -51,11 +55,18 @@ def put(im, T_, x, y):
     col, a, bk, h, p, w = T_; x -= p; y -= p; hh, ww = a.shape; sh = cv2.GaussianBlur(bk, (0, 0), 7); 
     for al, c, dx, dy in ((sh * .75, 0, 7, 9), (bk, 8, 3, 4), (bk, 8, 0, 0), (a, col, 0, 0)):
         X, Y = int(x + dx), int(y + dy); x0, y0, x1, y1 = max(0, X), max(0, Y), min(W, X + ww), min(H, Y + hh); s = (slice(y0 - Y, y1 - Y), slice(x0 - X, x1 - X)); A = al[s][..., None]; im[y0:y1, x0:x1] = im[y0:y1, x0:x1] * (1 - A) + (c[s] if hasattr(c, 'shape') else c) * A
+def neon(o, name, sub):   # Kanjo: de noche, con el rótulo iluminado como un neón
+    A = text(name, 104, (255, 255, 255), (150, 225, 255), 640); B = text(sub, 62, (255, 90, 170), (225, 20, 110), 430); x = W - 34 - A[5]
+    for t, X, Y, c in ((A, x, 44, (0, 170, 255)), (B, min(W - 40 - B[5], x + A[5] * .5 - B[5] * .38), 44 + A[3] + 20, (255, 20, 130))):
+        m = np.zeros((H, W), np.float32); a = t[1]; X0, Y0 = int(X - t[4]), int(Y - t[4]); h = min(a.shape[0], H - Y0); w = min(a.shape[1], W - X0); m[Y0:Y0 + h, X0:X0 + w] = a[:h, :w]; g = cv2.GaussianBlur(m, (0, 0), 26) * .9 + cv2.GaussianBlur(m, (0, 0), 11) * .7; o = np.clip(o + g[..., None] * np.array(c, np.float32), 0, 255)
+    put(o, B, min(W - 40 - B[5], x + A[5] * .5 - B[5] * .38), 44 + A[3] + 20); put(o, A, x, 44); return Image.fromarray(o.astype(np.uint8))
 def make(src, id):
     X0 = {'gp-suzuka': 250}.get(id, 125); q = Image.open(src).convert('RGB').resize((1130, 550)); im = np.array(q.crop((X0, 0, X0 + W, H)));   # las tarjetas del menú son 16:10
-    S = sky(im, 62 if id == 'drift-ye' else 22); k = id.split('-')[0]; name, c = T[id]; fl, al = waving(c); a = (al * S)[..., None]; o = im.astype(np.float32); o = np.clip((o - 128) * 1.08 + 132, 0, 255); o = o * (1 - a) + fl * a
+    k = id.split('-')[0]; name, c = T[id]; o = im.astype(np.float32); o = np.clip((o - 128) * 1.08 + 132, 0, 255)
+    if c: S = sky(im, 62 if id == 'drift-ye' else 22); fl, al = waving(c); a = (al * S)[..., None]; o = o * (1 - a) + fl * a
+    if k == 'kanjo': return neon(o, name, SUB[k])
     A = text(name, 104, (255, 255, 255), (178, 182, 190), 640); B = text(SUB.get(id, SUB[k]), 62, (240, 40, 40), (170, 8, 14), 430); x = W - 34 - A[5]; put(o, B, min(W - 40 - B[5], x + A[5] * .5 - B[5] * .38), 44 + A[3] + 20); put(o, A, x, 44); return Image.fromarray(o.astype(np.uint8))
 if __name__ == '__main__':
     for id in sys.argv[3:] or T:
         s = f'{sys.argv[1]}/{id}.jpg'
-        if os.path.exists(s): make(s, id).resize((600, 375), Image.LANCZOS).save(f'{sys.argv[2]}/{id}.jpg', quality=86); print(id)
+        if os.path.exists(s): make(s, id).resize((480, 300) if id[:4] == 'baja' else (600, 375), Image.LANCZOS).save(f'{sys.argv[2]}/{id}.jpg', quality=80 if id[:4] == 'baja' else 86); print(id)

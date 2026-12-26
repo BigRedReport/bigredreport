@@ -60,7 +60,7 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - Coches del Grand Prix con decoración de carreras del color de tu equipo. Los del Kanjo Loop y Drift, con chapa más lisa, color del equipo y llantas nuevas.
 - Garaje: las 17 llantas rehechas en 3D, con vista previa real.
 - Vista interior de las motos: el manillar y los brazos se inclinan con la moto.
-- Menú de Navidad cada año, del 25 de diciembre al 5 de enero.
+- Menú de Navidad solo el 25 de diciembre y de Año Nuevo solo el 1 de enero, cada año.
 - Bolas del mundo del menú de una sola pieza, portadas de circuitos nuevas y vallas con diseños propios del juego.
 - Todo traducido: programa, opciones y menús. El inglés pasa a ser el primer idioma en la web y en GitHub.
 - Arreglos en el Kanjo Loop y Motocross, y en el móvil la caja del piloto ya no tapa «Salir».

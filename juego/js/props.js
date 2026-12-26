@@ -20,6 +20,7 @@
           { const nv = lvl.meshN && BRR.NAT.modelo(p.name0 || p.name, m, lvl.pal, n => lvl.find(n + '.TM')); if (nv) { const nb = new BRR.MeshBuilder(lvl.pal); BRR.NAT.pon(nb, nv, v => BRR.toGL(v[0], v[1], v[2]), 1, n => lvl.find(n + '.TM')); this.models.set(p.name, R.upload(nb)); } else   // plantas y objetos nuevos
           this.models.set(p.name, R.upload(mb)); }
           // banderas (y lo que se mueva con una animación del circuito): una malla por fotograma
+          if (/^FLAG2?$/.test(p.name) && lvl.meshN && BRR.MN.obj && BRR.banderin) this.models.set(p.name + '#anim', BRR.banderin(R)); else   // con los objetos nuevos: el banderín de banderas.js
           if (/^FLAG/.test(p.name) && m.animBits && lvl.anims && lvl.anims.length) { const raw = lvl.find(p.name + '.3DW'), A = lvl.anims.findIndex(a => (a.mask | m.animBits) === a.mask);
             if (raw && !raw.faces && A >= 0) { const fr = new Map(); for (const v of new Set(lvl.anims[A].seq)) { const mv = BRR.parse3DW(raw, 0, v), fb = new BRR.MeshBuilder(lvl.pal); fb.hd = true; fb.addModel(mv, q => BRR.toGL(q[0], q[1], q[2]), n => lvl.find(n + '.TM')); fr.set(v, R.upload(lvl.meshN && BRR.MN.obj ? BRR.NAT.aclara(fb) : fb)); }
               this.models.set(p.name + '#anim', { A, fr }); } }
@@ -77,6 +78,7 @@
       for (const o of this.list) {
         const dx = o.pos[0] - cam[0], dz = o.pos[2] - cam[2]; if (dx * dx + dz * dz > f2) continue;
         const an = !o.squash && this.models.get(o.name + '#anim');
+        if (an && an.n) { this.R.draw(an.fr.get((Math.floor(performance.now() / 1000 * an.fps) + Math.abs(o.p0[0] * 7 + o.p0[2] * 3 | 0)) % an.n), BRR.M4.fromRT(o.rot, o.pos)); continue; }
         if (an) { const A = this.lvl.anims[an.A], v = A.seq[(Math.floor(performance.now() / 1000 * 25 / Math.max(1, A.speed)) + Math.abs(o.p0[0] * 7 | 0)) % A.seq.length]; const b = an.fr.get(v); if (b) { this.R.draw(b, BRR.M4.fromRT(o.rot, o.pos)); continue; } }
         this.R.draw(this.models.get(o.squash ? o.name + '#rojo' : o.name), BRR.M4.fromRT(o.rot, o.pos));
         if (o.v && o.mv != null && this.models.get(o.name + '#resto')) this.R.draw(this.models.get(o.name + '#resto'), BRR.M4.fromRT(o.R0, o.p0));   // el trozo de poste que queda

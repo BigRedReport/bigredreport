@@ -544,17 +544,17 @@
           const rw = gar ? rimWheels(d, { ...gar, paint }) : null;   // garaje: llantas
           if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
           // carrocería + ruedas (en su sitio, apoyadas) + piezas decorativas (hélices, orugas, timones)
-          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.dx != null ? w.dx : w.c[0], w.c[1] + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.c[2]]) } : null).filter(Boolean);
+          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.dx != null ? w.dx : w.c[0], (w.dy ?? w.c[1]) + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.dz ?? w.c[2]]) } : null).filter(Boolean);
           for (const x of d.decoParts) parts.push({ b: R.upload(x.mesh), W: BRR.M4.fromRT(x.R, x.p) });
-          // tamaño: lo que ocupa el modelo entero (carrocería + ruedas), no solo la caja de choque (el buggy lunar lleva las ruedas muy fuera)
-          let ext = Math.max(d.box.h[0], d.box.h[2]); const grow = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i] + o[0]), Math.abs(g.pos[i + 2] + o[2]), Math.abs(g.pos[i + 1] + o[1]) * 0.8); };
-          grow(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) grow(d.wheelMeshes[i], w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c); });
-          let yA = 1e9, yB = -1e9, zA = 1e9, zB = -1e9; const caja = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i += 3) { const y = g.pos[i + 1] + o[1], z = g.pos[i + 2] + o[2]; yA = Math.min(yA, y); yB = Math.max(yB, y); zA = Math.min(zA, z); zB = Math.max(zB, z); } }; caja(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) caja(d.wheelMeshes[i], w.c); });
-          up = { body: R.upload(d.mesh), parts, len: ext * 2, cen: [0, (yA + yB) / 2, (zA + zB) / 2] };
+          // tamaño y centro: lo que ocupa el modelo entero (carrocería, ruedas y piezas sueltas), para que salga entero y centrado en cualquier miniatura
+          const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], caja = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i++) { const k = i % 3, v = g.pos[i] + o[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } };
+          caja(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) caja(d.wheelMeshes[i], [w.dx ?? w.c[0], w.dy ?? w.c[1], w.dz ?? w.c[2]]); }); for (const x of d.decoParts) caja(x.mesh, x.p);
+          const cen = [0, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], ext = Math.max(-lo[0], hi[0], (hi[2] - lo[2]) / 2, (hi[1] - lo[1]) / 2 * 1.55, Math.hypot(hi[0] - lo[0], hi[2] - lo[2], (hi[1] - lo[1]) * 1.3) * .44);
+          up = { body: R.upload(d.mesh), parts, len: ext * 2, cen };
           vehCache.set(key, up);
         }
         const cv = document.createElement('canvas');
-        return { frame: (a, px = 192) => { const all = [...up.body]; R.thumb(all, { size: px, yaw: a, pitch: px > 192 ? -0.26 : -0.32, dist: up.len * 2.1, target: px > 192 ? up.cen : [0, 0, 0], canvas: cv, parts: up.parts }); return cv; } };
+        return { frame: (a, px = 192) => { const all = [...up.body]; R.thumb(all, { size: px, yaw: a, pitch: px > 192 ? -0.26 : -0.32, dist: up.len * 2.1, target: up.cen, canvas: cv, parts: up.parts }); return cv; } };
       },
       start: cfg => { fromOrig = true; if (orig.st.logo != null && typeof opt.logo !== 'string') opt.logo = orig.st.logo; if (orig.st.char != null && orig.st.char !== opt.char) { opt.char = orig.st.char; delete opt.head; delete opt.body; } tourMode = cfg.tourn; opt.rivals = cfg.rivals; opt.diff = cfg.diff; opt.players = cfg.players; save();
         if (audio) { audio.stopNarration(); } crazyPick = 'normal'; startRace(cfg.level, cfg.veh, cfg.team, 0, cfg.players); },
@@ -581,6 +581,8 @@
     'brrkanjo-c1tokyo': ['brrkanjo-c1tokyo', 'Exterior · 13,8 km'], 'brrkanjo-c1tokyo-in': ['brrkanjo-c1tokyo', 'Interior · 13,8 km'] };   // (Tokio: los dos sentidos de la circular)
   const routeGroup = id => { id = String(id || ''); if (/~brrbaja-/.test(id)) return id.replace(/-r\d+$/, ''); const k = id.split('~')[1]; return k && KJ_ROUTES[k] ? id.split('~')[0] + '~' + KJ_ROUTES[k][0] : null; };
   const routeName = t => { const k = String(t.id).split('~')[1]; return KJ_ROUTES[k] ? (BRR.t ? BRR.t(KJ_ROUTES[k][1]) : KJ_ROUTES[k][1]) : (t.place.split(' · ')[1] || t.place); };
+  /* los circuitos del GP y de la F1 son los mismos, pero cada modo tiene su portada (portadas_data.js) */
+  const conF1 = t => t.viewF1 ? { ...t, view: t.viewF1 } : t;
   function card(t, extra = '') {
     return `<div class="tcard" data-id="${t.id}">${t.view ? `<img src="${t.view}" alt="">` : `<div style="padding:30px 10px">${t.id}</div>`}<div class="tag"><b${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(tname(t)) : tname(t)}</b><span${t.custom && !t.builtin ? ' data-notr' : ''}>${t.custom ? esc(t.comment || t.desc.split(' · ').pop()) : t.id}</span></div>${extra}</div>`;
   }
@@ -591,7 +593,7 @@
     { const bm = routeGroup(id), KJr = bm && !/~brrbaja-/.test(id), R = bm ? front.tracks.filter(x => routeGroup(x.id) === bm) : [];   /* baja y loop de Osaka: elegir la ruta de este mapa */
       $('q_bjr').hidden = R.length < 2 || (qmode === 'free' && !KJr); if (R.length > 1) { const sel = $('m_bjroute'); sel.innerHTML = R.map(x => '<option value="' + x.id + '">' + routeName(x) + '</option>').join(''); sel.value = id; opt.bjRoute = { ...(opt.bjRoute || {}), [bm]: id }; save();
         for (const c of document.querySelectorAll('#tracks .tcard, #tracks_kj .tcard, #tracks_bj .tcard')) if (routeGroup(c.dataset.id)) c.classList.toggle('on', routeGroup(c.dataset.id) === bm); } }
-    $('d_img').src = t.view || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
+    $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
     let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
@@ -1345,7 +1347,7 @@
       const profiles = ['experto', 'agresivo', 'torpe', 'prudente', 'imprevisible'].sort(() => Math.random() - .5); while (profiles.length < 11) profiles.push(profiles[profiles.length % 5]);
       if (rpLoad) {   // repetición guardada: todos los coches son marionetas que mueve la grabación (el tuyo no corre)
         for (const e of rpLoad.cars) { $('load_msg').textContent = 'Cargando ' + (e.name || 'coche') + '…';
-          const t = e.team || 1, vn = files.has((e.veh || veh) + '.VHC') ? e.veh || veh : veh, d = await BRR.loadVehicle(files, vn, lvl, t, { logo: e.logo != null ? await logoRGBAOf(e.logo) : null, logoHi: typeof e.logo === 'string' ? await logoHiOf(e.logo) : null, paint: hexRGB(e.paint), glass: e.gar ? garGlass(e.gar) : null, gar: e.gar || null }), c = new BRR.Car(d, lvl);
+          const t = e.team || 1, vn = ghostVeh(e.veh) ? e.veh : veh, d = await BRR.loadVehicle(files, vn, lvl, t, { logo: e.logo != null ? await logoRGBAOf(e.logo) : null, logoHi: typeof e.logo === 'string' ? await logoHiOf(e.logo) : null, paint: hexRGB(e.paint), glass: e.gar ? garGlass(e.gar) : null, gar: e.gar || null }), c = new BRR.Car(d, lvl);
           c.team = t; if (e.paint) c.paintHex = e.paint; if (e.tname) c.teamName = e.tname; if (e.gar) garApply(c, e.gar); c.puppet = true;
           const ent = { name: e.name, car: c, race: null, ai: null, draw: R.upload(d.mesh), dd: e.gar ? withRims(vehDraw(d), d, { ...e.gar, paint: e.paint }) : vehDraw(d), inp: null, remote: true };
           ent.race = puppetRace(ent, laps || lvl.laps); rivals.push(ent); }
@@ -1858,25 +1860,26 @@
   function togglePause() { pauseAt = performance.now();
     if (netRace && state === 'race') { $('pause').hidden = !$('pause').hidden; return; }
     if (state === 'race') { state = 'pause'; show('pause'); if (audio && audio.ctx) audio.ctx.suspend();
-      $('p_swap').hidden = !(freeMode && humans.length === 1 && !netRace); }
+      $('p_swap').hidden = !((freeMode || driftSwap()) && humans.length === 1 && !netRace); }
     else if (state === 'pause') { state = 'race'; show('hud'); last = performance.now(); if (audio && audio.ctx) audio.ctx.resume(); }
   }
   $('p_resume').onclick = togglePause;
   $('p_photo').onclick = () => { if (state === 'pause') togglePause(); if (state === 'race' && !photo) togglePhoto(); };
+  const driftSwap = () => crazyPick === 'drift' && !netRace && humans.length === 1;   /* modo drift: también se puede cambiar, entre los coches de drift */
   // modo libre: cambiar de vehículo sin salir (aparece en el mismo sitio, mirando hacia donde ibas)
   async function swapVehicle(veh) {
-    const h = humans[0]; if (!h || !lvl || !veh || veh === h.car.def.name || !files.has(veh + '.VHC')) return;   // (aviso de la 0.53: vehículo vacío)
+    const h = humans[0]; if (!h || !lvl || !veh || veh === h.car.def.name || !ghostVeh(veh)) return;   // (aviso de la 0.53: vehículo vacío)
     const old = h.car, d = await BRR.loadVehicle(files, veh, lvl, old.team, { glass: garGlass(garMine(veh)), gar: garMine(veh), logo: await myLogoRGBA(), logoHi: opt.logo === 'custom' ? await logoHiOf(opt.customLogoHi || opt.customLogo) : myLogoData() ? await logoHiOf(myLogoData()) : null, paint: hexRGB(opt.paint) });
     const c = new BRR.Car(d, lvl); Object.assign(c, { team: old.team, isPlayer: true, human: 0, paintHex: old.paintHex, teamName: old.teamName, headArgs: old.headArgs, headDraw: old.headArgs ? await driverHead(...old.headArgs, d) : null, gpMode: old.gpMode, driftMode: old.driftMode, nitros: old.nitros, nitroInf: old.nitroInf }); driftGear(c);
     const f = old.forward(); c.reset(old.p[0], old.p[2], Math.atan2(-f[0], -f[2]), old.p[1]);
     garApply(c, garMine(veh));
     h.car = c; if (h === humans[0]) car = c; h.draw = R.upload(d.mesh); h.dd = vehDraw(d); if (h === humans[0]) carDraw = { body: h.draw, ...vehDraw(d) }; { const rw = rimWheels(d, garMine(d.name)); if (rw) carDraw = { ...carDraw, wheels: carDraw.wheels.map((w, i) => rw[i] || w) }; } h.cam.init = h.cam.posInit = false; if (fx) fx.reset();
     try { await startSounds(lvl.name, d); } catch (e) { }
-    opt.vehicle = veh; save();
+    if (driftSwap()) opt.driftCar = veh; else opt.vehicle = veh; save();
   }
   // menú de vehículos (desde la pausa del modo libre): cuadrícula con la foto de cada uno; los del circuito, primero y marcados
   $('p_swap').onclick = async () => {
-    show('vehpick'); const cur = humans[0].car.def.name, own = await carsFor(lvl.name), all = BRR.VEHICLES.filter(n => files.has(n + '.VHC')).concat(own.filter(n => BRR.CUSTOM_CARS && BRR.CUSTOM_CARS[n])), list = own.filter(n => all.includes(n)).concat(all.filter(n => !own.includes(n)));
+    show('vehpick'); const DS = driftSwap(), cur = humans[0].car.def.name, own = DS ? [] : await carsFor(lvl.name), all = DS ? DRIFT_CARS.filter(ghostVeh) : BRR.VEHICLES.filter(n => files.has(n + '.VHC')).concat(own.filter(n => BRR.CUSTOM_CARS && BRR.CUSTOM_CARS[n])), list = own.filter(n => all.includes(n)).concat(all.filter(n => !own.includes(n)));
     $('vp_grid').innerHTML = list.map(n => `<div class="pitem${n === cur ? ' on' : ''}" tabindex="0" data-v="${n}"><img alt=""><span>${esc(VEH_NAMES[n] || n)}</span>${own.includes(n) ? '<small>★ <span>De este circuito</span></small>' : ''}</div>`).join('');
     for (const el of $('vp_grid').querySelectorAll('.pitem')) el.onclick = async () => { el.style.opacity = 0.5; try { await swapVehicle(el.dataset.v); } finally { show('pause'); togglePause(); } };
     setTimeout(() => navFocusFirst($('vehpick')), 0);
@@ -2529,7 +2532,7 @@
     if (!files) return; if (kind) gpKind = kind; const D = gpKind === 'drift', L = gpTracks(gpKind); let sel = D ? gpSelD : gpSel; if (!sel || !L.some(g => g.id === sel)) sel = L[0] && L[0].id; if (D) gpSelD = sel; else gpSel = sel;
     $('gp_title').textContent = D ? '💨 Drift' : '🏎️ Grand Prix'; $('gp_desc').textContent = D ? 'Libre y sin final: derrapa, encadena combos y bate tu récord en cada circuito.' : 'Circuitos largos inspirados en circuitos reales. En este modo todos los coches van mucho más rápido, frenan más y tienen más agarre.';
     $('gp_lapsw').hidden = $('gp_cup').hidden = D; $('gp_rowB').style.display = D ? 'none' : ''; $('gp_race').textContent = D ? '▶ Derrapar' : '▶ Carrera';
-    $('gp_tracks').innerHTML = L.map(g => `<button class="gptrack${g.id === sel ? ' on' : ''}" data-gp="${g.id}"><img src="${g.t.cover || gpPrev(g.t)}" alt=""><b data-notr>${esc(g.name)}</b><span class="small">${(g.t.len ? (g.t.len / 1000).toFixed(1) + ' km' : '')}</span></button>`).join('') || '<p class="small">No hay circuitos.</p>';
+    $('gp_tracks').innerHTML = L.map(g => `<button class="gptrack${g.id === sel ? ' on' : ''}" data-gp="${g.id}"><img src="${(BRR.GP_COVERS || {})[g.id] || g.t.cover || gpPrev(g.t)}" alt=""><b data-notr>${esc(g.name)}</b><span class="small">${(g.t.len ? (g.t.len / 1000).toFixed(1) + ' km' : '')}</span></button>`).join('') || '<p class="small">No hay circuitos.</p>';
     for (const b of $('gp_tracks').querySelectorAll('[data-gp]')) b.onclick = () => { if (D) gpSelD = b.dataset.gp; else gpSel = b.dataset.gp; gpOpen(); };
     const cs = gpCars(gpKind), cur = cs.includes(D ? opt.driftCar : opt.gpCar) ? (D ? opt.driftCar : opt.gpCar) : cs[0]; $('gp_car').innerHTML = cs.map(n => `<option value="${n}"${n === cur ? ' selected' : ''}>${VEH_NAMES[n] || n}</option>`).join('');
     $('gp_laps').value = String(opt.gpLaps || 0); $('gp_riv').value = String(opt.gpRiv || 5); $('gp_diff').value = String(opt.gpDiff || 2);
@@ -2540,7 +2543,7 @@
     else { $('gp_champ').innerHTML = opt.gpCh && opt.gpCh.done ? '<label class="row">Último campeonato</label><table>' + Object.entries(C.pts).sort((a, b) => b[1] - a[1]).map(([k, p], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}. ${k === 'me' ? 'Tú' : esc(C.names[k] || k)}</td><td>${p}</td></tr>`).join('') + '</table>' : ''; $('gp_cup').textContent = '🏆 Campeonato (' + L.length + ' circuito' + (L.length === 1 ? '' : 's') + ')'; }
     $('gpm').hidden = false; setTimeout(() => navFocusFirst($('gpm')), 0);
     // portadas al día: si su autor ha publicado una versión nueva (con otra portada), se cambia en cuanto llega
-    for (const g of L) if (!g.custom && BRR.editor) BRR.editor.builtinRefresh(g.id).then(() => BRR.editor.builtin(g.id)).then(t => { if (!t || !t.cover) return; const im = $('gp_tracks').querySelector(`[data-gp="${g.id}"] img`); if (im && im.src !== t.cover) im.src = t.cover; }).catch(() => { });
+    for (const g of L) if (!g.custom && !(BRR.GP_COVERS || {})[g.id] && BRR.editor) BRR.editor.builtinRefresh(g.id).then(() => BRR.editor.builtin(g.id)).then(t => { if (!t || !t.cover) return; const im = $('gp_tracks').querySelector(`[data-gp="${g.id}"] img`); if (im && im.src !== t.cover) im.src = t.cover; }).catch(() => { });
   }
   function gpChampRender() {
     { const C0 = opt[chK()], OLD = GP_VIEJOS; if (C0 && C0.list) C0.list = C0.list.map(i => OLD[i] ? 'brrgp-' + OLD[i] : i); }   // campeonato a medias con los circuitos de antes: sigue en los rehechos
@@ -2664,7 +2667,7 @@
       front.tracks.push({ id: BRR.editor.levelOf(t), custom: true, kind, place: t.name, view: t.cover || BRR.editor.preview(t.road, t.base), diff: 1, laps: t.laps, cars: kind === 'gp' ? GP_CARS.slice() : kind === 'drift' ? DRIFT_CARS.slice() : kind === 'kart' ? ['KART'] : b.cars || ['JEEP'], planet: 0, lon: t.lon, lat: t.lat, comment: t.desc || '',
         desc: (r.mine ? 'Tu circuito' : 'Circuito de ' + (t.author || 'la comunidad')) + ' · ' + (t.placeName || LEVEL_NAMES[BRR.envOf(t.base)] || t.base) }); }
     for (const g of [...gpTracks('gp'), ...gpTracks('drift').map(x => ({ ...x, drift: 1 })), ...gpTracks('kart').map(x => ({ ...x, kart: 1 })), ...gpTracks('kanjo').map(x => ({ ...x, kanjo: 1 })), ...gpTracks('mx').map(x => ({ ...x, mx: 1 }))]) { const lv = gpLv(g); if (front.tracks.some(x => x.id === lv)) continue;   // los de serie del Grand Prix, del drift y del karting
-      front.tracks.push({ id: lv, custom: true, builtin: true, kind: g.drift ? 'drift' : g.kart ? 'kart' : g.kanjo ? 'kanjo' : g.mx ? 'mx' : 'gp', ...(g.mx && g.t.baja ? { baja: 1 } : {}), place: g.name, view: g.t.cover || gpPrev(g.t), diff: 2, laps: g.laps, cars: g.drift ? DRIFT_CARS.slice() : g.kart ? ['KART'] : g.kanjo ? KANJO_CARS.slice() : g.mx ? ['DIRTBIKE'] : GP_CARS.slice(), planet: 0, lon: g.t.lon, lat: g.t.lat, comment: g.t.desc || '', ...(g.t.lon == null && g.place && BRR.editor.PLACES ? (P => P ? { lon: P[1], lat: P[2] } : {})(BRR.editor.PLACES.find(q => q[0] === g.place)) : {}), desc: (g.drift ? 'Drift' : g.kart ? 'Karting · ' + (g.place || '') : g.mx ? (g.t.baja ? 'Baja' : 'Motocross') + (g.t.author ? ' · pista de ' + g.t.author : '') : g.kanjo ? (g.id === 'brrkanjo-c1tokyo' ? 'Ruta C1 · 13,8 km' : g.id === 'brrkanjo-c1tokyo-in' ? 'Ruta C1 · interior · 13,8 km' : g.id === 'brrkanjo-osaka-medio' ? 'Kanjo Loop · recorrido medio · 4,9 km' : g.id === 'brrkanjo-osaka-corto' ? 'Kanjo Loop · recorrido corto · 3,3 km' : 'Kanjo Loop · 10,3 km') : 'Grand Prix') + (g.t.len ? ' · ' + (g.t.len / 1000).toFixed(1) + ' km' : '') }); }
+      front.tracks.push({ id: lv, custom: true, builtin: true, kind: g.drift ? 'drift' : g.kart ? 'kart' : g.kanjo ? 'kanjo' : g.mx ? 'mx' : 'gp', ...(g.mx && g.t.baja ? { baja: 1 } : {}), place: g.name, view: (BRR.GP_COVERS || {})[g.id] || g.t.cover || gpPrev(g.t), ...((BRR.GP_COVERS || {})[g.id] ? { viewF1: g.t.cover } : {}), diff: 2, laps: g.laps, cars: g.drift ? DRIFT_CARS.slice() : g.kart ? ['KART'] : g.kanjo ? KANJO_CARS.slice() : g.mx ? ['DIRTBIKE'] : GP_CARS.slice(), planet: 0, lon: g.t.lon, lat: g.t.lat, comment: g.t.desc || '', ...(g.t.lon == null && g.place && BRR.editor.PLACES ? (P => P ? { lon: P[1], lat: P[2] } : {})(BRR.editor.PLACES.find(q => q[0] === g.place)) : {}), desc: (g.drift ? 'Drift' : g.kart ? 'Karting · ' + (g.place || '') : g.mx ? (g.t.baja ? 'Baja' : 'Motocross') + (g.t.author ? ' · pista de ' + g.t.author : '') : g.kanjo ? (g.id === 'brrkanjo-c1tokyo' ? 'Ruta C1 · 13,8 km' : g.id === 'brrkanjo-c1tokyo-in' ? 'Ruta C1 · interior · 13,8 km' : g.id === 'brrkanjo-osaka-medio' ? 'Kanjo Loop · recorrido medio · 4,9 km' : g.id === 'brrkanjo-osaka-corto' ? 'Kanjo Loop · recorrido corto · 3,3 km' : 'Kanjo Loop · 10,3 km') : 'Grand Prix') + (g.t.len ? ' · ' + (g.t.len / 1000).toFixed(1) + ' km' : '') }); }
     if (BRR.derby && front.tracks.some(t => t.id === BRR.derby.BASE)) for (const m of BRR.derby.MAPS) { const lv = BRR.derby.levelOf(m); if (front.tracks.some(x => x.id === lv)) continue;   // Destruction Derby: sus arenas
       front.tracks.push({ id: lv, custom: true, builtin: true, kind: 'derby', place: m.name, view: m.view || (m.view = (BRR.DERBY_COVERS || {})[m.id] || BRR.derby.preview(m)), diff: 2, laps: 0, cars: derbyCars(), planet: 0, comment: '', desc: 'Destruction Derby · ' + m.desc }); }
     const ls = $('m_level'); [...ls.querySelectorAll('.cust')].forEach(o => o.remove());
@@ -2682,7 +2685,7 @@
     if (KJT.length) KJT.splice(0, KJT.length, ...KJT.filter(oneRoute));
     const main = front.tracks.filter(t => M ? t.kind === M && (!t.custom || t.builtin) : !t.custom && (qmode === 'free' || !FREE_ONLY.has(t.id))).filter(oneRoute), QK = qmode === 'quick', GPT = M || QK ? [] : front.tracks.filter(t => t.kind === 'gp' && t.builtin), CUS = QK ? [] : front.tracks.filter(t => t.custom && !t.builtin && (M ? t.kind === M : t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby'));
     const MXB = M === 'mx' ? main.filter(t => t.baja) : FR || TT ? front.tracks.filter(t => t.baja) : [],   /* (modo libre general y contrarreloj: también los mapas de baja) */ bjMap = id => String(id).replace(/-r\d+$/, ''), MXC = MXB.filter((t, i) => MXB.findIndex(u => bjMap(u.id) === bjMap(t.id)) === i);   /* baja: una tarjeta por mapa (la ruta se elige aparte) */ if (M === 'mx') main.splice(0, main.length, ...main.filter(t => !t.baja)); $('tracks_mxh').hidden = M !== 'mx' || !main.length; $('tracks_bj').innerHTML = MXC.map(t => card({ ...t, place: t.place.split(' · ')[0] }, '')).join(''); $('tracks_bjw').hidden = !MXB.length;   /* motocross: los circuitos arriba y la baja en su recuadro */
-    $('tracks').innerHTML = main.map(t => card(t, badge(t))).join(''); $('tracks_gp').innerHTML = GPT.map(t => card(t, badge(t))).join(''); $('tracks_gpw').hidden = !GPT.length; $('tracks_f1').innerHTML = F1T.map(t => card(t, '')).join(''); $('tracks_f1w').hidden = !F1T.length; $('tracks_k').innerHTML = KT.map(t => card(t, '')).join(''); $('tracks_kw').hidden = !KT.length; $('tracks_kj').innerHTML = KJT.map(t => card(t, '')).join(''); $('tracks_kjw').hidden = !KJT.length; $('tracks_dr').innerHTML = DRT.map(t => card(t, '')).join(''); $('tracks_drw').hidden = !DRT.length; $('tracks_db').innerHTML = DBT.map(t => card(t, '')).join(''); $('tracks_dbw').hidden = !DBT.length;   /* pantalla partida: los recuadros de todos los modos */
+    $('tracks').innerHTML = main.map(t => card(qmode === 'f1' ? conF1(t) : t, badge(t))).join(''); $('tracks_gp').innerHTML = GPT.map(t => card(t, badge(t))).join(''); $('tracks_gpw').hidden = !GPT.length; $('tracks_f1').innerHTML = F1T.map(t => card(conF1(t), '')).join(''); $('tracks_f1w').hidden = !F1T.length; $('tracks_k').innerHTML = KT.map(t => card(t, '')).join(''); $('tracks_kw').hidden = !KT.length; $('tracks_kj').innerHTML = KJT.map(t => card(t, '')).join(''); $('tracks_kjw').hidden = !KJT.length; $('tracks_dr').innerHTML = DRT.map(t => card(t, '')).join(''); $('tracks_drw').hidden = !DRT.length; $('tracks_db').innerHTML = DBT.map(t => card(t, '')).join(''); $('tracks_dbw').hidden = !DBT.length;   /* pantalla partida: los recuadros de todos los modos */
     $('tracks_c').innerHTML = CUS.map(t => card(t, badge(t))).join(''); $('tracks_cw').hidden = !CUS.length;
     for (const c of document.querySelectorAll('#tracks .tcard, #tracks_gp .tcard, #tracks_f1 .tcard, #tracks_k .tcard, #tracks_kj .tcard, #tracks_bj .tcard, #tracks_dr .tcard, #tracks_db .tcard, #tracks_c .tcard')) { c.tabIndex = 0; c.onclick = () => { menuBeep(); ttF1 = !!c.closest('#tracks_f1'); const gr = routeGroup(c.dataset.id), last = gr && (opt.bjRoute || {})[gr]; selectTrack(last && front.tracks.some(t => t.id === last) ? last : c.dataset.id, true); if (qmode === 'gp' || qmode === 'f1' || qmode === 'kart') gpChampRender(); }; }
     const ok = id => (routeGroup(id) && [...main, ...KJT].some(t => routeGroup(t.id) === routeGroup(id)) && front.tracks.some(t => t.id === id)) || main.some(t => t.id === id) || MXB.some(t => t.id === id) || GPT.some(t => t.id === id) || KT.some(t => t.id === id) || KJT.some(t => t.id === id) || DRT.some(t => t.id === id) || DBT.some(t => t.id === id) || CUS.some(t => t.id === id), last = M === 'gp' ? opt.gpLevel : M === 'drift' ? opt.driftLevel : M === 'kart' ? opt.kartLevel : M === 'kanjo' ? opt.kanjoLevel : M === 'mx' ? opt.mxLevel : M === 'derby' ? opt.derbyLevel : opt.level;
@@ -2917,7 +2920,7 @@
     const lv = info.level || T[0].id, t = tById(lv);
     if (front && front.world && t) { if (!globeN) { globeN = new BRR.Globe($('n_globe'), front.world); globeN.marks = globeD ? globeD.marks : []; }   // bola del mundo del circuito elegido
       const pl = t.planet > 0 && front.planets && front.planets[t.planet]; globeN.map = pl || front.world; globeN.noMarks = !!pl; if (pl) { globeN.sel = null; globeN.focus(globeN.lon + 60, 15); } else { globeN.sel = globeN.marks.find(m => m.id === t.id); globeN.focus(t.lon, t.lat); } globeN.drawn = false; globeN.start(); }
-    $('n_timg').src = (t && t.view) || ''; $('n_tname').textContent = tLabel(lv); $('n_levelinfo').textContent = t ? (t.desc || '') : '';
+    $('n_timg').src = (t && (info.crazy === 'f1' ? conF1(t) : t).view) || ''; $('n_tname').textContent = tLabel(lv); $('n_levelinfo').textContent = t ? (t.desc || '') : '';
     const n = (info.maps || []).length;
     $('n_modeinfo').textContent = (info.mode === 'list' || info.mode === 'champ') ? `Carrera ${Math.min(n, (info.idx || 0) + 1)} de ${n}` + (info.done ? ' · ¡terminado! (la siguiente empieza de nuevo)' : '') : info.mode === 'rotate' ? 'Tras cada carrera, otro circuito al azar' : info.mode === 'vote' ? 'Tras cada carrera se vota el siguiente circuito' : '';
     if (info.autoAt && !info.vote) $('n_modeinfo').textContent += ` · siguiente carrera en ${Math.max(0, Math.ceil((info.autoAt - Date.now()) / 1000))} s`;
@@ -2928,7 +2931,7 @@
     // votación
     const vt = info.vote; $('n_vote').hidden = !vt;
     if (vt) { const cnt = {}; for (const k in vt.votes || {}) cnt[vt.votes[k]] = (cnt[vt.votes[k]] || 0) + 1; const mine = (vt.votes || {})[BRR_net.id];
-      $('n_vote').innerHTML = `<label class="row">Vota el siguiente circuito · quedan ${Math.max(0, Math.ceil((vt.until - Date.now()) / 1000))} s</label>` + vt.opts.map(id => { const tt = tById(id) || { id };
+      $('n_vote').innerHTML = `<label class="row">Vota el siguiente circuito · quedan ${Math.max(0, Math.ceil((vt.until - Date.now()) / 1000))} s</label>` + vt.opts.map(id => { const t0 = tById(id) || { id }, tt = info.crazy === 'f1' ? conF1(t0) : t0;
         return `<button class="vopt${mine === id ? ' main' : ''}" data-v="${esc(id)}"><img src="${tt.view || ''}"><span>${esc(tLabel(id))}</span><b style="margin-left:auto">${cnt[id] || 0} 🗳</b></button>`; }).join('');
       for (const b of $('n_vote').querySelectorAll('[data-v]')) b.onclick = () => { sfx('BEEP4'); if (host) netVote(BRR_net.id, b.dataset.v); else BRR_net.game({ k: 'vote', map: b.dataset.v }); }; }
     // clasificación de la partida
@@ -3639,6 +3642,12 @@
   let ghosts = [];   // [{ t, veh, f: Float32Array [t, x,y,z, qx,qy,qz,qw]..., car, draw, dd, mine, name }]
   const ghostKey = (lv, veh) => 'ghost_' + lv + '_' + veh;
   const ghostMine = () => ghosts.find(g => g.mine);
+  // el fantasma es del circuito, no del coche: sale tu mejor vuelta con el coche que fuera. (En los circuitos que comparten el GP y la F1, primero los de tu modo; si no hay, el del otro)
+  const ghostVeh = v => !!v && files.has((((BRR.CUSTOM_CARS || {})[v] || {}).base || v) + '.VHC');   /* también los vehículos añadidos (van sobre uno del original) */
+  const ghostSame = (id, a, b) => !isGPLevel(id) || (a === 'F1') === (b === 'F1');
+  async function ghostBest(id, veh) { const pre = 'ghost_' + id + '_', db = await idb();
+    const L = await new Promise(ok => { const r = db.transaction('h').objectStore('h').getAll(IDBKeyRange.bound(pre, pre + '\uffff')); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
+    return L.filter(g => g && g.f && g.f.length >= 16 && g.t && (!g.lvl || g.lvl === id) && ghostVeh(g.veh) && ghostFits(g)).sort((a, b) => ghostSame(id, b.veh, veh) - ghostSame(id, a.veh, veh) || a.t - b.t)[0] || null; }
   async function ghostCar(veh) {   // coche del fantasma: el tuyo o, si es otro vehículo, cargado aparte
     const h = humans[0]; if (veh === h.car.def.name) { const c = new BRR.Car(h.car.def, lvl); c.headDraw = h.car.headDraw; return { car: c, draw: h.draw, dd: carDraw }; }
     const d = await BRR.loadVehicle(files, veh, lvl, 1); const c = new BRR.Car(d, lvl); return { car: c, draw: R.upload(d.mesh), dd: { body: null, ...vehDraw(d) } };
@@ -3649,11 +3658,13 @@
     return bad < all * .2; }
   async function ghostLoad() {
     ghosts = []; const RT = reto && reto.level === curLevelId, mode = RT ? 'ambos' : opt.ghost || 'ambos'; if (!ttMode || !humans[0] || mode === 'no') return; const veh = humans[0].car.def.name, id = RT ? reto.id : lvl.name;   /* reto semanal: siempre contra tu fantasma y el del mejor tiempo online (de la carrera entera) */
-    if (mode === 'si' || mode === 'ambos') { try { const g = await idbGet(ghostKey(id, veh)); if (g && g.f && g.f.length >= 16 && ghostFits(g)) ghosts.push({ ...g, ...(await ghostCar(veh)), i: 0, mine: true }); } catch (e) { } }
+    if (mode === 'si' || mode === 'ambos') { try { const g = await ghostBest(id, veh); if (g) ghosts.push({ ...g, ...(await ghostCar(g.veh)), i: 0, mine: true }); } catch (e) { } }
     if ((mode === 'record' || mode === 'ambos') && BRR.cloud) {   // el del primero de la clasificación online (si no eres tú)
-      (async () => { try { const L = await BRR.cloud.lbGet(id), top = (L.rows || [])[0]; if (!top || !top.pid || top.pid === BRR.cloud.id || !files.has((top.veh || '') + '.VHC')) return;
-        const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!g || (RT ? !(reto && reto.id === id) : lvl.name !== id) || !ttMode || !ghostFits(g)) return;
-        ghosts.push({ ...g, ...(await ghostCar(g.veh)), i: 0, mine: false, name: top.name }); for (const h of humans) flash(h, (RT ? 'Fantasma del mejor del reto: ' : 'Fantasma del récord: ') + (top.name || 'Piloto') + ' · ' + fmt(g.t), 3, 'stunt'); } catch (e) { } })();
+      (async () => { try { const L = await BRR.cloud.lbGet(id), all = (L.rows || []).filter(r => r.pid), same = all.filter(r => ghostSame(id, r.veh, veh)), rows = (same.length ? same : all).filter(r => ghostVeh(r.veh));
+        if (!rows.length || rows[0].pid === BRR.cloud.id) return; const still = () => ttMode && humans[0] && (RT ? reto && reto.id === id : lvl.name === id);
+        for (const [n, top] of rows.filter(r => r.pid !== BRR.cloud.id).slice(0, 4).entries()) {   /* si el primero no llegó a subir su fantasma, el siguiente que lo tenga */
+          const g = await BRR.cloud.ghostGet(id, top.veh, top.pid); if (!still()) return; if (!g || !ghostFits(g)) continue; const gc = await ghostCar(g.veh); if (!still()) return;
+          ghosts = ghosts.filter(x => x.mine); ghosts.push({ ...g, ...gc, i: 0, mine: false, name: top.name }); for (const h of humans) flash(h, (n ? 'Fantasma de ' : RT ? 'Fantasma del mejor del reto: ' : 'Fantasma del récord: ') + (top.name || 'Piloto') + ' · ' + fmt(g.t), 3, 'stunt'); return; } } catch (e) { } })();
     }
   }
   function ghostRecord(h) {   // después de la lógica de carrera de ese fotograma
@@ -3666,17 +3677,21 @@
     if (RT) { const tot = h.race.t, Rr2 = h.gRec || []; h.gRec = []; const c = h.car; Rr2.push(tot, c.p[0], c.p[1], c.p[2], c.q[0], c.q[1], c.q[2], c.q[3]); const key = ghostKey(reto.id, c.def.name), old = await idbGet(key).catch(() => null);   // reto: el fantasma es la carrera entera
       const ref = ghosts.find(g => !g.mine) || ghostMine(); if (ref && ref.t) { const d = tot - ref.t; setTimeout(() => flash(h, (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + ' s · ' + (ref.mine === false ? 'mejor del reto' : 'tu fantasma'), 2.5, d < 0 ? 'stunt' : ''), 1600); }
       if (Rr2.length < 16 || Rr2[0] > 1 || (old && old.t && tot >= old.t)) return; const g = { t: tot, veh: c.def.name, lvl: reto.id, f: new Float32Array(Rr2), date: Date.now() };
-      try { await idbSet(key, g); } catch (e) { } try { if (BRR.cloud) BRR.cloud.ghostPut(reto.id, c.def.name, { ...g, name: opt.netName || 'Piloto' }); } catch (e) { } return; }
+      try { await idbSet(key, g); } catch (e) { } try { if (BRR.cloud) BRR.cloud.ghostPut(reto.id, c.def.name, { ...g, name: opt.netName || 'Piloto' }); } catch (e) { } await ghostNew(g); return; }
     const Rr = h.gRec || []; h.gRec = [];
     const c = h.car; Rr.push(lapTime, c.p[0], c.p[1], c.p[2], c.q[0], c.q[1], c.q[2], c.q[3]);
-    const mine = ghostMine() || { t: (await idbGet(ghostKey(lvl.name, c.def.name)).catch(() => null) || {}).t };
-    const ref = ghosts.find(g => !g.mine) || mine; if (ref && ref.t) { const d = lapTime - ref.t; setTimeout(() => flash(h, (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + ' s · ' + (ref.mine === false ? 'récord' : 'fantasma'), 2.2, d < 0 ? 'stunt' : ''), 1600); }
+    const mine = { t: (await idbGet(ghostKey(lvl.name, c.def.name)).catch(() => null) || {}).t };   /* (se guarda la mejor de cada coche; en pantalla, la mejor del circuito) */
+    const ref = ghosts.find(g => !g.mine) || ghostMine() || mine; if (ref && ref.t) { const d = lapTime - ref.t; setTimeout(() => flash(h, (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + ' s · ' + (ref.mine === false ? 'récord' : 'fantasma'), 2.2, d < 0 ? 'stunt' : ''), 1600); }
     if (Rr.length < 16 || Rr[0] > 1 || (mine && mine.t && lapTime >= mine.t)) return;
     const g = { t: lapTime, veh: c.def.name, lvl: lvl.name, f: new Float32Array(Rr), date: Date.now() };
     try { await idbSet(ghostKey(lvl.name, c.def.name), g); } catch (e) { }
     try { if (BRR.cloud) BRR.cloud.ghostPut(lvl.name, c.def.name, { ...g, name: opt.netName || 'Piloto' }); } catch (e) { }
     if (opt.ghost === 'no' || opt.ghost === 'record') return;
-    const old = ghostMine(); ghosts = ghosts.filter(x => !x.mine); ghosts.push({ ...g, ...(old ? { car: old.car, draw: old.draw, dd: old.dd } : await ghostCar(c.def.name)), i: 0, mine: true });
+    await ghostNew(g);
+  }
+  async function ghostNew(g) {   // tu fantasma pasa a ser esta vuelta, si mejora la que se veía
+    const old = ghostMine(); if (old && ghostSame(g.lvl, old.veh, g.veh) && old.t <= g.t) return; const same = old && old.veh === g.veh ? { car: old.car, draw: old.draw, dd: old.dd } : await ghostCar(g.veh);
+    ghosts = ghosts.filter(x => !x.mine); ghosts.push({ ...g, ...same, i: 0, mine: true });
   }
   function ghostFrame() {   // coloca cada fantasma en el tiempo de la vuelta actual
     if (!ghosts.length || !humans[0]) return; const rc = humans[0].race, RT = reto && reto.level === curLevelId, t = rc.phase === 'race' ? (RT ? rc.t : rc.t - rc.lapStart) : 0;
@@ -3873,7 +3888,7 @@
   setTimeout(retoPodium, 15000);
   async function retoOpen() {
     const w = retoWeek(); if (!w) return; $('reto').hidden = false; const left = w.ends - Date.now(), d = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
-    $('rt_body').innerHTML = `<img class="rtimg" alt="" src="${(w.track && w.track.view) || ''}"><div class="rtgrid"><span>Circuito</span><b data-notr>${esc(tname(w.track))}${w.track && w.track.custom ? '' : ' · ' + esc(w.level)}</b><span>Vehículo</span><b>${esc(VEH_NAMES[w.veh] || w.veh)}</b><span>Vueltas</span><b>${w.laps} (cuenta el tiempo total)</b>
+    $('rt_body').innerHTML = `<img class="rtimg" alt="" src="${(w.track && (w.veh === 'F1' ? conF1(w.track) : w.track).view) || ''}"><div class="rtgrid"><span>Circuito</span><b data-notr>${esc(tname(w.track))}${w.track && w.track.custom ? '' : ' · ' + esc(w.level)}</b><span>Vehículo</span><b>${esc(VEH_NAMES[w.veh] || w.veh)}</b><span>Vueltas</span><b>${w.laps} (cuenta el tiempo total)</b>
       <span>Condiciones</span><b><span>${HORA_N[w.hora]}</span> · <span>${CLIMA_N[w.clima]}</span></b><span>Termina en</span><b>${d} d ${hh} h</b></div><label class="row">Clasificación del reto</label><table class="lbt" id="rt_lb"><tr><td>Cargando…</td></tr></table>`;
     setTimeout(() => navFocusFirst($('reto')), 0);
     try { const L = await BRR.cloud.lbGet(w.id), me = BRR.cloud.id, mine = lbLocal(w.id).map(r => ({ ...r, pid: me })), by = new Map(); for (const r of (L.rows || []).concat(mine)) { const k = (r.pid || r.name) + '|' + (r.veh || ''); const o = by.get(k); if (!o || r.lap < o.lap) by.set(k, r); } const rows = [...by.values()].sort((a, b) => a.lap - b.lap).slice(0, 10);
