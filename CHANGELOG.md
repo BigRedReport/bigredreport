@@ -8,6 +8,14 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.6**
+- Neon lights: real light under the car, on any ground, bridge or tunnel. The garage shows it in the shape of the car.
+- Destruction Derby: planks, steel plates and striped edges, no more flickering where pieces cross, and much less smoke.
+- Helicopter: in Germany, Norway and Hawaii you now fly through the tunnels, like your rivals.
+- New "Distant detail" option: with a good graphics card, trees, objects and shadows no longer change quality in view.
+- Kanjo: road surface with tyre tracks, patches and joints.
+- Menu: animated smoke background that never repeats, and moving left with a gamepad is fixed.
+
 **What's new in 1.8.5**
 - San Francisco: the map the 1995 game left unfinished (CITY3), in free roam, with two ramps, cable cars and the bridge in the distance.
 - Kanjo: 11 new kinds of traffic vehicles, new textures and more precise steering. Records are kept.

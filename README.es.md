@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Tráiler oficial** (5 dic 2026): los circuitos y vehículos de 1995 con día, noche, lluvia, niebla y nieve, los menús nuevos y todos los modos nuevos. [Míralo en YouTube](https://www.youtube.com/watch?v=ObykvqRhwmQ).
+- **1.8.6:** neones de verdad, nuevo aspecto de Destruction Derby, helicóptero por los túneles, más detalle a lo lejos y fondo de menú nuevo.
 - **1.8.5:** San Francisco, tráfico y dirección nuevos en el Kanjo, rivales que usan las rampas y muchos arreglos en los mapas originales.
 - **1.8.2:** mucho más rápido, con menos espera al cargar y menos memoria.
 - **1.8.1:** garaje rediseñado, semáforos de salida que funcionan, Marte y Venus completos y cascos nuevos.
