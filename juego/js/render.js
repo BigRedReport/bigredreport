@@ -30,7 +30,7 @@ in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec3 rp; in vec4 lp; in f
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
 uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW; uniform vec3 smC;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
-uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief; uniform float gdet;
+uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform float kjt; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief; uniform float gdet;
 out vec4 o;
 float lum3(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -113,6 +113,13 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   bool anm=false; if(useTex==2 && animN>0 && c.a<0.99){ anm=true; int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
   // normal: suave si la malla la trae (terreno), si no la de la cara
   bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(rp),dFdy(rp))); if(dot(n,rp)>0.) n=-n; }
+  /* Kanjo: asfalto con grano y parches, hormigón con juntas y chorretones, pantallas acanaladas y azulejo en los túneles (eran colores lisos). kjt 1: autopista */
+  if(kjt>0. && useTex==0){ float l=lum3(c.rgb), px=length(fwidth(rp)), f1=1.-smoothstep(.012,.06,px), f2=1.-smoothstep(.08,.5,px); if(l<.6){
+    if(n.y>.6){ vec2 q=wp.xz; float g=vnoise(q*41.)*.55+vnoise(q*mat2(.8,.6,-.6,.8)*19.)*.45-.5, m=vnoise(q*.22)*.55+vnoise(q*.9+7.)*.45-.5; c.rgb*=1.+g*.75*f1+m*.38*f2; float gr=abs(vnoise(q*.55+vnoise(q*2.1)*.9)-.5); c.rgb*=1.-.22*f1*(1.-smoothstep(.002,.008,gr))*step(.52,vnoise(q*.09+3.)); }
+    else if(abs(n.y)<.4){ vec2 q=vec2(abs(n.x)>abs(n.z)?wp.z:wp.x,wp.y); float w=max(px*1.3,.008);
+      if(c.r>c.b*1.8){ vec2 u=q/vec2(.62,.31), e=abs(fract(u)-.5); u.x+=.0; vec2 dl=(.5-e)*vec2(.62,.31); float li=1.-smoothstep(w*.5,w*1.5,min(dl.x,dl.y)); c.rgb*=(1.+(hsh(floor(u))-.5)*.16*f2)*(1.-li*.34*f2)*(1.+(vnoise(q*vec2(1.7,.35))-.5)*.3); }
+      else if(c.b>c.r*1.15){ float x=abs(fract(q.x*2.2)-.5)*2.; c.rgb*=1.+(smoothstep(.15,.5,x)-.55)*.42*f2; float j=abs(fract(q.y/.93)-.5)*.93; c.rgb*=1.-.3*f2*(1.-smoothstep(w,w*2.,j)); c.rgb*=1.+(vnoise(q*vec2(2.3,.3))-.5)*.25; }
+      else { float s1=vnoise(q*vec2(3.1,.28))*.6+vnoise(q*vec2(9.,.9))*.4-.5, j=abs(fract(q.x/2.4)-.5)*2.4; c.rgb*=(1.+s1*.55*f2)*(1.+(vnoise(q*23.)-.5)*.3*f1)*(1.-.35*f2*(1.-smoothstep(w,w*2.2,j))); } } } }
   float d=length(wp-cam); vec3 rgb; vec2 sag=vec2(0.); float slv=0., sbr=0., slg=0., sle=0.; bool hs2=su>0.&&mode==1&&(useTex==2||useTex==0||su>1.5)&&glow==0.&&(useTex==2||su>1.5||vn.y>.2)&&suelo(c.rgb,n,d,sag,slv,sbr,slg,sle); if(!hs2&&anm&&mode==1&&c.r>c.b*2.2&&c.r>c.g*1.1){ slv=1.; }   /* (con el suelo de 1995, la lava son sus colores animados) */ bool wg=gdet>1.5 && mode==1 && n.y>.96 && azulw(c.rgb)>.5; if(gdet>0. && !hs2 && gdet!=2.25 && mode==1 && !wg && d<170.) c.rgb=gdetail(c.rgb,d);
   /* texturas con volumen: relieve sacado del brillo de la propia textura (lo claro sobresale) y grano fino en el suelo; se apaga a lo lejos */
   if(relief>0. && mode==1 && useTex>=1 && gloss<=0. && glow==0. && !hs2 && !wg && !(vwat>0.5 && wpx)){ float fd=1.-smoothstep(30.,110.,d);
@@ -173,7 +180,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
       this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm', 'iP', 'iR']); gl.vertexAttrib3f(4, 0, 0, 0); gl.vertexAttrib4f(5, 0, 0, 0, 1); gl.vertexAttrib4f(6, 1, 0, 1, 0);
-      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'smC', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
+      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'smC', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'kjt', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
       // pase de sombras (solo profundidad, con recorte por transparencia para árboles y vallas)
       this.dpr = prog(gl, `#version 300 es
 in vec3 p; in vec2 uv; in vec4 iP; in vec4 iR; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(vec3(iR.x*p.x-iR.y*p.z,p.y,iR.y*p.x+iR.x*p.z)*iP.w+iP.xyz,1.); }`,
@@ -503,7 +510,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       this.plan = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([r, s]) => { const q = [0, 1, 2, 3].map(j => VP[j * 4 + 3] + s * VP[j * 4 + r]), l = Math.hypot(q[0], q[1], q[2]) || 1; return q.map(v => v / l); });
       gl.uniform3fv(U.cam, camPos); gl.uniform1f(U.far, far); gl.uniform3fv(U.fogc, fogc); gl.uniform1i(U.T, 0); gl.uniform1f(U.layK, this.layers === false ? 0 : 1);
       gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * (this.shB ? this.shB.h : this.shadowRange) / this.shadowSize); gl.uniform3fv(U.smC, this.shC || [0, 0, 2]);
-      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
+      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.kjt, 0); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
       gl.uniform3fv(U.L, this.L); gl.uniform3fv(U.sunC, this.sunC || [1, 1, 1]); gl.uniform3fv(U.skyC, this.skyC || [.8, .8, .8]); gl.uniform3fv(U.gndC, this.gndC || [.4, .4, .4]);
       gl.uniform1f(U.glow, 0); const tnow = performance.now() / 1000; gl.uniform1f(U.time, tnow % 3600);
       const PA = this.palAnim; gl.uniform1i(U.animN, PA ? PA.n : 0); if (PA) { gl.uniform3fv(U.animPal, PA.cols); gl.uniform1f(U.animStep, Math.floor(tnow * PA.rate) % PA.n); }
@@ -522,6 +529,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
     drawCarBody(batches, W, k = 0) { const U = this.U, gl = this.gl; gl.uniform1f(U.relief, 0); gl.uniform1f(U.gloss, k); this.draw(batches, W); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.relief, this.relief || 0); }   // coches: sin relieve (los logos quedaban abultados)
     // lo de dentro del coche: siempre por delante del mundo (franja propia de profundidad: z0 más cerca que z1) y con su propia proyección para que nada cercano se recorte
     cabin(VP, z0, z1, fn) { const gl = this.gl; gl.uniformMatrix4fv(this.U.VP, false, VP); gl.depthRange(z0, z1); fn(); gl.depthRange(0, 1); }
+    detalleKJ(v) { this.gl.useProgram(this.pr); this.gl.uniform1f(this.U.kjt, v); }   // texturas de la autopista del Kanjo, solo mientras se dibuja
     drawGlow(batches, W, g = 1) { this.gl.uniform1f(this.U.glow, g); this.draw(batches, W); this.gl.uniform1f(this.U.glow, 0); }
     // ¿se ve este trozo? (campo de visión y distancia)
     seVe(e) { const c = e.c, p = this.plan, o = this.camP; if (!p || !o) return true; if (Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) - e.r > Math.min(e.max, this.farP || 1e9)) return false; for (const q of p) if (q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] < -e.r) return false; return true; }

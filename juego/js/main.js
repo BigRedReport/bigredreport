@@ -4292,7 +4292,7 @@
     });
   }
   let lastDraw = 0;
-  function kjDibuja(pos, far) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - pos[0], q.c[2] - pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); }
+  function kjDibuja(pos, far) { if (nuevos() && R.mode) R.detalleKJ(1); for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - pos[0], q.c[2] - pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.detalleKJ(0); R.drawGlow(trackKanjo.city, undefined, 1.15); }
   function frame(t) {
     requestAnimationFrame(frame);
     const lim = +opt.fpslim || 0; if (lim && t - lastDraw < 1000 / lim - 1.5) return; lastDraw = t;   // límite de FPS
