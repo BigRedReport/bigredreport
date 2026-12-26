@@ -544,7 +544,7 @@
           const rw = gar ? rimWheels(d, { ...gar, paint }) : null;   // garaje: llantas
           if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
           // carrocería + ruedas (en su sitio, apoyadas) + piezas decorativas (hélices, orugas, timones)
-          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.dx != null ? w.dx : w.c[0], (w.dy ?? w.c[1]) + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.dz ?? w.c[2]]) } : null).filter(Boolean);
+          const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT((a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]])(gar && gar.camber > 0 ? Math.sign(w.c[0]) * Math.min(12, gar.camber) * Math.PI / 180 : 0).map(r => r.map(v => v * (d.wheelK || 1))), [w.dx != null ? w.dx : w.c[0], (w.dy ?? (w.dk1 ? w.dy0 + (w.c[1] - w.dy0) * w.dk1 : w.c[1])) + (gar && gar.low > 0 ? Math.min(0.1, gar.low / 100) : 0), w.dz ?? w.c[2]]) } : null).filter(Boolean);
           for (const x of d.decoParts) parts.push({ b: R.upload(x.mesh), W: BRR.M4.fromRT(x.R, x.p) });
           // tamaño y centro: lo que ocupa el modelo entero (carrocería, ruedas y piezas sueltas), para que salga entero y centrado en cualquier miniatura
           const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], caja = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i++) { const k = i % 3, v = g.pos[i] + o[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } };
@@ -1203,7 +1203,7 @@
       const fake = { pal: BRR.pal6((colk && !/^RIG/i.test(String(level)) ? A.get(colk) : (await files.archive('ALWAYS.WAP')).get('DEFAULT.COL')).subarray(0, 768)), find: n => A.get(n) || null };
       const gar = { ...garCfg(veh), rim, paint }, d = await BRR.loadVehicle(files, veh, fake, team, { paint: hexRGB(paint), gar }), rw = rimWheels(d, gar);
       if (!R.L) R.setEnvironment([-0.35, 0.75, 0.55], [0.62, 0.7, 0.82]);
-      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.dy ?? w.c[1], w.dz ?? w.c[2]] : w.c) } : null).filter(Boolean);
+      const parts = d.wheels.map((w, i) => d.wheelMeshes[i] ? { b: (rw && rw[i]) || R.upload(d.wheelMeshes[i]), W: BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(r => r.map(v => v * (d.wheelK || 1))), w.dx != null ? [w.dx, w.dy ?? (w.dk1 ? w.dy0 + (w.c[1] - w.dy0) * w.dk1 : w.c[1]), w.dz ?? w.c[2]] : w.c) } : null).filter(Boolean);
       let ext = Math.max(d.box.h[0], d.box.h[2]); for (const g of d.mesh.groups.values()) for (let i = 0; i < g.pos.length; i += 3) ext = Math.max(ext, Math.abs(g.pos[i]), Math.abs(g.pos[i + 2]));
       up = { body: R.upload(d.mesh), parts, len: ext * 2 }; splThumbCache.set(key, up); if (splThumbCache.size > 40) splThumbCache.delete(splThumbCache.keys().next().value); }
     return up; }
@@ -3149,7 +3149,7 @@
     }
     c.W.forEach((w, i) => {
       const wd = dd.wheels[i]; if (!wd) return;
-      const cc = [w.dx != null ? w.dx : w.c[0], w.dy != null ? w.dy : w.c[1] + 0.3 - w.len, w.dz != null ? w.dz : w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
+      const cc = [w.dx != null ? w.dx : w.c[0], w.dy != null ? w.dy : w.dk1 ? w.dy0 + (w.c[1] + 0.3 - w.len - w.dy0) * w.dk1 : w.c[1] + 0.3 - w.len, w.dz != null ? w.dz : w.c[2]];   /* (dx: motos, la rueda se dibuja en el centro) */
       const sa = -stV * (w.steerK != null ? w.steerK : w.steer ? 1 : 0) * (c.def.steerVis || 1), cs = Math.cos(sa), sn = Math.sin(sa), cx = Math.cos(w.spin * (w.dk || 1)), sx = Math.sin(w.spin * (w.dk || 1));
       const WK = c.def.wheelK || 1, Ry = [[cs * WK, 0, sn * WK], [0, WK, 0], [-sn * WK, 0, cs * WK]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];   // (wheelK: ruedas dibujadas más grandes en los coches que lo piden)
       if (camb) { const a = Math.sign(w.c[0]) * camb, ca = Math.cos(a), sa2 = Math.sin(a); R.draw(wd, BRR.M4.fromRT(mm3(Rm, mm3(Ry, mm3([[ca, -sa2, 0], [sa2, ca, 0], [0, 0, 1]], Rx))), V.add(cp, BRR.mv(Rm, cc)))); return; }

@@ -16,16 +16,17 @@
 in vec3 p; in vec2 uv; in vec3 col; in float lay; in vec3 nrm; in vec4 iP; in vec4 iR; uniform mat4 VP; uniform mat4 W; uniform mat4 LVP; uniform vec3 cam; uniform float layK;
 // iP, iR: sitio, tamaño, giro y tono de cada copia (bosque.js); en lo demás, valores neutros
 vec3 gira(vec3 v){ return vec3(iR.x*v.x-iR.y*v.z,v.y,iR.y*v.x+iR.x*v.z); }
-out vec2 vuv; out vec3 vcol; out vec3 wp; out vec4 lp; out float vwat; out vec3 vn; out float vo;
+out vec2 vuv; out vec3 vcol; out vec3 wp; out vec3 rp; out vec4 lp; out float vwat; out vec3 vn; out float vo;
 void main(){ vec4 w=W*vec4(gira(p)*iP.w+iP.xyz,1.); vo=p.z*.26+p.x*.12; vn=mat3(W)*gira(nrm); vuv=uv; vcol=col*iR.z;
   if(lay<-5.){ vec3 tc0=cam-w.xyz; tc0.y=0.; vec3 r=normalize(cross(vec3(0.,1.,0.),tc0)+vec3(1e-5,0.,0.)); w.xyz+=r*nrm.x+vec3(0.,nrm.y,0.); vn=normalize(tc0+vec3(0.,1e-4,0.)); }   // sprites: de cara a la cámara
-  wp=w.xyz; lp=LVP*w; vwat=(lay<-0.5&&lay>-5.)?1.:0.;
+  wp=w.xyz; rp=(iP.w==1.&&iP.x==0.&&iP.y==0.&&iP.z==0.&&lay>=-5.) ? mat3(W)*gira(p)+(W[3].xyz-cam) : w.xyz-cam;   // sitio respecto a la cámara: números pequeños, para que las cuentas de cerca no pierdan decimales (salían puntitos)
+  lp=LVP*w; vwat=(lay<-0.5&&lay>-5.)?1.:0.;
   // capas: caras coplanarias posteriores se acercan un poco a la cámara (sustituye al orden de pintado del original)
   vec3 tc=cam-w.xyz; float d=length(tc); if(lay>0.) w.xyz+=tc/max(d,1e-3)*lay*layK*(0.003+d*0.00035);
   gl_Position=VP*w; }`;
       const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec4 lp; in float vwat; in vec3 vn;
+in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec3 rp; in vec4 lp; in float vwat; in vec3 vn;
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
 uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW; uniform vec3 smC;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
@@ -89,7 +90,7 @@ bool suelo(inout vec3 c, inout vec3 n, float d, out vec2 ag, out float lv, out f
   int ta=gT[a], tb=gT[b];
   /* cada pared se pinta de frente (por el eje al que mira) y las cuestas mezclan suelo y pared: ni estirones ni remolinos */
   float wy=smoothstep(.56,.80,abs(n.y)), bx=smoothstep(.38,.62,abs(n.x)/max(abs(n.x)+abs(n.z),1e-4)); bool pa=wy<.5; int da=(ta==1||ta==2)?4:ta, db=(tb==1||tb==2)?4:tb;
-  vec3 dX=dFdx(wp), dY=dFdy(wp); vec4 ma=vec4(.5), mb2=ma; vec3 ga=vec3(0.), gb=ga; if(ta<8) suMat(ta,da,wy,bx,dX,dY,ma,ga); if(wb>.04 && tb<8) suMat(tb,db,wy,bx,dX,dY,mb2,gb); if(!pa){ da=ta; db=tb; }
+  vec3 dX=dFdx(rp), dY=dFdy(rp); vec4 ma=vec4(.5), mb2=ma; vec3 ga=vec3(0.), gb=ga; if(ta<8) suMat(ta,da,wy,bx,dX,dY,ma,ga); if(wb>.04 && tb<8) suMat(tb,db,wy,bx,dX,dY,mb2,gb); if(!pa){ da=ta; db=tb; }
   vec3 ka=gC[a], kb=gC[b]; if(su>1.5){ vec3 fo=texture(T,vuv+j*gR.zw*1.4,1.6).rgb; float lf=lum3(fo); float hd=step(2.5,su); fo=mix(vec3(lf),fo,.85+hd*.1)*((.45+(lf-.45)*(.62+hd*.28))/max(lf,.05)); ka=mix(ka,fo,.45+hd*.43); kb=mix(kb,fo,.45+hd*.43); }   /* motocross: la foto del mapa da el tono */
   vec3 ca=ka*ma.x*2., cb=kb*mb2.x*2.; bool ig=ta==tb && ta<8;
   float s=max(ig?.35:.07,px*.35), m=wb>.04?smoothstep(-s,s,wa-wb+(ig?0.:(ma.w-mb2.w)*.55*cer*(1.-duro*.7))):1.; if(ig) m=mix(.5,1.,clamp((wa-wb)/.6,0.,1.));
@@ -111,13 +112,13 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   // colores animados del original (palanim): el alfa guarda la posición en el ciclo
   bool anm=false; if(useTex==2 && animN>0 && c.a<0.99){ anm=true; int i=int(floor(c.a*255.+.5))-200; if(i>=0 && i<animN){ c.rgb=animPal[(i+animN-int(animStep))%animN]; } c.a=1.; }
   // normal: suave si la malla la trae (terreno), si no la de la cara
-  bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(wp),dFdy(wp))); if(dot(n,cam-wp)<0.) n=-n; }
+  bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(rp),dFdy(rp))); if(dot(n,rp)>0.) n=-n; }
   float d=length(wp-cam); vec3 rgb; vec2 sag=vec2(0.); float slv=0., sbr=0., slg=0., sle=0.; bool hs2=su>0.&&mode==1&&(useTex==2||useTex==0||su>1.5)&&glow==0.&&(useTex==2||su>1.5||vn.y>.2)&&suelo(c.rgb,n,d,sag,slv,sbr,slg,sle); if(!hs2&&anm&&mode==1&&c.r>c.b*2.2&&c.r>c.g*1.1){ slv=1.; }   /* (con el suelo de 1995, la lava son sus colores animados) */ bool wg=gdet>1.5 && mode==1 && n.y>.96 && azulw(c.rgb)>.5; if(gdet>0. && !hs2 && gdet!=2.25 && mode==1 && !wg && d<170.) c.rgb=gdetail(c.rgb,d);
   /* texturas con volumen: relieve sacado del brillo de la propia textura (lo claro sobresale) y grano fino en el suelo; se apaga a lo lejos */
   if(relief>0. && mode==1 && useTex>=1 && gloss<=0. && glow==0. && !hs2 && !wg && !(vwat>0.5 && wpx)){ float fd=1.-smoothstep(30.,110.,d);
     if(fd>0.){ vec2 e=3./vec2(textureSize(T,0));
       vec2 g=vec2(lum3(texture(T,vuv+vec2(e.x,0.)).rgb)-lum3(texture(T,vuv-vec2(e.x,0.)).rgb), lum3(texture(T,vuv+vec2(0.,e.y)).rgb)-lum3(texture(T,vuv-vec2(0.,e.y)).rgb));
-      vec3 dpx=dFdx(wp), dpy=dFdy(wp); vec2 dtx=dFdx(vuv), dty=dFdy(vuv); vec3 p2=cross(dpy,n), p1=cross(n,dpx);
+      vec3 dpx=dFdx(rp), dpy=dFdy(rp); vec2 dtx=dFdx(vuv), dty=dFdy(vuv); vec3 p2=cross(dpy,n), p1=cross(n,dpx);
       vec3 Tt=p2*dtx.x+p1*dty.x, Bt=p2*dtx.y+p1*dty.y; float iv=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12));
       n=normalize(n-(g.x*Tt+g.y*Bt)*iv*relief*fd*(ter?3.2:2.2));
       if(ter){ float dn=vnoise(wp.xz*2.3)*.55+vnoise(wp.xz*7.7)*.3+vnoise(wp.xz*21.)*.15; c.rgb*=1.+(dn-.5)*.3*relief*fd; } } }
