@@ -6,7 +6,7 @@
   try { R = new BRR.Renderer(canvas); } catch (e) { $('err').textContent = e.message; return; }
 
   // ---------- opciones ----------
-  const DEF = { autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
+  const DEF = { det: 'auto', autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
   let opt = { ...DEF };
   // perfiles: cada uno guarda sus ajustes, récords, campeonato y estadísticas aparte (claves con @perfil)
   let PROF = ''; try { PROF = localStorage.getItem('brr_profile') || ''; } catch (e) { }
@@ -48,6 +48,7 @@
     for (const k of ['noNew', 'noDents', 'noNeon', 'cabin', 'hmini', 'hpos', 'htimes', 'hnitro', 'hmsg', 'hnames', 'hhelp', 'spatial', 'autopause']) { const el = $('o_' + k); el.checked = !!opt[k]; el.onchange = () => { opt[k] = el.checked; save(); applyHud(); }; }
     { const el = $('o_hudsc'); el.value = opt.hudsc; const sv = () => $('o_hudsc_v').textContent = opt.hudsc + '%'; sv(); el.oninput = () => { opt.hudsc = +el.value; sv(); save(); applyHud(); }; }
     for (const b of document.querySelectorAll('.otabs button')) b.onclick = () => { for (const x of document.querySelectorAll('.otabs button')) x.classList.toggle('on', x === b); for (const pg of document.querySelectorAll('.opage')) pg.hidden = pg.dataset.op !== b.dataset.ot; };
+    $('o_det').value = opt.det; $('o_det').onchange = () => { opt.det = $('o_det').value; save(); detalle(0); };
     R.fxaa = opt.aa === '1'; R.ssao = opt.ssao === 'no' ? 0 : 1; R.relief = opt.relief === 'no' ? 0 : 1; R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9;
     for (const k of ['filter', 'cam']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; if (k === 'filter') { R.setFilterAll(opt.filter); BRR.texHD = opt.filter !== 'nearest'; } if (k === 'cam') for (const h of humans) { h.camMode = null; h.cam.init = h.cam.posInit = false; } save(); }; }
     $('o_light').value = opt.light; $('o_light').onchange = () => { opt.light = $('o_light').value; R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0); save(); };
@@ -79,6 +80,9 @@
   // Resolución automática, estable: baja enseguida si de verdad va lento y sube con mucha calma. Si al subir vuelve a ir lento, recuerda que ese tamaño no lo aguanta y no lo reintenta en un buen rato
   // (antes subía y bajaba cada segundo y medio toda la carrera). La meta es 60, o menos si el jugador ha puesto un límite de FPS o su pantalla va a menos.
   const AR = { lo: 0, hi: 0, skip: 0, cap: 1, capT: 0, upT: 0, best: 0, base: null };
+  // detalle a lo lejos: con una gráfica buena, los árboles, los objetos pequeños y las sombras se ven completos desde mucho más lejos (sin cambios de calidad a la vista)
+  const GPU_BUENA = (() => { try { const g = R.gl, e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); return /RTX|GTX (9[78]|1[06])|RX (5[78]|[6-9]\d)\d|Arc\W.*[AB]\d{3}|Apple M\d/i.test(n); } catch (e) { return false; } })();
+  let detBajo = false; function detalle(menos) { if (menos !== undefined) detBajo = !!menos; const m = opt.det === 'max' || (opt.det !== 'normal' && GPU_BUENA && !DECK && !detBajo); R.detK = m ? 2 : 1; R.bosqueK = m ? 8 : 1; R.trozoK = m ? 1e3 : 1; R.setShadows(R.mode ? opt.shadows : 0); }
   function autoRes(f) {
     if (document.hidden || f < 3) return; const now = performance.now() / 1000, lim = +opt.fpslim || 0;
     if (AR.skip > 0) { AR.skip--; return; }                                   // lo de justo después de cambiar o de cargar no cuenta
@@ -86,6 +90,7 @@
     if (AR.capT && now > AR.capT) { AR.cap = 1; AR.capT = 0; }
     AR.lo = f < goal * 0.86 ? AR.lo + 1 : Math.max(0, AR.lo - 1); AR.hi = f >= goal * 0.965 ? AR.hi + 1 : 0;
     const set = v => { v = Math.round(v * 100) / 100; if (v === dyn) return; dyn = v; dynDirty = true; AR.lo = AR.hi = 0; AR.skip = 2; };
+    if (AR.lo >= 3 && opt.det === 'auto' && R.detK > 1) { detalle(1); AR.lo = 0; AR.skip = 2; return; }   // antes de perder nitidez, menos detalle a lo lejos
     if (AR.lo >= 3 && dyn > 0.5) {                                            // 1,5 s por debajo: bajar de golpe lo que haga falta
       if (AR.base != null && dyn < AR.base && f < AR.fBase * 1.07) { set(AR.base); AR.base = null; AR.lockT = now + 150; return; }   // bajar no ha servido (lo que va justo es el procesador, no la gráfica): se devuelve la nitidez
       if (now < (AR.lockT || 0)) { AR.lo = 0; return; }
@@ -1050,10 +1055,10 @@
   function navMove(dir) {
     const root = navRoot(); if (!root) return; const L = navList(root); if (!L.length) return;
     let cur = document.activeElement; if (!L.includes(cur)) { navFocus(L[0]); return; }
-    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, med = (dir === 'up' || dir === 'down' ? a.height : a.width) / 2; let best = null, bs = 1e9;
     for (const e of L) { if (e === cur) continue; const b = e.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
       const along = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx, side = dir === 'up' || dir === 'down' ? Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.15 : Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.6;   // (cuenta el hueco entre los dos, no la distancia entre centros: así no se salta los controles estrechos)
-      if (along <= 4) continue; const sc = along + side * 2.2; if (sc < bs) { bs = sc; best = e; } }
+      if (along <= 12) continue; const sc = along + side * 2.2 + (along < med ? 1500 : 0);   /* lo que de verdad está a ese lado va primero: la tarjeta elegida se desplaza unos píxeles y la de debajo parecía quedar a su izquierda (no se podía volver) */ if (sc < bs) { bs = sc; best = e; } }
     if (best) { navFocus(best); sfx('BEEP3'); }
   }
   function navAdjust(el, d) {   // izquierda/derecha cambian selects y deslizadores
@@ -1328,6 +1333,7 @@
       for (const m of [lvl.mesh, lvl.meshN, lvl.terrainMesh]) if (m) { m.groups.clear(); m.textures.clear(); }   // ya están en la tarjeta gráfica: se libera la copia (100-200 MB en los mapas grandes)
       if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo) ? new BRR.Ambiente(lvl, R) : null;
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
+      detalle();
       R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
       // jugadores humanos: el equipo elegido para J1 y los siguientes colores para los demás
       $('phuds').innerHTML = ''; humans = [];
