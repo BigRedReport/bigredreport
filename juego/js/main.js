@@ -431,7 +431,7 @@
     HOVERBIKE: { seat: [0.5, 0.38], grip: [0.23, 0.6, 0.02], foot: [0.21, 0.2, 0.42], lean: 0.5, knee: 0.4, toe: -0.35 },
     KART: { seat: [-0.585, 0.19], grip: [0.118, -0.345, -0.18], foot: [0.12, -0.56, -0.62], lean: -0.2, knee: 0.25, elbow: 0.7, toe: 0.7 },
     F1: { seat: [-0.555, 0.02], grip: [0.12, -0.2, -0.56], foot: [0.09, -0.4, -1.0], lean: -0.25, knee: 0.15, elbow: 0.5, toe: 0.7 },
-    MOWER: { seat: [0.86, 0.8], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
+    MOWER: { seat: [0.71, 0.82], grip: [0.14, 1.0, 0.33], foot: [0.24, 0.38, 0.46], lean: 0, knee: 0.35 } };
   const riderT = def => { const T = def && RIDER[def.name]; if (!T || !def.esc) return T; const s = def.esc([0, T.seat[0], T.seat[1]]); return { ...T, seat: [s[1], s[2]], grip: def.esc(T.grip), foot: def.esc(T.foot) }; };   // (vehículos a escala)
   // articulaciones de los dos cuerpos del juego (hombro, codo, puño, cadera, rodilla y tobillo), en las unidades del modelo y contando la altura desde arriba
   const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };

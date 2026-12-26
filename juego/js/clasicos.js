@@ -292,6 +292,7 @@
     if (/^(HELI|COPTER)$/.test(name)) d.decoParts = spin.map((x, i) => ({ ...x, mesh: i ? blades(pal, 4, 0.42, 0.04, G, WHT, 0.05) : blades(pal, name === 'HELI' ? 2 : 3, 2.1, 0.085, G, YEL, 0.09) }));
     else if (name === 'UFO') d.decoParts = spin.map((x, i) => ({ ...x, mesh: blades(pal, 6, 0.95, 0.09, i ? P : [0.5, 0.52, 0.56], WHT, 0.12) }));
     else if (name === 'HOVCAR') d.decoParts = [...spin.map(x => ({ ...x, mesh: blades(pal, 5, 0.9, 0.09, G, YEL, 0.12) })), ...d.decoParts.filter(x => !x.spin).map(x => { const K = kit(pal, P, GL); K.hull([[0.18, 0.02], [0.62, 0.008]].map(([z, w]) => [[-w, -0.78, z], [w, -0.78, z], [w, 0.55, z], [-w, 0.55, z]]), P); K.hull([[0.3, 0.022], [0.6, 0.012]].map(([z, w]) => [[-w, 0.12, z], [w, 0.12, z], [w, 0.26, z], [-w, 0.26, z]]), WHT); return { ...x, p: [x.p[0], x.p[1] - 0.1, x.p[2] - 0.05], mesh: K.mb }; })];
+    else if (name === 'MOWER') { d.decoParts = []; for (const sx of [-1, 1]) for (const z of [-0.36, 0.86]) d.decoParts.push({ spin: (sx * (z > 0 ? 1 : -1)) * 34, R: [[1, 0, 0], [0, 0, 1], [0, -1, 0]], p: [sx * 0.68, 0.235, z], mesh: blades(pal, 3, 0.26, 0.032, G, YEL, 0.045) }); }
     else if (name === 'JEEP') { d.decoParts = d.decoParts.map(x => ({ ...x, R: [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], mesh: wheel(pal, 0.29, 0.1, 'campo', P) })); }
     else d.decoParts = [];
     d.clasico = true; return true; };
