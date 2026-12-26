@@ -30,7 +30,7 @@ in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec3 rp; in vec4 lp; in f
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
 uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW; uniform vec3 smC;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
-uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform float kjt; uniform float detK; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief; uniform float gdet;
+uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform float kjt; uniform float detK; uniform int nN; uniform vec4 nP[8]; uniform vec4 nF[8]; uniform vec4 nR[8]; uniform vec3 nC[8]; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief; uniform float gdet;
 out vec4 o;
 float lum3(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -40,6 +40,10 @@ float azulw(vec3 c){ return step(c.r*1.55,c.b)*step(c.g*1.03,c.b)*step(c.b,c.g*1
 /* ruido con su pendiente (x: valor; yz: derivadas), para las olas */
 vec3 dnoise(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*f*(f*(f*6.-15.)+10.), du=30.*f*f*(f*(f-2.)+1.); float a=hsh(i), b=hsh(i+vec2(1,0)), c=hsh(i+vec2(0,1)), e=hsh(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y, du*(vec2(b,c)-a+(a-b-c+e)*u.yx)); }
 /* faros: focos que alumbran hacia delante (de noche, con niebla o lluvia) */
+/* neones bajo el coche: cuatro tubos alrededor de los bajos que iluminan lo que haya debajo y a los lados (terreno, puentes, túneles, autopista…) y un poco los faldones y las ruedas */
+vec3 neon(vec3 rgb, vec3 alb, vec3 n){ for(int i=0;i<8;i++){ if(i>=nN) break; vec3 v=wp-nP[i].xyz; if(dot(v,v)>30.) continue; vec3 F=nF[i].xyz, D=nR[i].xyz, U=cross(F,D); float y=dot(v,U), gap=max(0.,-y-.35); if(y>.4) continue;
+    vec2 h=vec2(nR[i].w,nF[i].w), q=abs(vec2(dot(v,D),dot(v,F)))-h+.28; float e=length(max(q,0.))+min(max(q.x,q.y),0.)-.28, s=.42+gap*.55, k=e>0.?exp(-e*e/(s*s))*.62+.38*exp(-e/(s*1.1)):mix(.62,1.,exp(e/.30));
+    k*=(1.-smoothstep(1.3,1.9,e))*(1.-smoothstep(.0,.30,y))*mix(1.,.45,smoothstep(-.14,-.02,y))/(1.+gap*gap*1.6)*mix(.45,1.,clamp(abs(dot(n,U)),0.,1.)); float t=k*nP[i].w; vec3 c=nC[i]*(.42+.85*lum3(alb)); rgb=mix(rgb,c+rgb*.22,min(.94,t))+nC[i]*max(0.,t-.6)*.22; } return rgb; }
 vec3 headl(vec3 n){ vec3 s=vec3(0.); for(int i=0;i<16;i++){ if(i>=hlN) break; vec3 v=wp-hlP[i].xyz; float dd=length(v); if(dd>48.) continue; vec3 l=v/max(dd,.01);
   float cone=smoothstep(.78,.94,dot(l,hlD[i].xyz)); float att=hlD[i].w*cone/(1.+dd*dd*.010); float ty=hlP[i].w; vec3 hc=ty<.5?vec3(1.,.94,.8):ty<1.5?vec3(.86,.93,1.08):ty<2.5?vec3(1.,.96,.88):vec3(1.,.8,.38); s+=hc*att*(max(dot(n,-l),0.)*.75+.25); } return s; }
 float shadow(vec3 n){
@@ -136,10 +140,10 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
     if(vuv.y>.5){ vec3 dr=normalize(wp-cam); vec2 q=vec2(atan(dr.z,dr.x)*420.,dr.y*380.); vec2 cq=fract(q); float on=step(.60,hsh(floor(q)))*step(.22,cq.x)*step(cq.x,.78)*step(.25,cq.y)*step(cq.y,.75); float no=1.-smoothstep(.45,.85,lum3(sunC)); r=mix(r,vec3(1.,.78,.42),on*no*a*1.1); r*=1.-on*(1.-no)*.10; }
     o=vec4(r,1.); return; }
   if(glow>8.2&&glow<8.3){ /* aurora: cortinas de luz */ float h=vuv.x, n1=vnoise(vec2(vuv.y*3.+time*.12,time*.05)), n2=vnoise(vec2(vuv.y*26.-time*.25,h*1.2)); float a=smoothstep(0.,.12,h)*pow(1.-h,1.5)*(.25+.95*n1)*(.55+.6*n2); float no=1.-smoothstep(.45,.85,lum3(sunC)); o=vec4(vcol*mix(1.,1.25,no),a*mix(.40,.95,no)/max(1.,fogK)); return; }
-  if(glow>0.){ float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(c.rgb*glow,fogc,f*.7),1.); return; }   // luces: sin sombreado
+  if(glow>0.){ float f=clamp((d-far*.55)/(far*.45),0.,1.); vec3 g=c.rgb*glow; if(nN>0&&kjt>0.) g=neon(g,c.rgb,n); o=vec4(mix(g,fogc,f*.7),1.); return; }   // luces: sin sombreado
   if(glow<-2.5){ o=vec4(c.rgb,-glow-3.); return; }   /* haces de luz (checkpoints del motocross): color plano translúcido */
   if(glow<0.){ float l=.62+.38*abs(dot(n,normalize(vec3(.4,.85,.3)))); bool gold=glow<-1.&&glow>=-2.5; o=vec4(mix(c.rgb*l,gold?vec3(1.,.82,.3):vec3(.62,.86,1.),.45),gold?-glow-1.:-glow); return; }   /* fantasma: translúcido azulado */
-  if(mode==0){ float l=.66+.34*abs(dot(n,normalize(vec3(.4,.85,.3)))); rgb=c.rgb*l;
+  if(mode==0){ float l=.66+.34*abs(dot(n,normalize(vec3(.4,.85,.3)))); rgb=c.rgb*l; if(nN>0) rgb=neon(rgb,c.rgb,n);
     float f=clamp((d-far*.55)/(far*.45),0.,1.); o=vec4(mix(rgb,fogc,f),1.); return; }
   // agua: oleaje de varios tamaños, reflejo del cielo según el ángulo, destellos del sol, fondo claro y espuma en la orilla y ondas de lluvia
   if(hs2 ? sag.x>.5 : ((vwat>0.5 && wpx) || wg)){ vec2 q=wp.xz; float t=time, px=length(fwidth(q)); vec2 g=vec2(0.); vec2 fl=q; float fr=.32, am=.30;   /* solo en los píxeles con color de agua (las baldosas de la orilla tienen arena y hierba que no deben ondular) */
@@ -176,11 +180,12 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   if(ven>0.){ float no=1.-smoothstep(.45,.85,lum3(sunC)); float q=hsh(floor(wp.xz*.35)+floor(wp.y*.3)); rgb=mix(rgb,mix(vec3(1.,.74,.36),vec3(.86,.90,.95),step(.8,q))*(.62+.5*lum3(c.rgb)),ven*no*(.55+.45*q)); }   /* ventanas encendidas */
   if(slg>0.) rgb+=(c.rgb*.8+.05)*vec3(1.,.27,.05)*slg*mix(1.5,.75,clamp(lum3(sunC),0.,1.))*(.88+.12*sin(time*1.7+wp.x*.2));   /* resplandor de la lava en el suelo de alrededor */
   if(slv>0.) rgb=mix(rgb,lavaC(wp.xz,d,sle,ndl*sh),slv);
+  if(nN>0) rgb=neon(rgb,c.rgb,n);
   // niebla atmosférica + desvanecido al final de la distancia de dibujado
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
       this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm', 'iP', 'iR']); gl.vertexAttrib3f(4, 0, 0, 0); gl.vertexAttrib4f(5, 0, 0, 0, 1); gl.vertexAttrib4f(6, 1, 0, 1, 0);
-      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'smC', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'kjt', 'detK', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
+      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'smC', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'kjt', 'detK', 'nN', 'nP', 'nF', 'nR', 'nC', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
       // pase de sombras (solo profundidad, con recorte por transparencia para árboles y vallas)
       this.dpr = prog(gl, `#version 300 es
 in vec3 p; in vec2 uv; in vec4 iP; in vec4 iR; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(vec3(iR.x*p.x-iR.y*p.z,p.y,iR.y*p.x+iR.x*p.z)*iP.w+iP.xyz,1.); }`,
@@ -510,7 +515,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       this.plan = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([r, s]) => { const q = [0, 1, 2, 3].map(j => VP[j * 4 + 3] + s * VP[j * 4 + r]), l = Math.hypot(q[0], q[1], q[2]) || 1; return q.map(v => v / l); });
       gl.uniform3fv(U.cam, camPos); gl.uniform1f(U.far, far); gl.uniform3fv(U.fogc, fogc); gl.uniform1i(U.T, 0); gl.uniform1f(U.layK, this.layers === false ? 0 : 1);
       gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * (this.shB ? this.shB.h : this.shadowRange) / this.shadowSize); gl.uniform3fv(U.smC, this.shC || [0, 0, 2]);
-      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.kjt, 0); gl.uniform1f(U.detK, this.detK || 1); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
+      { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.kjt, 0); gl.uniform1f(U.detK, this.detK || 1); { const N = this.neones || [], m = Math.min(8, N.length); gl.uniform1i(U.nN, m); if (m) { const P = new Float32Array(32), F = new Float32Array(32), D = new Float32Array(32), C = new Float32Array(24); for (let i = 0; i < m; i++) { const q = N[i]; P.set([...q.p, q.k], i * 4); F.set([...q.f, q.l], i * 4); D.set([...q.r, q.w], i * 4); C.set(q.c, i * 3); } gl.uniform4fv(U.nP, P); gl.uniform4fv(U.nF, F); gl.uniform4fv(U.nR, D); gl.uniform3fv(U.nC, C); } this.neones = null; } gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
       gl.uniform3fv(U.L, this.L); gl.uniform3fv(U.sunC, this.sunC || [1, 1, 1]); gl.uniform3fv(U.skyC, this.skyC || [.8, .8, .8]); gl.uniform3fv(U.gndC, this.gndC || [.4, .4, .4]);
       gl.uniform1f(U.glow, 0); const tnow = performance.now() / 1000; gl.uniform1f(U.time, tnow % 3600);
       const PA = this.palAnim; gl.uniform1i(U.animN, PA ? PA.n : 0); if (PA) { gl.uniform3fv(U.animPal, PA.cols); gl.uniform1f(U.animStep, Math.floor(tnow * PA.rate) % PA.n); }

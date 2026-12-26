@@ -557,11 +557,16 @@
           const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], caja = (mb, o) => { for (const g of mb.groups.values()) for (let i = 0; i < g.pos.length; i++) { const k = i % 3, v = g.pos[i] + o[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } };
           caja(d.mesh, [0, 0, 0]); d.wheels.forEach((w, i) => { if (d.wheelMeshes[i]) caja(d.wheelMeshes[i], [w.dx ?? w.c[0], w.dy ?? w.c[1], w.dz ?? w.c[2]]); }); for (const x of d.decoParts) caja(x.mesh, x.p);
           const cen = [0, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], ext = Math.max(-lo[0], hi[0], (hi[2] - lo[2]) / 2, (hi[1] - lo[1]) / 2 * 1.55, Math.hypot(hi[0] - lo[0], hi[2] - lo[2], (hi[1] - lo[1]) * 1.3) * .44);
-          up = { body: R.upload(d.mesh), parts, len: ext * 2, cen };
+          up = { body: R.upload(d.mesh), parts, len: ext * 2, cen, suelo: lo[1], bz: d.box.c[2], bw: d.box.h[0], bl: d.box.h[2] };
           vehCache.set(key, up);
         }
         const cv = document.createElement('canvas');
-        return { frame: (a, px = 192) => { const all = [...up.body]; R.thumb(all, { size: px, yaw: a, pitch: px > 192 ? -0.26 : -0.32, dist: up.len * 2.1, target: up.cen, canvas: cv, parts: up.parts }); return cv; } };
+        return { frame: (a, px = 192) => { const all = [...up.body]; R.thumb(all, { size: px, yaw: a, pitch: px > 192 ? -0.26 : -0.32, dist: up.len * 2.1, target: up.cen, canvas: cv, parts: up.parts }); return cv; },
+          // neón en el suelo, con la misma forma y la misma vista que el coche: g, dibujo; x, y, sz: dónde está la imagen del coche
+          neon: (a, g, x, y, sz, col, k) => { const P = -0.26, D = up.len * 2.1, T = up.cen, e = [Math.sin(a) * Math.cos(P) * D, -Math.sin(P) * D, Math.cos(a) * Math.cos(P) * D], f = V.norm(V.mul(e, -1)), rt = V.norm(V.cross(f, [0, 1, 0])), u = V.cross(rt, f), F = 1 / Math.tan(.25);
+            const pr = (X, Z) => { const q = [X - e[0], up.suelo - T[1] - e[1], Z + up.bz - T[2] - e[2]], w = V.dot(q, f); return [x + sz * (.5 + V.dot(q, rt) / w * F / 2), y + sz * (.5 - V.dot(q, u) / w * F / 2)]; };
+            g.save(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = col; const n = 40; for (let i = 0; i < n; i++) { const o = -.15 + .9 * (i / (n - 1)) ** 1.25, W = up.bw + o, L = up.bl + o, r0 = Math.min(W, .3 + Math.max(0, o)); g.globalAlpha = Math.min(1, .085 * k * (1.02 - i / n) ** 1.3); g.beginPath();
+              for (const [cx, cz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let j = 0; j <= 6; j++) { const t = (a0 + j / 6) * Math.PI / 2, q = pr(cx * (W - r0) + Math.cos(t) * r0, cz * (L - r0) + Math.sin(t) * r0); g.lineTo(q[0], q[1]); } g.closePath(); g.fill(); } g.restore(); } };
       },
       start: cfg => { fromOrig = true; if (orig.st.logo != null && typeof opt.logo !== 'string') opt.logo = orig.st.logo; if (orig.st.char != null && orig.st.char !== opt.char) { opt.char = orig.st.char; delete opt.head; delete opt.body; } tourMode = cfg.tourn; opt.rivals = cfg.rivals; opt.diff = cfg.diff; opt.players = cfg.players; save();
         if (audio) { audio.stopNarration(); } crazyPick = 'normal'; startRace(cfg.level, cfg.veh, cfg.team, 0, cfg.players); },
@@ -3957,16 +3962,10 @@
     if (!c || !G) return; G = BRR.garLimpia(c.def.name, G); c.gar = G; if (G.turboCol && hexRGB(G.turboCol)) c._tint = hexRGB(G.turboCol).map(x => x / 255);
     { const nc = G.neonCol === 'carro' ? carCol(c) : G.neonCol || '#00e5ff'; c.neon = G.neon === 'si' && hexRGB(nc) ? hexRGB(nc).map(x => x / 255) : null; }   /* 'carro': del color del coche */ c.lightT = { blanca: 1, intermedia: 2, amarilla: 3 }[G.lightCol] || 0; c.neonK = Math.max(0.1, Math.min(1.4, (G.neonInt ?? 70) / 100));
   }
-  function neonFrame() {   // neones: luz de color bajo la carrocería (como los coches tuneados)
-    if (opt.noNeon) return;   /* opción «Sin neones»: no se ven los de nadie */
-    for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { if (!c || !c.neon || c.out || camDist(c.p) > 120) continue; const b = c.def.box, R = visR(c), y = b.c[1] - b.h[1] + 0.12, pul = (c.neonK ?? 0.7) / 0.7;   // luz fija (sin destellos); la intensidad se elige en el garaje
-      // mancha de luz en el suelo (rectángulo algo más grande que el coche, pegado al terreno) y un brillo en los bajos
-      const rt = BRR.mv(R, [1, 0, 0]), fw = BRR.mv(R, [0, 0, 1]), cc = V.add(c.p, BRR.mv(R, [0, 0, b.c[2]])), W = b.h[0] * 2.0, L = b.h[2] * 1.45;
-      const pt = (sx, sz) => { const q = V.add(cc, V.add(V.mul(rt, sx * W), V.mul(fw, sz * L))); return [q[0], lvl.terrain(q[0], q[2]) + 0.1, q[2]]; };
-      if (Math.abs(c.p[1] - lvl.terrain(c.p[0], c.p[2])) < 2.5) { fx.glowQuad([pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)], [c.neon[0], c.neon[1], c.neon[2], 0.5 * pul]);
-        fx.glowQuad([pt(-0.6, -0.75), pt(0.6, -0.75), pt(0.6, 0.75), pt(-0.6, 0.75)], [c.neon[0], c.neon[1], c.neon[2], 0.35 * pul]); }
-      for (const [x, z] of [[-b.h[0] * 0.8, b.c[2]], [b.h[0] * 0.8, b.c[2]]]) fx.glow(V.add(c.p, BRR.mv(R, [x, y, z])), [c.neon[0], c.neon[1], c.neon[2], 0.5 * pul], 0.5); }
-  }
+  // neones: luz de color bajo la carrocería (la pinta el sombreador sobre lo que haya debajo). Los ocho coches más cercanos a la cámara
+  function neonFrame(cam) { const L = []; if (!opt.noNeon) for (const c of [...humans.map(h => h.car), ...rivals.map(r => r.car)]) { if (!c || !c.neon || c.out || !c.def.box) continue; const d = Math.hypot(c.p[0] - cam[0], c.p[1] - cam[1], c.p[2] - cam[2]); if (d > 160) continue;   /* opción «Sin neones»: no se ven los de nadie */
+      const b = c.def.box, R = visR(c); L.push({ d, p: V.add(c.p, BRR.mv(R, [b.c[0] || 0, b.c[1] - b.h[1] + .12, b.c[2]])), f: BRR.mv(R, [0, 0, 1]), r: BRR.mv(R, [1, 0, 0]), l: Math.max(.35, b.h[2] - .12), w: Math.max(.22, b.h[0] - .06), c: c.neon, k: (c.neonK ?? .7) / .7 * (1 - Math.max(0, d - 110) / 50) }); }
+    R.neones = L.sort((a, b) => a.d - b.d).slice(0, 8); }
   // vista previa del garaje: el coche elegido girando (se puede girar arrastrando), con los cambios aplicados al momento
   let grThumb = null, grKey = '', grA = 0.7, grRun = false, grDrag = null, grTab = 'ruedas', grRimT = 0;
   async function garPreview() {
@@ -3975,7 +3974,7 @@
     if (!grRun) { grRun = true; const step = () => { if ($('garage').hidden) { grRun = false; return; }
         if (grThumb) { if (grDrag == null) grA += 0.012; const cv = $('gr_car'), g = cv.getContext('2d'), im = grThumb.frame(grA, 640); g.clearRect(0, 0, cv.width, cv.height); const sz = Math.min(cv.width, cv.height * 1.3); g.drawImage(im, (cv.width - sz) / 2, (cv.height - sz) / 2, sz, sz);
           const N = garMine(garSel), luz = (c, a, r) => { const gr = g.createRadialGradient(0, 0, 4, 0, 0, cv.width * r); gr.addColorStop(0, c + a); gr.addColorStop(1, c + '00'); g.globalCompositeOperation = 'destination-over'; g.save(); g.translate(cv.width / 2, cv.height * 0.74); g.scale(1, 0.34); g.fillStyle = gr; g.fillRect(-cv.width, -cv.height * 2, cv.width * 2, cv.height * 4); g.restore(); g.globalCompositeOperation = 'source-over'; };
-          if (N.neon === 'si') { const nc = !N.neonCol ? '#00e5ff' : /^#[0-9a-f]{6}$/i.test(N.neonCol) ? N.neonCol : /^#[0-9a-f]{6}$/i.test(N.paint || '') ? N.paint : (TEAM[opt.team || 1] || {}).c || '#00e5ff'; luz(nc, Math.round(90 + (N.neonInt ?? 70)).toString(16).padStart(2, '0'), 0.44); } else luz('#000000', '88', 0.4); }
+          if (N.neon === 'si') { const nc = !N.neonCol ? '#00e5ff' : /^#[0-9a-f]{6}$/i.test(N.neonCol) ? N.neonCol : /^#[0-9a-f]{6}$/i.test(N.paint || '') ? N.paint : (TEAM[opt.team || 1] || {}).c || '#00e5ff'; grThumb.neon(grA, g, (cv.width - sz) / 2, (cv.height - sz) / 2, sz, nc, .35 + (N.neonInt ?? 70) / 108); } else luz('#000000', '88', 0.4); }
         setTimeout(() => requestAnimationFrame(step), 40); }; step(); }
   }
   { const cv = $('gr_car'); cv.onpointerdown = e => { grDrag = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) { } }; cv.onpointermove = e => { if (grDrag == null) return; grA += (e.clientX - grDrag) * 0.012; grDrag = e.clientX; }; cv.onpointerup = cv.onpointercancel = () => { grDrag = null; }; }
@@ -4335,7 +4334,7 @@
       for (const h of humans) { h.race.update(dt, h.car); handleEvents(h); ghostRecord(h); } ghostFrame();
       for (const r of rivals) { if (r.remote || r.car.out) continue; r.race.update(dt, r.car); r.race.ev.length = 0; }
       if (netRace) netFrame(dt);
-      updatePositions(dt); crazyFrame(dt); { const dbOn = !!(crazy && crazy.mode === 'derby'); if (!dbOn && (!$('dbs_btn').hidden || !$('dbstats').hidden)) { $('dbs_btn').hidden = true; $('dbstats').hidden = true; } if (dbOn) for (const gp of pads()) { const b8 = !!(gp.buttons[13] && gp.buttons[13].pressed); if (b8 && !dbPadPrev[gp.index]) derbyStats($('dbstats').hidden); dbPadPrev[gp.index] = b8;   /* clasificación: cruceta abajo (Select es la cámara) */ } } kartFrame(dt); crazySirens(); neonFrame(); smokeFrame(dt); rpRecord(dt); if (netRace) { crazyNetHits(); crazyNetSend(dt); } for (const c of realCars) c.hitBy = null;   // los choques de este fotograma ya se han usado
+      updatePositions(dt); crazyFrame(dt); { const dbOn = !!(crazy && crazy.mode === 'derby'); if (!dbOn && (!$('dbs_btn').hidden || !$('dbstats').hidden)) { $('dbs_btn').hidden = true; $('dbstats').hidden = true; } if (dbOn) for (const gp of pads()) { const b8 = !!(gp.buttons[13] && gp.buttons[13].pressed); if (b8 && !dbPadPrev[gp.index]) derbyStats($('dbstats').hidden); dbPadPrev[gp.index] = b8;   /* clasificación: cruceta abajo (Select es la cámara) */ } } kartFrame(dt); crazySirens(); smokeFrame(dt); rpRecord(dt); if (netRace) { crazyNetHits(); crazyNetSend(dt); } for (const c of realCars) c.hitBy = null;   // los choques de este fotograma ya se han usado
       if (kjLibre && humans[0] && humans[0].race.phase === 'race') { const h0 = humans[0]; h0.kjKm = (h0.kjKm || 0) + Math.abs(h0.car.speed()) * dt / 1000; if (h0.kjKm >= 50) achUnlock('kj_libre'); }
       if (humans[0] && humans[0].race.phase === 'race') { const h0 = humans[0]; if (h0.race.t > 8 && order.length >= 4 && h0.pos === order.length) h0.wasLast = true; if (freeMode && (h0.freeT = (h0.freeT || 0) + dt) > 300) achUnlock('libre');
         { const c0 = h0.car, W = c0.W || []; if (c0.def.agile && W.length >= 2) { const fr = W.filter(w => w.steer), bk = W.filter(w => !w.steer), f = c0.forward(); if (fr.length && bk.length && !fr.some(w => w.contact) && bk.some(w => w.contact) && f[1] > 0.3) { if ((h0.whT = (h0.whT || 0) + dt) >= 3) achUnlock('mx_caballito'); } else h0.whT = 0; } }   /* caballito: rueda de delante en el aire y la de detrás en el suelo */ statAcc.km += Math.abs(humans[0].car.speed()) * dt / 1000; statAcc.t += dt; statAcc.veh = humans[0].car.def.name; }
@@ -4376,6 +4375,7 @@
         R.shadowEnd();
       }
       cabVP = [BRR.M4.mul(BRR.M4.persp(fov, aspect, 0.05, 60), view), BRR.M4.mul(proj, view)]; R.viewRect = [vx, vy, vw, vh];
+      neonFrame(cam.pos);
       R.begin(cam.pos, view, proj, far, lvl.sky, true);
       R.draw(statics); R.draw(terrainB); if (trackKanjo) kjDibuja(cam.pos, far);
       R.cieloDetras(() => { if (ambi) ambi.fondo(cam.pos, far); if (horizonB) R.drawGlow(horizonB, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], cam.pos), 0.6); });   // el cielo, las montañas lejanas y la Tierra, solo donde no hay nada delante
