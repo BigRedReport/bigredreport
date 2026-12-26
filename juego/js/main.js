@@ -1312,8 +1312,8 @@
         trackMerge = trackMerge.filter(o => !/^(VALLA|NEUMAT|BARRERA)$/.test(o.n) || near(o.x, o.z) > half + 0.8); }
       // motocross: árboles, cactus, palmeras y piedras con los modelos nuevos (salvo si se han elegido los de siempre); el choque es el mismo
       if (cT && cT.mx && cT._img && cT._img.suelo) trackMerge = trackMerge.filter(o => !/^(MXT_|PALMERA|CACTUS)/.test(o.n) || !cT._img.suelo.agua(o.x, o.z));   // ningún árbol dentro del mar
-      { const nv = cT && cT.mx && BRR.MN.arbol && BRR.Bosque ? trackMerge.filter(o => BRR.Bosque.vale(o.n)) : []; for (const o of nv) o.nuevo = 1;
-        bosque = nv.length ? new BRR.Bosque(R, nv.map(o => ({ ...o, y: lvl.terrain(o.x, o.z) + (o.y || 0) })), n => { const P = procKit(n).mb.groups.get('COLOR').pos; let r = 0; for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i], P[i + 2])); return r; }) : null; }
+      { const nv = cT && (cT.mx || cT.hd) && BRR.MN.arbol && BRR.Bosque ? trackMerge.filter(o => BRR.Bosque.vale(o.n)) : []; for (const o of nv) o.nuevo = 1;
+        bosque = nv.length ? new BRR.Bosque(R, nv.map(o => ({ ...o, y: lvl.terrain(o.x, o.z) + (o.y || 0) })), n => { const P = procKit(n).mb.groups.get('COLOR').pos; let r = 0, h = 0; for (let i = 0; i < P.length; i += 3) { r = Math.max(r, Math.hypot(P[i], P[i + 2])); h = Math.max(h, P[i + 1]); } return [r, h]; }) : null; }
       trackFences = buildMerged(trackMerge); trackMerge = [];
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
       if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx || cT.mx) continue;   /* (motocross: sin pórticos; los checkpoints son haces de luz, ver cpBeams) */ const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);

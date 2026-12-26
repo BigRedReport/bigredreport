@@ -90,7 +90,7 @@ bool suelo(inout vec3 c, inout vec3 n, float d, out vec2 ag, out float lv, out f
   /* cada pared se pinta de frente (por el eje al que mira) y las cuestas mezclan suelo y pared: ni estirones ni remolinos */
   float wy=smoothstep(.56,.80,abs(n.y)), bx=smoothstep(.38,.62,abs(n.x)/max(abs(n.x)+abs(n.z),1e-4)); bool pa=wy<.5; int da=(ta==1||ta==2)?4:ta, db=(tb==1||tb==2)?4:tb;
   vec3 dX=dFdx(wp), dY=dFdy(wp); vec4 ma=vec4(.5), mb2=ma; vec3 ga=vec3(0.), gb=ga; if(ta<8) suMat(ta,da,wy,bx,dX,dY,ma,ga); if(wb>.04 && tb<8) suMat(tb,db,wy,bx,dX,dY,mb2,gb); if(!pa){ da=ta; db=tb; }
-  vec3 ka=gC[a], kb=gC[b]; if(su>1.5){ vec3 fo=texture(T,vuv+j*gR.zw*1.4,1.6).rgb; float lf=lum3(fo); fo=mix(vec3(lf),fo,.85)*((.45+(lf-.45)*.62)/max(lf,.05)); ka=mix(ka,fo,.45); kb=mix(kb,fo,.45); }   /* motocross: la foto del mapa da el tono */
+  vec3 ka=gC[a], kb=gC[b]; if(su>1.5){ vec3 fo=texture(T,vuv+j*gR.zw*1.4,1.6).rgb; float lf=lum3(fo); float hd=step(2.5,su); fo=mix(vec3(lf),fo,.85+hd*.1)*((.45+(lf-.45)*(.62+hd*.28))/max(lf,.05)); ka=mix(ka,fo,.45+hd*.43); kb=mix(kb,fo,.45+hd*.43); }   /* motocross: la foto del mapa da el tono */
   vec3 ca=ka*ma.x*2., cb=kb*mb2.x*2.; bool ig=ta==tb && ta<8;
   float s=max(ig?.35:.07,px*.35), m=wb>.04?smoothstep(-s,s,wa-wb+(ig?0.:(ma.w-mb2.w)*.55*cer*(1.-duro*.7))):1.; if(ig) m=mix(.5,1.,clamp((wa-wb)/.6,0.,1.));
   /* agua: se aparta para pintarla con su propio efecto */
@@ -531,7 +531,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
         if (!b.vao || (b.esf && !this.seVe(b.esf))) continue;   // (malla ya liberada, o fuera de la vista)
         const pt = b.partes && b.partes.length ? b.partes : null; if (pt ? !pt.some(okV) : W && b.rad && this.fuera(b.rad, W)) continue;
         gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : b.tex._tin ? 4 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && (b.tex._keep || b.tex._plano) && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
-        const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, su.foto ? 2 : 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
+        const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, su.foto ? 1 + su.foto : 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
         gl.bindVertexArray(b.vao); if (pt) this.dibujaPartes(pt, okV); else { let g = b; if (W && b.rad && (b.lig || b.att) && Math.hypot(W[12] - this.camP[0], W[13] - this.camP[1], W[14] - this.camP[2]) > this.lejosK) { g = this.ligera(b) || b; if (g !== b) gl.bindVertexArray(g.vao); } gl.drawArrays(gl.TRIANGLES, 0, g.n); } if (flat) gl.uniform1f(this.U.relief, this.relief); if (su) gl.uniform1f(this.U.su, 0);
       }
