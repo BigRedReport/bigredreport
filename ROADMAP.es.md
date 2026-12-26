@@ -270,4 +270,5 @@ Fallos y mejoras encontrados probando la 0.13. Se van tachando según se arregla
 - [x] Mapas de motocross con árboles, piedras, suelos y agua nuevos (1.7.2)
 - [x] Vallas, anuncios y señales de los mapas originales bien colocados y mejorados (1.8)
 - [x] Garaje rediseñado, semáforos de salida con el 3, 2, 1, y edificios y puentes de Marte y Venus (1.8.1)
+- [x] Rendimiento, tiempos de carga y memoria (1.8.2)
 - [ ] Ideas: modo fútbol (tipo Rocket League)

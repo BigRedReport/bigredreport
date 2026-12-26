@@ -8,6 +8,13 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.2**
+- Performance: only what you can see is drawn, scenery shadows are kept and refreshed as you move, and distant cars use a light version. In our tests, 1.2 to 2.6 times faster depending on the track, with the same picture.
+- Loading: custom tracks load in about half the time, without the "Looking for the latest version" wait.
+- Memory: about half on the big tracks.
+- 3D editor: no more errors with a gamepad connected.
+- Collisions and records stay the same.
+
 **What's new in 1.8.1**
 - Redesigned garage: a big view of the car that you can drag to spin, sections, rims with thumbnails, colours in plain sight, and "Random", "Stock" and "Copy to all vehicles" buttons. Only the changes that suit each vehicle are shown.
 - Start lights: red, amber and green with the 3-2-1 on the 20 original maps that have them, and on the track editor's gantry too.

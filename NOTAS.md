@@ -7,6 +7,13 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.2**
+- Rendimiento: solo se dibuja lo que se ve, las sombras del escenario se guardan y se rehacen al avanzar, y los coches lejanos usan una versión ligera. En nuestras pruebas, entre 1,2 y 2,6 veces más rápido según el circuito, con la misma imagen.
+- Carga: los circuitos propios cargan en cerca de la mitad de tiempo, sin la espera de «Buscando la última versión».
+- Memoria: cerca de la mitad en los circuitos grandes.
+- Editor 3D: ya no da errores con un mando conectado.
+- Los choques y los récords son los mismos.
+
 **Novedades de la 1.8.1**
 - Garaje rediseñado: vista grande del coche que se gira arrastrando, apartados, llantas con miniatura, colores a la vista y botones «Al azar», «De serie» y «Copiar a todos los vehículos». Solo aparecen los cambios que le van a cada vehículo.
 - Semáforos de salida: rojo, ámbar y verde con el 3, 2, 1 en los 20 mapas originales que los tienen, y también en el pórtico del creador de circuitos.
