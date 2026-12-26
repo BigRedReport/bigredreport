@@ -312,7 +312,8 @@
   // velocidad máxima en cada punto: agarre lateral en curva y distancia de frenada hasta la siguiente curva
   const SURF_MU = { asfalto: 1.0, tierra: 0.9, arena: 0.78, nieve: 0.7, agua: 0.6 };
   BRR.aiProfile = function (line, car, P) {
-    const N = line.N, st = line.step, vtop = car.topSpeed * P.pace * (car.K.fly ? 1.1 : 1);
+    const N = line.N, st = line.step, vtop = (car.def.agile ? Math.min(car.topSpeed, 34) : car.topSpeed) * P.pace * (car.K.fly ? 1.1 : 1);   /* (la moto de cross pasa poco de 120 km/h en la tierra: el ritmo de cada dificultad se cuenta desde ahí) */
+   
     const mu = (car.K.fly ? 2.5 : car.K.boat ? 1.0 : car.K.thrust ? 0.95 : 1.0) * P.corner * (car.gpMode ? (car.def.name === 'F1' ? 1.6 : 1.32) : car.kartMode ? 1.45 : 1), out = new Float32Array(N);   // karting: al límite del agarre (derrapa un poco al entrar)   // GP: gomas de carreras y apoyo aerodinámico
     for (let i = 0; i < N; i++) {
       const kw = car.fina ? 2 : 5, a = line.pts[(i - kw + N) % N].t, b = line.pts[(i + kw) % N].t, ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[2] * b[2])));

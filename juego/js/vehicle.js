@@ -659,8 +659,9 @@
       if (def.agile && !K.fly) { const wf = V.dot(this.w, fwd), rollE = V.dot(V.cross(up, [0, 1, 0]), fwd), kR = grounded ? 40 : 18;
         T = V.madd(T, fwd, (rollE * kR - wf * (grounded ? 9 : 5)) * this.I[2]);
         if (!grounded) { const hv = Math.hypot(this.v[0], this.v[2]), dir = hv > 3 ? V.norm(this.v) : [fwd[0], 0, fwd[2]], pitchE = V.dot(V.cross(fwd, V.norm([dir[0], dir[1] * 0.6, dir[2]])), right), wr = V.dot(this.w, right);
-          const pa = inp.pitchAir || 0; if (Math.abs(pa) > 0.1) T = V.madd(T, right, (-pa * 7 - wr * 1.5) * this.I[0]);   // en el aire el jugador inclina la moto hacia delante o hacia atrás (stick arriba/abajo, o acelerar/frenar)
-          else T = V.madd(T, right, (pitchE * 10 - wr * 3) * this.I[0]);   // si no toca nada, cae plana
+          /* en el aire: con el stick se inclina la moto hacia delante o hacia atrás hasta un tope (unos 50°) y al soltarlo se endereza sola. El gas y el freno ya no la inclinan:
+             con el gas pisado durante el salto se ponía a dar vueltas y caía mal, y a los rivales no les pasaba */
+          const pa = Math.max(-1, Math.min(1, inp.pitchSt || 0)) * 0.9, wa = pa ? Math.max(-1.2, Math.min(1.2, pa)) : 0; T = V.madd(T, right, ((pitchE - Math.sin(wa)) * 12 - wr * 3.4) * this.I[0]);
           this._airT = (this._airT || 0) + dt;
           if (brake > 0.05) { const k = Math.max(0, 1 - 1.6 * brake * dt); this.v[0] *= k; this.v[2] *= k; F[1] -= this.m * 9.81 * 0.9 * brake; this._airH = Math.hypot(this.v[0], this.v[2]); }   // frenar en el aire: corta el salto y baja antes
           else this._airH = Math.max(this._airH || 0, hv); }

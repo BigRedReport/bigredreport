@@ -1345,7 +1345,7 @@
       car = humans[0].car; race = humans[0].race;
       carDraw = humans[0].dd && SP ? { body: humans[0].draw, ...humans[0].dd } : { body: humans[0].draw, ...vehDraw(def0) }; if (!SP) { const rw = rimWheels(def0, garMine(def0.name)); if (rw) carDraw = { ...carDraw, wheels: carDraw.wheels.map((w, i) => rw[i] || w) }; }   // llantas del garaje
       // rivales de la máquina: los demás equipos, con el mismo vehículo
-      rivals = []; const kjFree = kjLibre && !net && isKanjoLevel(level) && files.has('MINI.VHC'), nR = kjFree ? 6 : ttMode || freeMode || ed3d || crazyPick === 'drift' ? 0 : Math.min(12 - nPlayers, opt.rivals | 0),   /* Kanjo Loop libre: otros Cívicos dando vueltas, cada uno a su aire */ skill = [0, 0.86, 0.95, 1.0, 1.06][opt.diff] || 0.95, lanes = [-0.45, 0.45, -0.15, 0.15, 0, -0.3, 0.3, -0.6, 0.6, -0.05, 0.05];
+      rivals = []; const kjFree = kjLibre && !net && isKanjoLevel(level) && files.has('MINI.VHC'), nR = kjFree ? 6 : ttMode || freeMode || ed3d || crazyPick === 'drift' ? 0 : Math.min(12 - nPlayers, opt.rivals | 0),   /* Kanjo Loop libre: otros Cívicos dando vueltas, cada uno a su aire */ skill = ([0, 0.86, 0.95, 1.0, 1.06][opt.diff] || 0.95) * (isMxLevel(level) ? [0, 0.82, 0.85, 0.9, 0.95][opt.diff] || 0.85 : 1), /* motocross: los rivales no fallan ni un salto; a la misma velocidad que en pista no había quien les ganara */ lanes = [-0.45, 0.45, -0.15, 0.15, 0, -0.3, 0.3, -0.6, 0.6, -0.05, 0.05];
       const profiles = ['experto', 'agresivo', 'torpe', 'prudente', 'imprevisible'].sort(() => Math.random() - .5); while (profiles.length < 11) profiles.push(profiles[profiles.length % 5]);
       if (rpLoad) {   // repetición guardada: todos los coches son marionetas que mueve la grabación (el tuyo no corre)
         for (const e of rpLoad.cars) { $('load_msg').textContent = 'Cargando ' + (e.name || 'coche') + '…';
@@ -2003,7 +2003,7 @@
       else { const sx = dz(gp.axes[0] || 0); if (sx) inp.steer = Math.sign(sx) * sx * sx * 0.4 + sx * 0.6; }
       const bv = L => Math.max(0, ...L.map(b)), bp = L => L.some(pressed);
       inp.throttle = Math.max(inp.throttle, bv(PAD.throttle)); inp.brake = Math.max(inp.brake, bv(PAD.brake));
-      inp.handbrake = inp.handbrake || bp(PAD.hb); if (!WC) { inp.pitchAir = dz(gp.axes[1] || 0) * -1 || inp.pitchAir; inp.wheelie = Math.max(inp.wheelie || 0, dz(gp.axes[1] || 0));   /* stick izquierdo hacia abajo: caballito (motos de cross) */
+      inp.handbrake = inp.handbrake || bp(PAD.hb); if (!WC) { inp.pitchSt = dz(gp.axes[1] || 0) * -1; inp.pitchAir = inp.pitchSt || inp.pitchAir; inp.wheelie = Math.max(inp.wheelie || 0, dz(gp.axes[1] || 0));   /* stick izquierdo hacia abajo: caballito (motos de cross) */
       inp.lookX = dz(gp.axes[2] || 0, 0.15) || inp.lookX; inp.lookY = dz(gp.axes[3] || 0, 0.15); } else inp.pitchAir = inp.throttle - inp.brake;   /* con volante, los pedales no mueven la cámara */   // stick derecho: mirar alrededor
       if (bp(PAD.nitro)) inp.nitro = true; if (bp(PAD.ramp)) inp.ramp = true; if (PAD.pipe && bp(PAD.pipe)) inp.pipe = true; if (PAD.jump && bp(PAD.jump)) inp.jump = true; if (PAD.item && bp(PAD.item)) inp.item = true;
       if (bp(PAD.horn)) inp.horn = true; if (PAD.lookB && bp(PAD.lookB)) inp.lookBack = true;   // R3: cámara fija mirando atrás mientras se aprieta
@@ -2891,7 +2891,7 @@
   BRR_net.on('becamehost', ev => {
     if (netRace && ev && ev.prevMembers) { const keep = new Set(ev.prevMembers.map(x => x.id)); for (const r of rivals) if (!r.isAI && r.id && !keep.has(r.id)) { r.buf = null; r.car.p = [0, -500, 0]; r.car.v = [0, 0, 0]; r.gone = true; } }
     $('netbar').hidden = false; $('netbar').textContent = 'Ahora eres el anfitrión de la partida'; setTimeout(() => { $('netbar').hidden = true; }, 4000);
-    if (netRace) { netRace.role = 'host'; const skill = [0, 0.86, 0.95, 1.0, 1.06][opt.diff] || 0.95;
+    if (netRace) { netRace.role = 'host'; const skill = ([0, 0.86, 0.95, 1.0, 1.06][opt.diff] || 0.95) * (isMxLevel(curLevelId) ? [0, 0.82, 0.85, 0.9, 0.95][opt.diff] || 0.85 : 1);
       // los rivales de la máquina los llevaba el anfitrión anterior: ahora los conduce este ordenador
       rivals.forEach((r, k) => { if (r.isAI && r.remote) { r.remote = false; r.buf = null; r.car.puppet = false;
         // su "carrera" era la de una marioneta: se crea una de verdad con los controles que ya llevaba pasados
