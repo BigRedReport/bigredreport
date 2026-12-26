@@ -243,9 +243,24 @@
   // tramos de una trazada que atraviesan algo sólido (el original dejaba a sus rivales cruzar vallas y casas; con físicas se quedaban empujando): se mide a la altura del coche sobre lo que pisa (rampas y puentes incluidos)
   BRR.lineBlocked = function (lvl, line, r = 0.8) { const P = line.pts, n = P.length, hit = []; const H = P.map(q => { const t = lvl.terrain(q.p[0], q.p[2]), h = BRR.raycast(lvl, [q.p[0], t + 3.4, q.p[2]], [0, -1, 0], 4); return h && h.t < 3.4 && Math.abs(h.n[1]) > 0.6 ? t + 3.4 - h.t : t; });
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = P[i].p, b = P[j].p, nx = -P[i].t[2] * r, nz = P[i].t[0] * r; let bad = 0;
+      if ((lvl.rampas || []).some(q => { const dx = a[0] - q.c[0], dz = a[2] - q.c[2]; const x = dx * q.d[0] + dz * q.d[2]; return x > -q.l - 4 && x < q.l + 9 && Math.abs(dz * q.d[0] - dx * q.d[2]) < q.w + 1 && P[i].t[0] * q.d[0] + P[i].t[2] * q.d[2] > 0.8; })) continue;   /* subir por una rampa de salto no es chocar con ella (por eso en CITY2 y China se descartaban todas las trazadas que saltaban) */
       for (const o of [-1, 1]) { const A = [a[0] + nx * o, Math.max(H[i], H[j]) + 0.75, a[2] + nz * o], d = [b[0] - a[0], 0, b[2] - a[2]], L = Math.hypot(d[0], d[2]); if (L > 0.1 && L < 12 && BRR.objRay(lvl, A, [d[0] / L, 0, d[2] / L], L) < L) bad++; }
       if (bad) hit.push(i); }
     return hit; };
+  // rampas de salto: la trazada que pasa cerca de una y en su sentido se endereza para cogerla por el centro (carrerilla recta, salto y vuelta suave a su sitio)
+  BRR.lineRamps = function (lvl, line) { if (line.ramped || !(lvl.rampas || []).length || lvl.kanjo) return line; line.ramped = true; const antes = { pts: line.pts, N: line.N, total: line.total, vrec: line.vrec }, st = line.step || 3; let malo = null;
+    for (const R of lvl.rampas) { const P = line.pts, n = P.length, ax = p => (p[0] - R.c[0]) * R.d[0] + (p[2] - R.c[2]) * R.d[2]; let b = 1e9, bi = 0; P.forEach((q, i) => { const d = Math.hypot(q.p[0] - R.c[0], q.p[2] - R.c[2]); if (d < b) { b = d; bi = i; } });
+      if (b > 26 || P[bi].t[0] * R.d[0] + P[bi].t[2] * R.d[2] < 0.3) continue;
+      const A0 = -R.l - 20, B0 = R.l + 14, at = i => P[((i % n) + n) % n]; let i0 = bi, i1 = bi; while (bi - i0 < 60 && ax(at(i0).p) > A0 - 24) i0--; while (i1 - bi < 60 && ax(at(i1).p) < B0 + 26) i1++;
+      const a = at(i0), z = at(i1), S0 = [R.c[0] + R.d[0] * A0, 0, R.c[2] + R.d[2] * A0], E0 = [R.c[0] + R.d[0] * B0, 0, R.c[2] + R.d[2] * B0], Q = [];
+      const herm = (p, t, q, u) => { const L = Math.hypot(q[0] - p[0], q[2] - p[2]), m = Math.max(2, Math.ceil(L / 1)); for (let k = 0; k < m; k++) { const s = k / m, s2 = s * s, s3 = s2 * s, h = [2 * s3 - 3 * s2 + 1, s3 - 2 * s2 + s, 3 * s2 - 2 * s3, s3 - s2]; Q.push([0, 1, 2].map(j => h[0] * p[j] + h[1] * L * t[j] + h[2] * q[j] + h[3] * L * u[j])); } };
+      herm(a.p, a.t, S0, R.d); herm(S0, R.d, E0, R.d); herm(E0, R.d, z.p, z.t); Q.push(z.p.slice());
+      const res = []; let carry = st; for (let k = 0; k + 1 < Q.length; k++) { const p = Q[k], q = Q[k + 1], L = Math.hypot(q[0] - p[0], q[2] - p[2]); let d = carry; while (d < L) { res.push([p[0] + (q[0] - p[0]) * d / L, 0, p[2] + (q[2] - p[2]) * d / L]); d += st; } carry = d - L; }
+      const nuevo = res.map(p => { let d = 1e9, w = a; for (let i = i0; i <= i1; i++) { const q = at(i), e = Math.hypot(q.p[0] - p[0], q.p[2] - p[2]); if (e < d) { d = e; w = q; } } const x = ax(p), rm = x > A0 - 4 && x < R.l + 4 ? Math.max(.4, R.w - 2.4) : Math.max(1, Math.min(w.roomL, w.roomR)); return { ...w, p, roomL: rm, roomR: rm }; });
+      const resto = []; for (let i = i1; i <= i0 + n; i++) resto.push({ ...at(i) }); const N2 = [...nuevo, ...resto], NN = N2.length; N2.forEach((q, k) => { const w = N2[(k + 1) % NN].p, l = Math.hypot(w[0] - q.p[0], w[2] - q.p[2]) || 1; q.t = [(w[0] - q.p[0]) / l, 0, (w[2] - q.p[2]) / l]; });
+      if (malo == null) malo = BRR.lineMisses(lvl, line) * 5 + BRR.lineBlocked(lvl, line).length; const v = { ...line, pts: N2, N: NN, total: NN * st }; const m2 = BRR.lineMisses(lvl, v) * 5 + BRR.lineBlocked(lvl, v).length; if (m2 > malo) continue; malo = m2;
+      line.pts = N2; line.N = NN; line.total = NN * st; line.jumps = null; line.conRampa = (line.conRampa || 0) + 1; }
+    return line; };
   // saltos de barranco de una trazada: donde el suelo cae más de 4 m y vuelve a subir antes de 55 m. De cada uno: punto de despegue, anchura y velocidad que hace falta para llegar al otro lado
   BRR.lineJumps = function (lvl, line) { if (line.jumps) return line.jumps; const P = line.pts, n = P.length, st = line.step || 3, J = [], G = 9.81;
     const H = P.map(q => { const t = lvl.terrain(q.p[0], q.p[2]), h = BRR.raycast(lvl, [q.p[0], t + 8, q.p[2]], [0, -1, 0], 8.5); return h && h.t < 8 && Math.abs(h.n[1]) > 0.6 ? t + 8 - h.t : t; }), at = i => H[((i % n) + n) % n];
