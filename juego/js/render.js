@@ -498,7 +498,7 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       if (this.cull !== false) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); } else gl.disable(gl.CULL_FACE);
       const U = this.U;
       gl.uniformMatrix4fv(U.VP, false, VP); gl.uniformMatrix4fv(U.LVP, false, this.LVP || BRR.M4.I);
-      this.camP = camPos; this.farP = far; this.esqK = Math.hypot(1, 1 / proj[0], 1 / proj[5]); this.lejosK = this.thumbMode ? 1e9 : 0.05 * proj[5] * vr[3] / 1.5;   // desde aquí, 5 cm son menos de tres cuartos de píxel: malla ligera
+      this.camP = camPos; this.farP = far; this.esqK = Math.hypot(1, 1 / proj[0], 1 / proj[5]); this.lejosK = this.thumbMode ? 1e9 : 0.05 * proj[5] * vr[3];   // desde aquí, 5 cm son medio píxel: malla ligera
       this.plan = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([r, s]) => { const q = [0, 1, 2, 3].map(j => VP[j * 4 + 3] + s * VP[j * 4 + r]), l = Math.hypot(q[0], q[1], q[2]) || 1; return q.map(v => v / l); });
       gl.uniform3fv(U.cam, camPos); gl.uniform1f(U.far, far); gl.uniform3fv(U.fogc, fogc); gl.uniform1i(U.T, 0); gl.uniform1f(U.layK, this.layers === false ? 0 : 1);
       gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * (this.shB ? this.shB.h : this.shadowRange) / this.shadowSize); gl.uniform3fv(U.smC, this.shC || [0, 0, 2]);
