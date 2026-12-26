@@ -359,7 +359,7 @@
     return 0;
   };
   // drift nuevo: punta en recta (m/s) y el carácter de cada coche (v: velocidad de crucero del derrape en m/s, ang: cuánto se cruza, giro: cuánto cierra, agil: lo rápido que cambia de lado)
-  const DN_TOP = 36, DN_CAR = { PANDA: { v: 24.5, ang: 1, giro: 1.05, agil: 1.15 }, BAV30: { v: 25, ang: 0.98, giro: 1, agil: 1 }, ZETA35: { v: 25.8, ang: 1, giro: 0.98, agil: 0.92 }, SUPREMO: { v: 26.4, ang: 1.05, giro: 0.95, agil: 0.85 }, ROTATIVO: { v: 25, ang: 1.05, giro: 1.03, agil: 1.08 }, VILSIA13: { v: 25.2, ang: 1.03, giro: 1.02, agil: 1.05 } };
+  const DN_TOP = 36, DN_LAT = 12.5, DN_CAR = { PANDA: { v: 24.5, ang: 1, giro: 1.05, agil: 1.15 }, BAV30: { v: 25, ang: 0.98, giro: 1, agil: 1 }, ZETA35: { v: 25.8, ang: 1, giro: 0.98, agil: 0.92 }, SUPREMO: { v: 26.4, ang: 1.05, giro: 0.95, agil: 0.85 }, ROTATIVO: { v: 25, ang: 1.05, giro: 1.03, agil: 1.08 }, VILSIA13: { v: 25.2, ang: 1.03, giro: 1.02, agil: 1.05 } };
   BRR.Car = class {
     constructor(def, lvl) {
       this.def = def; this.lvl = lvl;
@@ -554,12 +554,13 @@
           const kq = (cross ? 24 : 18) * C.agil, cq = 2 * Math.sqrt(kq) * 0.92; DN.w += ((tgt - DN.a) * kq - DN.w * cq) * dt; DN.w = Math.max(-3.2, Math.min(3.2, DN.w)); DN.a += DN.w * dt;
           if (DN.a * sd < -0.06 && cross) { DN.side = -sd; DN.opp = 0; }   // ya está al otro lado
           // trayectoria: aceleración de lado (m/s²) que pide el volante, más la curva de la pista; con el tope de agarre del neumático
-          const mix = Math.min(1, DN.t / 0.3), base = road == null ? sd * 3.2 * Math.max(0, 1 + Math.min(0, x)) : Math.max(-9.5, Math.min(9.5, road * hv * 0.82)) * (1 - 0.35 * Math.abs(st)) + sd * 0.8 * need;
-          let ay = base + st * 8.4 * C.giro; if (RD) ay += RD.push; ay = Math.max(-13, Math.min(13, ay)) * Math.min(1, hv / 7);
+          const mix = Math.min(1, DN.t / 0.3), base = road == null ? sd * 3.2 * Math.max(0, 1 + Math.min(0, x)) : Math.max(-12, Math.min(12, road * hv * 0.84)) * (1 - 0.35 * Math.abs(st)) + sd * 0.8 * need;
+          let ay = base + st * 8.4 * C.giro; if (RD) ay += RD.push; ay = Math.max(-16, Math.min(16, ay)) * Math.min(1, hv / 7);
           const wpT = ay / Math.max(6, hv); DN.wp += (wpT - DN.wp) * Math.min(1, dt * 9); const wp = DN.wp;   // giro de la trayectoria (+ a la derecha)
           const an = -wp * dt, ca = Math.cos(an), sn = Math.sin(an), vR = [vH[0] * ca + vH[2] * sn, 0, -vH[0] * sn + vH[2] * ca]; F = V.madd(F, V.sub(vR, vH), this.m / dt);
           // velocidad: tira hacia la de crucero del derrape
-          const vT = C.v * 1.05 * (1 - 0.25 * Math.min(1, Math.abs(DN.a) / 0.85)) + (1 - need) * 1.6 - Math.max(0, need - 0.5) * 9.5 + (this.nitroT > 0 ? 6 : 0), dir = V.mul(vH, 1 / Math.max(1, hv)); let ax = throttle > 0.05 ? (hv < vT ? Math.min(9.5, (vT - hv) * 2 + 0.9) * throttle : Math.max(-3.2, (vT - hv) * 0.45)) : -2.6;
+          /* de lado y con gas el motor empuja: ir más cruzado apenas quita velocidad, y el tope es lo que da de sí la curva (antes cada cosa restaba por su lado, se quedaba en 50-60 km/h y encima frenaba) */
+          const vC = RD ? Math.max(16.5, Math.sqrt(DN_LAT / Math.max(1e-4, RD.kv ?? Math.abs(RD.k)))) : 99, vT = Math.min(vC, C.v * 1.08 * (1 - 0.06 * Math.min(1, Math.abs(DN.a) / 0.85)) + (1 - need) * 1.2) + (this.nitroT > 0 ? 6 : 0), dir = V.mul(vH, 1 / Math.max(1, hv)); let ax = throttle > 0.05 ? (hv < vT ? Math.min(10.5, (vT - hv) * 2.4 + 1.2) * throttle : Math.max(-4, (vT - hv) * 0.6)) : -2.6;
           if (inp.handbrake && DN.t > 0.35) ax -= 2.2; if (braking) ax -= 6.5 * braking; ax -= Math.min(0, V.dot([0, -9.81, 0], V.norm(this.v))) * 0.85; F = V.madd(F, dir, this.m * ax);
           // la carrocería: sigue la trayectoria con el ángulo pedido (al entrar coge fuerza poco a poco)
           const wyT = Math.max(-3.8, Math.min(3.8, -wp - DN.w - 7 * (DN.a + beta))); T = V.madd(T, up, (wyT - wy) * this.I[1] * (5 + 7 * mix));

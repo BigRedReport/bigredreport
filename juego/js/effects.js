@@ -154,7 +154,7 @@ void main(){ float a=vcol.a;
           // asfalto: humo de neumático al derrapar o al patinar las ruedas al arrancar (quemar rueda)
           const burn = (c.thr || 0) > 0.8 && sp > 0.3 && sp < 9 && !c.K.fly ? (9 - sp) / 9 * 0.7 : 0, sm = Math.max(slip > 0.4 && sp > 7 ? (slip - 0.4) * 2 : 0, burn);
           const dr = c.driftMode && !w.steer && sp > 5 && Math.abs(c.beta || 0) > 0.18 ? Math.min(1.6, 0.7 + Math.abs(c.beta)) : 0;   // modo drift: las ruedas de atrás echan mucho humo mientras va de lado
-          if (dr && Math.random() < dr * dt * 40) this.puff([wc[0], wc[1] + 0.2, wc[2]], [-fw[0] * sp * 0.15 + (Math.random() - .5) * 1.5, 0.5 + Math.random() * 0.5, -fw[2] * sp * 0.15 + (Math.random() - .5) * 1.5], [0.93, 0.93, 0.95, 0.3 + dr * 0.15], 0.7, 3 + Math.random() * 2, 5.5, 1, 0.45, c.driftN ? null : 'smoke');   /* (el dibujo de humo de 1995 toma los colores del circuito y salía rosa) */
+          if (dr && Math.random() < dr * dt * 24) this.puff([wc[0], wc[1] + 0.2, wc[2]], [-fw[0] * sp * 0.15 + (Math.random() - .5) * 1.5, 0.5 + Math.random() * 0.5, -fw[2] * sp * 0.15 + (Math.random() - .5) * 1.5], [0.93, 0.93, 0.95, 0.40 + dr * 0.20], 0.75, 2.6 + Math.random() * 1.6, 5.2, 1, 0.45, c.driftN ? null : 'smoke');   /* (el dibujo de humo de 1995 toma los colores del circuito y salía rosa) */
           if (sm > 0 && !(c.driftN && dr) && Math.random() < sm * dt * 22) this.puff([wc[0], wc[1] + 0.15, wc[2]], [-fw[0] * sp * 0.25, 0.35, -fw[2] * sp * 0.25], [0.86, 0.86, 0.88, 0.22 + sm * 0.2], 0.45, 2.2 + Math.random() * 1.5, 4.2, 1, 0.5, 'smoke');
         }
         // marcas: derrape en cualquier superficie; en tierra/nieve siempre (rastro)
@@ -196,7 +196,7 @@ void main(){ float a=vcol.a;
       // partículas orientadas a la cámara
       const right = [view[0], view[4], view[8]], up = [view[1], view[5], view[9]];
       for (const q of this.parts) {
-        const t = q.age / q.life, sz = q.size * (1 + q.grow * t), a = q.col[3] * (q.solid ? 1 - t : (1 - t) * Math.min(1, t * 6));
+        const t = q.age / q.life, sz = q.size * (1 + q.grow * t); let a = q.col[3] * (q.solid ? 1 - t : (1 - t) * Math.min(1, t * 6)); if (!q.streak && !q.spr) { if (sz > .7) { const dc = Math.hypot(q.p[0] - cam[0], q.p[1] - cam[1], q.p[2] - cam[2]) / (sz * 1.5); if (dc < 1) a *= Math.max(0, dc * 1.6 - .6); } if (a < .012 && t > .2) continue; }   /* nubes pegadas a la cámara: se apagan (tapaban la pantalla entera y pesaban muchísimo); las que ya no se ven, no se dibujan */
         let r = V.mul(right, sz), u = V.mul(up, sz); const p = q.p;
         if (q.streak) { const L0 = V.len(q.v) || 1; u = V.mul(q.v, q.streak / L0); }   // gota: rayita en la dirección en que cae
         if (q.spr) {   // fotograma de la animación original según la edad

@@ -39,12 +39,15 @@
   };
 
   // ---------- texturas de fachada: ventanas encendidas y apagadas ----------
-  function winTex(seed, pLit, lit, wall) {
-    const W = 256, R = rnd(seed), d = new Uint8Array(W * W * 4);
-    for (let i = 0; i < W * W; i++) { const v = 0.85 + ((i * 2654435761 >>> 24) / 255) * 0.3; d[i * 4] = wall[0] * v; d[i * 4 + 1] = wall[1] * v; d[i * 4 + 2] = wall[2] * v; d[i * 4 + 3] = 255; }
+  function winTex(seed, pLit, lit, wall) {   // 16 × 16 ventanas de 64 px: marco, travesaño, cortinas o persianas, alféizar y juntas del muro (a 16 px por ventana se veían borrosas de cerca)
+    const C = 64, W = C * 16, R = rnd(seed), d = new Uint8Array(W * W * 4), pon = (o, r, g, b) => { d[o] = r; d[o + 1] = g; d[o + 2] = b; };
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = y * W + x, cy = y % C, cx = x % C, v = (0.86 + ((i * 2654435761 >>> 24) / 255) * 0.22) * (0.94 + (((x >> 3) * 7919 + (y >> 2) * 104729) % 17) / 17 * 0.14) * (cy < 2 ? 0.55 : cy < 4 ? 1.35 : 1) * (cx < 1 ? 0.72 : 1); d[i * 4] = wall[0] * v; d[i * 4 + 1] = wall[1] * v; d[i * 4 + 2] = wall[2] * v; d[i * 4 + 3] = 255; }
     for (let wy = 0; wy < 16; wy++) { const row = R() < 0.12;   // alguna planta entera a oscuras
-      for (let wx = 0; wx < 16; wx++) { const on = !row && R() < pLit, b = on ? 0.55 + R() * 0.45 : 0.1 + R() * 0.06, c = on ? lit[R() * lit.length | 0] : [70, 85, 110];
-        for (let y = 4; y < 13; y++) for (let x = 3; x < 14; x++) { const o = ((wy * 16 + y) * W + wx * 16 + x) * 4, e = (x === 8 || y === 4) ? 0.55 : 1; d[o] = c[0] * b * e; d[o + 1] = c[1] * b * e; d[o + 2] = c[2] * b * e; } } }
+      for (let wx = 0; wx < 16; wx++) { const on = !row && R() < pLit, b = on ? 0.55 + R() * 0.45 : 0.1 + R() * 0.06, c = on ? lit[R() * lit.length | 0] : [70, 85, 110], tipo = R(), per = R() * 0.7, cor = 3 + R() * 9;
+        for (let y = 15; y < 53; y++) for (let x = 11; x < 57; x++) { const o = ((wy * C + y) * W + wx * C + x) * 4, ma = x < 13 || x > 54 || y < 17 || y > 50, tr = Math.abs(x - 33.5) < 1.2; if (ma || tr) { const m = on ? 0.32 : 0.16; pon(o, 90 * m + wall[0], 90 * m + wall[1], 96 * m + wall[2]); continue; }
+          let k = b; if (on) { k *= 0.80 + 0.28 * (y - 17) / 34; if (tipo < 0.35 && (y - 17) / 34 < per) k *= (y % 4 < 2 ? 0.62 : 0.84); else if (tipo < 0.7 && (x - 13 < cor || 54 - x < cor)) k *= 0.66 + 0.12 * Math.sin(x * 1.9); else if (y > 42 && ((x * 13 + wx * 7 + wy * 5) % 23) < 6) k *= 0.55; } else k *= 0.75 + 0.7 * Math.max(0, 1 - Math.abs((x - 13) - (y - 17) * 0.9 - 6) / 7);   /* reflejo en las apagadas */
+          pon(o, Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)); }
+        for (let y = 53; y < 56; y++) for (let x = 9; x < 59; x++) { const o = ((wy * C + y) * W + wx * C + x) * 4, m = y === 53 ? 2.1 : 1.3; pon(o, wall[0] * m, wall[1] * m, wall[2] * m); } } }
     return { w: W, h: W, data: d, smooth: true };
   }
   const WARM = [[255, 214, 150], [255, 228, 180], [255, 200, 120]], COOL = [[205, 228, 255], [235, 245, 255], [180, 215, 255]], MIX = [...WARM, ...COOL, [255, 240, 205]];

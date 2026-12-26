@@ -6,7 +6,7 @@
   try { R = new BRR.Renderer(canvas); } catch (e) { $('err').textContent = e.message; return; }
 
   // ---------- opciones ----------
-  const DEF = { det: 'auto', autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
+  const DEF = { det: 'auto', reso: '0', autoRes: true, scale: 100, fov: 70, far: 1500, filter: 'smooth', cam: 'cerca', fps: false, vehicle: 'JEEP', level: 'CITY1', team: 1, laps: 0, vsfx: 80, vmusic: 60, vvoice: 100, vmaster: 100, vengine: 80, vui: 70, vamb: 60, modeMusic: 'propia', modeVol: 80, msrc: 'cd', aa: '1', parts: '1', fpslim: '0', hudw: 'full', hudstyle: 'moderno', touch: 'auto', aiPack: 'no', hudsc: 100, speedo: 'dig', hmini: true, hpos: true, htimes: true, hnitro: true, hmsg: true, hnames: false, cabin: true, hhelp: true, spatial: true, rumble: '1', cb: 'no', uiz: '100', assist: '0', rivLook: 'aleatorio', damage: '1', ground: 'suave', vround: 'suave', pers: '', alto: 0, gordo: 0, fxs: 'original', engSnd: 'mejorado', gloss: 'si', ssao: 'si', relief: 'si', bloom: 'si', hora: 'original', clima: 'despejado', clouds: 'nuevas', menuImg: 'hd', autopause: true, menu: 'moderno', horn: 'normal', rivals: 5, diff: 2, light: 'moderna', shadows: 2, players: 1, origAI: true };
   let opt = { ...DEF };
   // perfiles: cada uno guarda sus ajustes, récords, campeonato y estadísticas aparte (claves con @perfil)
   let PROF = ''; try { PROF = localStorage.getItem('brr_profile') || ''; } catch (e) { }
@@ -34,8 +34,6 @@
   function bindOptions() {
     const sync = () => {
       $('o_scale_v').textContent = opt.scale + '%'; $('o_fov_v').textContent = opt.fov + '°'; $('o_far_v').textContent = opt.far + ' m';
-      const w = Math.round(innerWidth * devicePixelRatio * opt.scale / 100), h = Math.round(innerHeight * devicePixelRatio * opt.scale / 100);
-      $('o_res').textContent = `Resolución interna: ${w}×${h}`;
     };
     for (const k of ['scale', 'fov', 'far']) { const el = $('o_' + k); el.value = opt[k]; el.oninput = () => { opt[k] = +el.value; sync(); resize(); save(); }; }
     for (const k of ['vsfx', 'vmusic', 'vvoice', 'vmaster', 'vengine', 'vui', 'vamb']) { const el = $('o_' + k); el.value = opt[k]; const sv = () => { const v = $('o_' + k + '_v'); if (v) v.textContent = opt[k] + '%'; }; sv(); el.oninput = () => { opt[k] = +el.value; sv(); applyVol(); save(); }; }
@@ -48,6 +46,7 @@
     for (const k of ['noNew', 'noDents', 'noNeon', 'cabin', 'hmini', 'hpos', 'htimes', 'hnitro', 'hmsg', 'hnames', 'hhelp', 'spatial', 'autopause']) { const el = $('o_' + k); el.checked = !!opt[k]; el.onchange = () => { opt[k] = el.checked; save(); applyHud(); }; }
     { const el = $('o_hudsc'); el.value = opt.hudsc; const sv = () => $('o_hudsc_v').textContent = opt.hudsc + '%'; sv(); el.oninput = () => { opt.hudsc = +el.value; sv(); save(); applyHud(); }; }
     for (const b of document.querySelectorAll('.otabs button')) b.onclick = () => { for (const x of document.querySelectorAll('.otabs button')) x.classList.toggle('on', x === b); for (const pg of document.querySelectorAll('.opage')) pg.hidden = pg.dataset.op !== b.dataset.ot; };
+    { const el = $('o_reso'), fila = () => { $('o_scale').closest('.opt').style.display = +opt.reso ? 'none' : ''; }; el.value = opt.reso; if (!el.value) el.value = opt.reso = '0'; fila(); el.onchange = () => { opt.reso = el.value; dyn = 1; fila(); resize(); save(); setTimeout(() => $('o_scale').dispatchEvent(new Event('input')), 0); }; }
     $('o_det').value = opt.det; $('o_det').onchange = () => { opt.det = $('o_det').value; save(); detalle(0); };
     R.fxaa = opt.aa === '1'; R.ssao = opt.ssao === 'no' ? 0 : 1; R.relief = opt.relief === 'no' ? 0 : 1; R.bloom = opt.bloom === 'no' ? 0 : opt.bloom === 'fuerte' ? 1.6 : 0.9;
     for (const k of ['filter', 'cam']) { const el = $('o_' + k); el.value = opt[k]; el.onchange = () => { opt[k] = el.value; if (k === 'filter') { R.setFilterAll(opt.filter); BRR.texHD = opt.filter !== 'nearest'; } if (k === 'cam') for (const h of humans) { h.camMode = null; h.cam.init = h.cam.posInit = false; } save(); }; }
@@ -57,7 +56,7 @@
     $('o_origai').value = opt.origAI !== false ? '1' : '0'; $('o_origai').onchange = () => { opt.origAI = $('o_origai').value === '1'; save(); };
     $('o_auto').checked = opt.autoRes !== false; $('o_auto').onchange = () => { opt.autoRes = $('o_auto').checked; dyn = 1; resize(); save(); };
     // modo clásico: todo como se veía en 1995 (y vuelta a como lo tenías)
-    const CLASSIC = { ssao: 'no', relief: 'no', bloom: 'no', light: 'original', scale: 50, filter: 'nearest', far: 700, aa: '0', gloss: 'no', clouds: 'originales', ground: 'original', mSuelo: '1995', mArbol: '1995', mObj: '1995', mEdif: '1995', mFondo: '1995', mAmb: '1995', shadows: 0, fxs: 'original', hora: 'original', clima: 'despejado', engSnd: 'original', cabin: true, autoRes: false, hudstyle: 'original' };
+    const CLASSIC = { ssao: 'no', relief: 'no', bloom: 'no', light: 'original', scale: 50, reso: '0', filter: 'nearest', far: 700, aa: '0', gloss: 'no', clouds: 'originales', ground: 'original', mSuelo: '1995', mArbol: '1995', mObj: '1995', mEdif: '1995', mFondo: '1995', mAmb: '1995', shadows: 0, fxs: 'original', hora: 'original', clima: 'despejado', engSnd: 'original', cabin: true, autoRes: false, hudstyle: 'original' };
     const clUI = () => { $('o_classic').textContent = opt.classicPrev ? 'Volver a mis ajustes' : 'Verlo como en 1995'; };
     $('o_classic').onclick = () => { if (opt.classicPrev) { Object.assign(opt, opt.classicPrev); opt.classicPrev = null; } else { const prev = {}; for (const k in CLASSIC) prev[k] = opt[k]; opt.classicPrev = prev; Object.assign(opt, CLASSIC); }
       save(); location.reload(); };
@@ -88,7 +87,7 @@
     if (AR.skip > 0) { AR.skip--; return; }                                   // lo de justo después de cambiar o de cargar no cuenta
     AR.best = Math.max(AR.best * 0.9995, Math.min(f, 62)); const goal = Math.min(60, lim || 60, AR.best > 28 && AR.best < 53 && dyn <= 0.52 ? AR.best : 60);
     if (AR.capT && now > AR.capT) { AR.cap = 1; AR.capT = 0; }
-    AR.lo = f < goal * 0.86 ? AR.lo + 1 : Math.max(0, AR.lo - 1); AR.hi = f >= goal * 0.965 ? AR.hi + 1 : 0;
+    AR.lo = f < goal * 0.93 ? AR.lo + 1 : Math.max(0, AR.lo - 1); AR.hi = f >= goal * 0.965 ? AR.hi + 1 : 0;
     const set = v => { v = Math.round(v * 100) / 100; if (v === dyn) return; dyn = v; dynDirty = true; AR.lo = AR.hi = 0; AR.skip = 2; };
     if (AR.lo >= 3 && opt.det === 'auto' && R.detK > 1) { detalle(1); AR.lo = 0; AR.skip = 2; return; }   // antes de perder nitidez, menos detalle a lo lejos
     if (AR.lo >= 3 && dyn > 0.5) {                                            // 1,5 s por debajo: bajar de golpe lo que haga falta
@@ -99,8 +98,8 @@
     else if (AR.hi >= 12 && dyn < AR.cap - 0.001) { AR.upT = now; AR.base = null; set(Math.min(AR.cap, dyn + 0.08)); }   // 6 s sobrados: subir un poco
   }
   function resize() {
-    const s = Math.min(devicePixelRatio, 1.5) * opt.scale / 100 * (opt.autoRes !== false ? dyn : 1);
-    canvas.width = Math.max(64, Math.round(innerWidth * s)); canvas.height = Math.max(64, Math.round(innerHeight * s));
+    const s = (+opt.reso ? +opt.reso / Math.max(1, Math.min(innerWidth, innerHeight)) : Math.min(devicePixelRatio, 1.5) * opt.scale / 100) * (opt.autoRes !== false ? dyn : 1);
+    canvas.width = Math.max(64, Math.round(innerWidth * s)); canvas.height = Math.max(64, Math.round(innerHeight * s)); { const e = $('o_res'); if (e) e.textContent = `Resolución interna: ${canvas.width}×${canvas.height}`; }   /* la de verdad (con la automática puede bajar) */
   }
   addEventListener('resize', resize); resize(); bindOptions(); applyHud();
 
@@ -2610,7 +2609,7 @@
     const k = at(hv * 0.15) * 0.4 + at(hv * 0.45) * 0.4 + at(hv * 0.75) * 0.2;
     // a qué lado del centro va (+ derecha de la marcha) y dónde estará dentro de un momento
     const rx = -tz * sg, rz = tx * sg, lat = (x - p.x * CSm) * rx + (z + p.z * CSm) * rz, lv = c.v[0] * rx + c.v[2] * rz, half = c._dh && h._dhk === q.k ? c._dh : (h._dhk = q.k, c._dh = lvl.halfAt ? lvl.halfAt(x, z) : (lvl.roadHalf || 7));
-    const pr = lat + lv * 0.95, ed = half - 2.4, ex = Math.max(0, Math.abs(pr) - ed), push = -Math.sign(pr) * Math.min(8.5, ex * 1.8); c.drRoad = { k, push }; }
+    const pr = lat + lv * 0.95, ed = half - 2.4, ex = Math.max(0, Math.abs(pr) - ed), push = -Math.sign(pr) * Math.min(11, ex * (1.8 + Math.max(0, hv - 17) * .16)); const kv = Math.max(Math.abs(k), Math.abs(at(hv * 1.1)) * .92, Math.abs(at(hv * 1.5)) * .8); c.drRoad = { k, kv, push }; }   // kv: la curva más cerrada que viene (para no llegar pasado)
   function driftAssist(h) {
     const c = h.car; let a = [0, 0, 0]; if (!driftMode || h.race.phase !== 'race') { c.drAssist = c.drRoad = null; return; } if (c.driftN) driftRoad(h);
     const sp = Math.hypot(c.v[0], c.v[2]); if (sp < 4) { c.drAssist = null; return; }
@@ -4301,7 +4300,8 @@
     });
   }
   let lastDraw = 0;
-  function kjDibuja(pos, far) { if (nuevos() && R.mode) R.detalleKJ(1); for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - pos[0], q.c[2] - pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.detalleKJ(0); R.drawGlow(trackKanjo.city, undefined, 1.15); }
+  function kjDibuja(pos, far) { if (R.mode) R.detalleKJ(1);   /* (antes dependía de tener los personajes nuevos: con los originales la autopista salía lisa) */
+    for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - pos[0], q.c[2] - pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.detalleKJ(0); R.drawGlow(trackKanjo.city, undefined, 1.15); }
   function frame(t) {
     requestAnimationFrame(frame);
     const lim = +opt.fpslim || 0; if (lim && t - lastDraw < 1000 / lim - 1.5) return; lastDraw = t;   // límite de FPS
