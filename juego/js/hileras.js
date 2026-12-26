@@ -4,7 +4,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR, H = Math.hypot;
-  const FILA = n => /^FENCE$/.test(n) ? 'F' : /^BILBORD\d/.test(n) ? 'A' : /^DIR\d/.test(n) ? 'D' : /^(BARRIER|LONGBAR)$/.test(n) ? 'R' : null;
+  const FILA = n => /^FENCE$/.test(n) ? 'F' : /^BILBORD\d/.test(n) ? 'A' : /^DIR\d/.test(n) ? 'D' : /^(BARRIER|LONGBAR)$/.test(n) ? 'R' : /^HEDGE\d?$/.test(n) ? 'S' : null;
   // T: [{ i, n, x0, x1 (extremos del modelo, m), a, b ([x, z] de esos extremos), ya, yb (altura de su pie), sigue (ya se pegaba al suelo) }]; suelo(x, z); apoyo(x, z, y): ¿hay un puente u otro objeto justo debajo?
   BRR.hileras = function (T, suelo, apoyo) {
     const E = [], sal = new Map(); for (const t of T) { t.g = FILA(t.n); t.c = [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2, (t.ya + t.yb) / 2]; t.piso = 0; }
@@ -23,10 +23,10 @@
     for (const j of J.values()) { j.x /= j.n; j.z /= j.n; j.y = j.na * 2 > j.n ? j.alto / j.na : suelo(j.x, j.z); j.aire = j.na * 2 > j.n; j.y0 = j.y; }
     for (const t of T) { t.A = E[T.indexOf(t) * 2].J; t.B = E[T.indexOf(t) * 2 + 1].J; }
     // que el suelo no se coma el tramo por el medio: las juntas suben lo justo (las vallas de madera, en cambio, se doblan en su poste central)
-    for (let v = 0; v < 4; v++) for (const t of T) { const { A, B } = t; if (t.g === 'F' || A.aire || B.aire || t.piso) continue; for (const u of [.125, .25, .375, .5, .625, .75, .875]) { const e = suelo(A.x + (B.x - A.x) * u, A.z + (B.z - A.z) * u) - (A.y + (B.y - A.y) * u) - .06; if (e > 0) { const k = Math.min(e, .8) / (u * u + (1 - u) * (1 - u)); const m = t.g === 'A' ? .9 : .45; A.y = Math.min(A.y0 + m, A.y + k * (1 - u)); B.y = Math.min(B.y0 + m, B.y + k * u); } } }
+    for (let v = 0; v < 4; v++) for (const t of T) { const { A, B } = t; if ((t.g === 'F' || t.g === 'S') || A.aire || B.aire || t.piso) continue; for (const u of [.125, .25, .375, .5, .625, .75, .875]) { const e = suelo(A.x + (B.x - A.x) * u, A.z + (B.z - A.z) * u) - (A.y + (B.y - A.y) * u) - .06; if (e > 0) { const k = Math.min(e, .8) / (u * u + (1 - u) * (1 - u)); const m = t.g === 'A' ? .9 : .45; A.y = Math.min(A.y0 + m, A.y + k * (1 - u)); B.y = Math.min(B.y0 + m, B.y + k * u); } } }
     for (const t of T) { const { A, B } = t, L = H(B.x - A.x, B.z - A.z); if (L < 1) continue; const d = [(B.x - A.x) / L, (B.z - A.z) / L], w = t.x1 - t.x0, sz = t.lado; let ya = A.y, yb = B.y, ym = (ya + yb) / 2;
       if (t.piso && t.bajo) { const q = t.bajo, f = (x, z) => { const u = ((x - q.A.x) * (q.B.x - q.A.x) + (z - q.A.z) * (q.B.z - q.A.z)) / Math.max(1, H(q.B.x - q.A.x, q.B.z - q.A.z) ** 2); return q.A.y + (q.B.y - q.A.y) * u; }, dy = t.c[2] - q.c[2]; ya = f(A.x, A.z) + dy; yb = f(B.x, B.z) + dy; ym = (ya + yb) / 2; }
-      else if (t.g === 'F' && !A.aire && !B.aire) ym = Math.max(ym - 1.2, Math.min(ym + 1.2, suelo((A.x + B.x) / 2, (A.z + B.z) / 2)));
+      else if ((t.g === 'F' || t.g === 'S') && !A.aire && !B.aire) ym = Math.max(ym - 1.2, Math.min(ym + 1.2, suelo((A.x + B.x) / 2, (A.z + B.z) / 2)));
       sal.set(t.i, v => { const x = v[0] / 64, y = -v[1] / 64, z = -v[2] / 64, u = (x - t.x0) / w, X = A.x + d[0] * u * L - d[1] * z * sz, Z = A.z + d[1] * u * L + d[0] * z * sz, base = u < .5 ? ya + (ym - ya) * u * 2 : ym + (yb - ym) * (u - .5) * 2;
         return [X, y <= -.3 && !t.piso ? Math.min(base, suelo(X, Z)) - .35 : base + y, Z]; }); }   // (los pies de los postes, hasta el suelo)
     return sal; };
