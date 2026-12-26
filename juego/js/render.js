@@ -118,7 +118,19 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   // normal: suave si la malla la trae (terreno), si no la de la cara
   bool ter=dot(vn,vn)>0.25; vec3 n; if(ter) n=normalize(vn); else { n=normalize(cross(dFdx(rp),dFdy(rp))); if(dot(n,rp)>0.) n=-n; }
   /* Kanjo: asfalto con grano y parches, hormigón con juntas y chorretones, pantallas acanaladas y azulejo en los túneles (eran colores lisos). kjt 1: autopista */
-  if(kjt>0. && useTex==0){ float l=lum3(c.rgb), px=length(fwidth(rp)), f1=1.-smoothstep(.012,.06,px), f2=1.-smoothstep(.08,.5,px); if(l<.6){
+  if(kjt>1.5 && useTex==0 && vuv.x>500.){   /* Destruction Derby: tablones, chapa estriada y bordes de peligro (uv: material y metros) */
+    float m=floor(vuv.x/1000.); vec2 q=vec2(vuv.x-m*1000.-300.,vuv.y); float px=max(length(fwidth(q)),1e-4), f1=1.-smoothstep(.02,.09,px), f2=1.-smoothstep(.10,.5,px), f3=1.-smoothstep(.4,1.6,px), man=vnoise(q*.35+m*9.)*.6+vnoise(q*1.1+3.)*.4;
+    if(m<1.5){ float b=q.x/.34, id=floor(b), f=abs(fract(b)-.5)*2., w=clamp(px/.17,.05,.9), h=hsh(vec2(id,7.)), ju=(h-.5)*3.2, g=vnoise(vec2(q.x*30.+h*50.,q.y*1.5+h*30.))*.6+vnoise(vec2(q.x*75.,q.y*4.+h*9.))*.4;
+      c.rgb*=mix(1.,.62+.72*hsh(vec2(id,2.)),f3); c.rgb=mix(c.rgb,vec3(lum3(c.rgb)),.45*hsh(vec2(id,4.))*f3); c.rgb*=1.+(g-.5)*.85*f1; float nu=length((vec2(fract(b)-.5,fract(q.y*.21+h)*4.76-2.4))*vec2(.34,.55)); c.rgb*=1.-.45*f1*(1.-smoothstep(.02,.07,nu));
+      c.rgb*=1.-.78*f2*smoothstep(1.-w*1.6,1.,f); c.rgb*=1.-.6*f2*(1.-smoothstep(px,px+.018,abs(q.y-ju))); float cl=length(vec2((abs(fract(b)-.5)-.26)*.34,abs(abs(q.y-ju)-.10))); c.rgb=mix(c.rgb,vec3(.09,.085,.08),f1*(1.-smoothstep(.012,.02,cl)));
+      c.rgb*=1.-.38*smoothstep(.52,.72,man); c.rgb*=1.-.30*f2*smoothstep(.55,.8,vnoise(vec2(q.x*.22,q.y*2.6)+5.)); }
+    else if(m<2.5){ vec2 p=abs(fract(q/2.5)-.5)*2.5, s=1.25-p; float ds=min(s.x,s.y); vec2 t=q/.13, id=floor(t), z=fract(t)-.5; if(mod(id.x+id.y,2.)<.5) z=vec2(-z.x,z.y); float r=length(vec2((z.x+z.y)*.42,(z.x-z.y)*1.6)), es=1.-smoothstep(.24,.34,r);
+      c.rgb*=mix(1.,.80+.62*es,f1*step(.07,ds)); c.rgb*=1.+(hsh(floor(q/2.5)+3.)-.5)*.34*f3; c.rgb*=1.-.7*f2*(1.-smoothstep(max(px,.014),max(px,.014)*2.,ds)); vec2 rv=vec2(ds-.075,abs(fract((s.x<s.y?q.y:q.x)/.42)-.5)*.42); float rr=length(rv); c.rgb*=1.+f1*(.7*(1.-smoothstep(.018,.026,rr))-.4*(1.-smoothstep(.026,.04,rr)));
+      float ox=smoothstep(.54,.74,man+.12*vnoise(q*7.)); c.rgb=mix(c.rgb,vec3(.33,.16,.07)*(.7+.6*vnoise(q*13.)),ox*.8); c.rgb*=1.-.25*f2*smoothstep(.55,.8,vnoise(vec2(q.x*.5,q.y*3.))); }
+    else if(m<3.5){ float s=fract((q.x+q.y)*1.1), k=smoothstep(.5-px,.5+px,s)*(1.-smoothstep(1.-px*2.,1.,s)); c.rgb=mix(c.rgb,vec3(.055,.05,.045),mix(.42,k,f3)); float ch=smoothstep(.60,.70,vnoise(q*3.3)*.55+vnoise(q*11.)*.45); c.rgb=mix(c.rgb,vec3(.24,.17,.11),ch*.8*f2); c.rgb*=.8+.4*vnoise(q*vec2(1.3,5.)); }
+    else if(m<4.5){ float g=vnoise(vec2(q.x*1.6,q.y*26.))*.6+vnoise(vec2(q.x*5.,q.y*60.))*.4; c.rgb*=(1.+(g-.5)*.9*f1)*(1.-.55*f2*(1.-smoothstep(px,px+.02,abs(fract(q.y/.28)-.5)*.28)))*(.75+.5*man); }
+    else { float v=abs(fract(q.x/1.25)-.5)*1.25; c.rgb*=(1.-.5*f2*(1.-smoothstep(px+.01,px+.04,v)))*(.8+.4*man); c.rgb=mix(c.rgb,vec3(.30,.15,.07),.75*smoothstep(.5,.72,man)); } }
+  if(kjt>0. && kjt<1.5 && useTex==0){ float l=lum3(c.rgb), px=length(fwidth(rp)), f1=1.-smoothstep(.012,.06,px), f2=1.-smoothstep(.08,.5,px); if(l<.6){
     if(n.y>.6){ vec2 q=wp.xz; float g=vnoise(q*41.)*.55+vnoise(q*mat2(.8,.6,-.6,.8)*19.)*.45-.5, m=vnoise(q*.22)*.55+vnoise(q*.9+7.)*.45-.5; c.rgb*=1.+g*.85*f1+m*.55*f2; float gr=abs(vnoise(q*.55+vnoise(q*2.1)*.9)-.5); c.rgb*=1.-.22*f1*(1.-smoothstep(.002,.008,gr))*step(.52,vnoise(q*.09+3.)); }
     else if(abs(n.y)<.4){ vec2 q=vec2(abs(n.x)>abs(n.z)?wp.z:wp.x,wp.y); float w=max(px*1.3,.008);
       if(c.r>c.b*1.8){ vec2 u=q/vec2(.62,.31), e=abs(fract(u)-.5); u.x+=.0; vec2 dl=(.5-e)*vec2(.62,.31); float li=1.-smoothstep(w*.5,w*1.5,min(dl.x,dl.y)); c.rgb*=(1.+(hsh(floor(u))-.5)*.16*f2)*(1.-li*.34*f2)*(1.+(vnoise(q*vec2(1.7,.35))-.5)*.3); }

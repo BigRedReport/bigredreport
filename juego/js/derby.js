@@ -111,22 +111,26 @@
   // ---------- malla y triángulos de choque ----------
   DB.build = function (lvl, R) {
     const D = lvl.derby; if (!D) return null; const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = [], rr = rnd(4242);
-    const tri = (a, b, c, col) => { for (const v of [a, b, c, a, c, b]) { g.pos.push(v[0], v[1], v[2]); g.col.push(col[0], col[1], col[2]); g.lay.push(0); } };
-    const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
-    const WOOD = [[0.40, 0.27, 0.15], [0.35, 0.235, 0.13], [0.44, 0.30, 0.17], [0.32, 0.215, 0.12]], SIDE = [0.17, 0.115, 0.065], GREY = [[0.40, 0.41, 0.43], [0.36, 0.37, 0.39]], GSIDE = [0.2, 0.2, 0.22], EDGE = [0.78, 0.66, 0.3];
-    for (const p of D.PC) { const nx = p.uz, nz = -p.ux, hw = p.w / 2, TH = 0.55;
-      const at = (t, l, dy = 0) => [p.a[0] + p.ux * t + nx * l, p.a[1] + p.sl * Math.max(0, Math.min(p.L, t)) + dy, p.a[2] + p.uz * t + nz * l];
-      const t0 = -p.e, t1 = p.L + p.e, wood = p.k === 'v', step = wood ? 2.6 : Math.max(3, (t1 - t0) / Math.max(1, Math.round((t1 - t0) / 5))), n = Math.max(1, Math.round((t1 - t0) / step));
-      for (let i = 0; i < n; i++) { const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n;
-        if (wood) { quad(at(ta, -hw + 0.3), at(ta, hw - 0.3), at(tb, hw - 0.3), at(tb, -hw + 0.3), WOOD[Math.floor(rr() * WOOD.length)]);
-          for (const s of [-1, 1]) quad(at(ta, s * hw), at(ta, s * (hw - 0.3)), at(tb, s * (hw - 0.3)), at(tb, s * hw), EDGE.map(v => v * (0.75 + 0.25 * rr()))); }   // borde claro: se ve dónde acaba la viga
-        else { const m = Math.max(1, Math.round(p.w / 5)); for (let j = 0; j < m; j++) { const la = -hw + p.w * j / m, lb = -hw + p.w * (j + 1) / m; quad(at(ta, la), at(ta, lb), at(tb, lb), at(tb, la), GREY[(i + j) % 2]); } }
-        const sc = wood ? SIDE : GSIDE; for (const s of [-1, 1]) quad(at(ta, s * hw), at(tb, s * hw), at(tb, s * hw, -TH), at(ta, s * hw, -TH), sc);
-        quad(at(ta, -hw, -TH), at(tb, -hw, -TH), at(tb, hw, -TH), at(ta, hw, -TH), sc.map(v => v * 0.6)); }
-      const sc = wood ? SIDE : GSIDE; quad(at(t0, -hw), at(t0, hw), at(t0, hw, -TH), at(t0, -hw, -TH), sc); quad(at(t1, -hw), at(t1, hw), at(t1, hw, -TH), at(t1, -hw, -TH), sc);
+    // cada cara lleva en uv qué material es (miles) y sus medidas en metros: las tablas, la chapa y las franjas las pinta el sombreador (render.js, kjt 2). 1 tablas · 2 chapa · 3 borde · 4 canto de madera · 5 canto de metal
+    g.uv = []; const quad = (a, b, c, d, col, m, ua, ub, va, vb) => { const P = [[a, ua, va], [b, ua, vb], [c, ub, vb], [d, ub, va]]; for (const i of [0, 1, 2, 0, 2, 1, 0, 2, 3, 0, 3, 2]) { const q = P[i]; g.pos.push(...q[0]); g.col.push(...col); g.lay.push(0); g.uv.push(m * 1000 + 300 + q[1], q[2]); } };
+    const SIDE = [0.24, 0.16, 0.09], GSIDE = [0.25, 0.26, 0.29], WOOD = [[0.47, 0.31, 0.17], [0.43, 0.285, 0.155], [0.50, 0.335, 0.185]], GREY = [0.42, 0.44, 0.48], EDGE = [0.86, 0.62, 0.10];
+    // ¿ese punto cae dentro de otra pieza que está a la misma altura? (ahí no va borde: es un cruce)
+    const dentro = (p, x, y, z, mar = 0) => D.PC.some(o => { if (o === p) return false; const dx = x - o.a[0], dz = z - o.a[2], t = dx * o.ux + dz * o.uz, l = Math.abs(dx * o.uz - dz * o.ux); return t > -o.e + mar && t < o.L + o.e - mar && l < o.w / 2 - mar && Math.abs(o.a[1] + o.sl * Math.max(0, Math.min(o.L, t)) - y) < .5; });
+    // las piezas que se cruzan a la misma altura llevan un par de centímetros de diferencia (solo se ve): dos caras en el mismo sitio parpadeaban
+    const capa = new Map(); D.PC.forEach((p, k) => { const usa = new Set(); if (p.k === 'v') D.PC.slice(0, k).forEach(o => { if (o.k !== 'v') return; for (let t = -p.e; t <= p.L + p.e; t += .7) for (const l of [-p.w / 2, 0, p.w / 2]) { const x = p.a[0] + p.ux * t + p.uz * l, z = p.a[2] + p.uz * t - p.ux * l, y = p.a[1] + p.sl * Math.max(0, Math.min(p.L, t)), dx = x - o.a[0], dz = z - o.a[2], to = dx * o.ux + dz * o.uz; if (to > -o.e - .1 && to < o.L + o.e + .1 && Math.abs(dx * o.uz - dz * o.ux) < o.w / 2 + .1 && Math.abs(o.a[1] + o.sl * Math.max(0, Math.min(o.L, to)) - y) < .4) { usa.add(capa.get(o)); return; } } }); let c = 0; while (usa.has(c)) c++; capa.set(p, p.k === 'v' ? c : 5); });
+    for (const p of D.PC) { const nx = p.uz, nz = -p.ux, hw = p.w / 2, TH = 0.55, dv = Math.min(5, capa.get(p)) * .014;
+      const at = (t, l, dy = 0) => [p.a[0] + p.ux * t + nx * l, p.a[1] + p.sl * Math.max(0, Math.min(p.L, t)) + dy, p.a[2] + p.uz * t + nz * l], av = (t, l) => at(t, l, dv);
+      const t0 = -p.e, t1 = p.L + p.e, wood = p.k === 'v', n = Math.max(1, Math.round((t1 - t0) / 1.36)), sc = wood ? SIDE : GSIDE, mt = wood ? 1 : 2, ms = wood ? 4 : 5, B = .34, col0 = wood ? WOOD[Math.floor(rr() * 3)] : GREY, u0 = Math.floor(rr() * 20) * 5;
+      for (let i = 0; i < n; i++) { const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n, tm = (ta + tb) / 2, ua = u0 + ta - t0, ub = u0 + tb - t0;
+        quad(av(ta, -hw + B), av(ta, hw - B), av(tb, hw - B), av(tb, -hw + B), col0, mt, ua, ub, -hw + B, hw - B);
+        for (const s of [-1, 1]) { const q = at(tm, s * (hw - .12)), cruce = dentro(p, q[0], q[1], q[2], .15); quad(av(ta, s * hw), av(ta, s * (hw - B)), av(tb, s * (hw - B)), av(tb, s * hw), cruce ? col0 : EDGE, cruce ? mt : 3, ua, ub, cruce ? s * hw : B, cruce ? s * (hw - B) : 0);
+          quad(at(ta, s * hw, dv), at(ta, s * hw, -TH), at(tb, s * hw, -TH), at(tb, s * hw, dv), sc, ms, ua, ub, 0, TH); }
+        quad(at(ta, -hw, -TH), at(ta, hw, -TH), at(tb, hw, -TH), at(tb, -hw, -TH), sc.map(v => v * 0.6), ms, ua, ub, 0, p.w); }
+      for (const [t, s] of [[t0, 1], [t1, -1]]) { quad(at(t, -hw, dv), at(t, -hw, -TH), at(t, hw, -TH), at(t, hw, dv), sc, ms, 0, p.w, 0, TH);   // testas y borde de los extremos
+        const m = Math.max(2, Math.round(p.w / 1.4)); for (let j = 0; j < m; j++) { const la = -hw + p.w * j / m, lb = -hw + p.w * (j + 1) / m, q = at(t + s * .12, (la + lb) / 2); if (dentro(p, q[0], q[1], q[2], .15)) continue; quad(at(t, la, dv + .006), at(t + s * B, la, dv + .006), at(t + s * B, lb, dv + .006), at(t, lb, dv + .006), EDGE, 3, la + 50, lb + 50, B, 0); } }
+      const A = at(t0, -hw), B0 = at(t0, hw), C = at(t1, hw), E = at(t1, -hw), A2 = at(t0, -hw, -TH), B2 = at(t0, hw, -TH), C2 = at(t1, hw, -TH), E2 = at(t1, -hw, -TH);
       // choque: la caja entera (arriba, abajo y los cuatro lados)
-      const A = at(t0, -hw), B = at(t0, hw), C = at(t1, hw), E = at(t1, -hw), A2 = at(t0, -hw, -TH), B2 = at(t0, hw, -TH), C2 = at(t1, hw, -TH), E2 = at(t1, -hw, -TH);
-      for (const [a, b, c, d] of [[A, B, C, E], [A2, B2, C2, E2], [A, B, B2, A2], [B, C, C2, B2], [C, E, E2, C2], [E, A, A2, E2]]) { tris.push([a, b, c]); tris.push([a, c, d]); }
+      for (const [a, b, c, d] of [[A, B0, C, E], [A2, B2, C2, E2], [A, B0, B2, A2], [B0, C, C2, B2], [C, E, E2, C2], [E, A, A2, E2]]) { tris.push([a, b, c]); tris.push([a, c, d]); }
     }   // sin pilotes: las vigas y losas flotan
     return { up: R.upload(mb, true), tris };
   };

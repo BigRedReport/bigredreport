@@ -89,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .small{font-size:12px;color:var(--mut)}
 
 #menu{padding:0;align-items:stretch;justify-content:stretch;background:#07080b center/cover no-repeat}
-#menu{isolation:isolate}#menuvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
+#menu{isolation:isolate}#menufondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#0a0203 radial-gradient(circle at 0 100%,#5a0a0a,transparent 55%)}#menufondo canvas{position:absolute;inset:0;width:100%;height:100%}
 #menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,11,.55),rgba(7,8,11,.88));pointer-events:none}
 .mwrap{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:18px 22px 10px;gap:14px}
 .mtop{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
@@ -301,7 +301,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
   <p id="folder_msg" class="small"></p>
 </div></div>
 
-<div class="screen" id="menu" hidden><video id="menuvid" src="menu_bg.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+<div class="screen" id="menu" hidden><div id="menufondo" aria-hidden="true"></div>
 <div class="mwrap">
   <header class="mtop">
     <h1 class="logo"><b>Big Red</b> Racing</h1>
@@ -801,6 +801,7 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <script src="js/crowd_data.js"></script>
 <script src="js/ciudad_data.js"></script>
 <script src="js/trafico.js"></script>
+<script src="js/fondo.js"></script>
 <script src="js/kanjo.js"></script>
 <script src="js/derbycov_data.js"></script>
 <script src="js/derby.js"></script>
