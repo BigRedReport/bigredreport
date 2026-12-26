@@ -191,7 +191,6 @@
     const padT = () => { if ($('title').hidden) return; if (pads().some(g => g.buttons.some(b => b.pressed))) go1(); else requestAnimationFrame(padT); }; requestAnimationFrame(padT); }
 
   let ttF1 = false;   // contrarreloj: circuito del GP elegido en el recuadro de Fórmula 1
-  const FREE_ONLY = new Set(['CITY3']);   // circuitos solo para el modo libre (fuera de carrera rápida, contrarreloj, retos, online y clasificaciones)
   const LEVEL_NAMES = { CITY: 'Ciudad', DIRT: 'Tierra', MOON: 'Marte', WATER: 'Río', SNOW: 'Nieve', RUF: 'Desierto', RIG: 'Plataforma', CHOPPER: 'Helicóptero', TEST: 'Prueba' };
   const VEH_NAMES = { MINIMO: 'Mínimo 50', PANDA: 'Tofu 86', GT: 'GT Racer', RRULTRA: 'Ultra Rojo', RRAZUL: 'Rayo Azul', RRMANDA: 'Mandarina', RRRYUKYU: 'Ryukyu', KART: 'Go-kart', F1: 'Fórmula', GTS: 'GT Sprint', CIVICO: 'Cívico 6', BAV30: 'B 30', ZETA35: 'Lady350', JEEP: 'Jeep', MINI: 'Mini', BEETLE: 'Escarabajo', ATV: 'Quad 6x6', CAT: 'Dumper', MONS: 'Monster truck', TRUCK: 'Camión', JCB: 'Excavadora', CABBET: 'Escarabajo descapotable', CABMINI: 'Mini descapotable',
     PLOUGH: 'Quitanieves', SNOWCAT: 'Máquina de nieve', BUGGY: 'Buggy lunar', JETCAR: 'Jet car', UFO: 'OVNI', INFLATE: 'Lancha neumática', JETSKI: 'Moto de agua', SNOWBIKE: 'Moto de nieve', QUAD: 'Quad', DIRTBIKE: 'Moto de cross', MONTES: 'Montés 4x4', CYBER: 'Ciberpickup', SUPREMO: 'Supremo', HORIZONTE: 'Horizonte', HOVERBIKE: 'Moto aérea', BAMBINO: 'Bambino', DEFENSOR: 'Defensor', ROTATIVO: 'Rotativo', CIVICO9: 'Cívico 9', CIVICO4: 'Cívico', VILSIA13: 'Vilsia 13', MOWER: 'Hover Mower', AVISPA: 'Avispa', HOVCAR: 'Aerodeslizador', HELI: 'Helicóptero', COPTER: 'Helicóptero ligero' };
@@ -1030,7 +1029,6 @@
     $('d_lbt').innerHTML = rows.length ? rows.slice(0, 10).map(tr).join('') + (extra.length ? '<tr><td class="small">…</td><td></td></tr>' + extra.map(([r, i]) => tr(r, i)).join('') : '') : '<tr><td class="small">Aún no hay tiempos. ¡Sé el primero!</td></tr>';
   }
   async function lbSubmit(id, veh, lap, total) {
-    if (FREE_ONLY.has(id)) return;
     const row = { name: opt.netName || 'Piloto', veh, lap, total, team: opt.team, t: Date.now() }; lbAddLocal(id, row);
     try { await BRR.cloud.lbPut(id, row); } catch (e) { }
     if (opt.netUrl && /^wss?:/.test(opt.netUrl) && BRR_net.connected && BRR_net.mode === 'server') BRR_net.send({ t: 'lbput', level: id, row });
@@ -1143,7 +1141,7 @@
     if (edge(9) && state === 'pause' && performance.now() - pauseAt > 250) togglePause();
     if (edge(2) && root.id === 'menu' && state === 'menu' && view === 'home') go('options');
     if (state === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' && root.id === 'menu' && (edge(4) || edge(5)) && front) {   // LB/RB: circuito anterior/siguiente (la bola gira)
-      const T = front.tracks.filter(t => qmode === 'free' || !FREE_ONLY.has(t.id)), i = T.findIndex(t => t.id === $('m_level').value), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; sfx('BEEP3'); selectTrack(n.id, false);
+      const T = front.tracks, i = T.findIndex(t => t.id === $('m_level').value), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; sfx('BEEP3'); selectTrack(n.id, false);
       const c = document.querySelector(`#tracks .tcard[data-id="${n.id}"]`); if (c) navFocus(c); }
     navPrev = btn;
   }
@@ -1700,7 +1698,7 @@
         const mp = String(curLevelId).split('~')[1].replace(/-r\d+$/, ''), S0 = statsGet(), M = S0.mxT || {}; M[mp] = 1; statsAdd(S2 => S2.mxT = M); if ((BRR.MX_TRACKS || []).every(g => M[g.id.replace(/-r\d+$/, '')])) achUnlock('mx_todos'); }
       if (humans.length >= 2) achUnlock('fiesta'); if (opt.paint && myTeamName()) achUnlock('estilo');
       const S = statsGet(); if ((S.races || 0) >= 50) achUnlock('veterano'); if ((S.km || 0) >= 100) achUnlock('km100');
-      statsAdd(S2 => { S2.tracks = S2.tracks || {}; if (!lvl.custom) S2.tracks[lvl.name] = 1; if (front && front.tracks && Object.keys(S2.tracks).filter(k => !FREE_ONLY.has(k)).length >= front.tracks.filter(t => !t.custom && !FREE_ONLY.has(t.id)).length) achUnlock('turista'); }); }
+      statsAdd(S2 => { S2.tracks = S2.tracks || {}; if (!lvl.custom) S2.tracks[lvl.name] = 1; if (front && front.tracks && Object.keys(S2.tracks).length >= front.tracks.filter(t => !t.custom).length) achUnlock('turista'); }); }
     if (audio) { const v = snd.pickVoice && (pickV('FINISH') || pickV('GAMEOVER')); if (v) audio.voice(v, true); }
     // resultados cuando han llegado todos los jugadores (o 45 s después del primero)
     if (humans.every(x => x.done) && rivals.filter(r => r.remote && !r.isAI).every(r => r.fin != null)) setTimeout(showResults, 1500);
@@ -2395,7 +2393,7 @@
   // ---------- lobby online ----------
   // circuitos para el online: cada modo con los suyos (Grand Prix solo los de GP, drift solo los de drift, el resto sin ninguno de esos)
   const kindOfT = t => t ? t.kind || 'normal' : 'normal', kindOfRoom = info => info && info.mx ? 'mx' : info && (info.crazy === 'gp' || info.crazy === 'f1') ? 'gp' : info && info.crazy === 'drift' ? 'drift' : info && info.crazy === 'kartgp' ? 'kart' : info && info.crazy === 'kanjo' ? 'kanjo' : info && info.crazy === 'mx' ? 'mx' : info && info.crazy === 'derby' ? 'derby' : 'normal';
-  function netTracks(k) { const L = front ? front.tracks.filter(t => !FREE_ONLY.has(t.id)) : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
+  function netTracks(k) { const L = front ? front.tracks : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myLogo = () => myLogoData() || (typeof opt.logo === 'number' ? opt.logo : null);
   const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, al: opt.alto || 0, go: opt.gordo || 0, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
@@ -2707,7 +2705,7 @@
     const TT = qmode === 'tt' || qmode === 'split', SP = qmode === 'split', DRT = SP ? front.tracks.filter(t => t.kind === 'drift' && t.builtin) : [], DBT = SP ? front.tracks.filter(t => t.kind === 'derby') : [], F1T = TT ? front.tracks.filter(t => t.kind === 'gp' && t.builtin) : [], FR = qmode === 'free', KT = TT || FR ? front.tracks.filter(t => t.kind === 'kart' && t.builtin) : [], KJT = TT || FR ? front.tracks.filter(t => t.kind === 'kanjo') : [];   // modo libre: también los de karting y del Kanjo Loop   // contrarreloj: también los recuadros de Fórmula 1 (los circuitos del GP con el fórmula) y de karting
     const oneRoute = (t, i, L) => { const g = routeGroup(t.id); return !g || /~brrbaja-/.test(t.id) || L.findIndex(u => routeGroup(u.id) === g) === i; };   // loop de Osaka: una tarjeta (la ruta se elige aparte)
     if (KJT.length) KJT.splice(0, KJT.length, ...KJT.filter(oneRoute));
-    const main = front.tracks.filter(t => M ? t.kind === M && (!t.custom || t.builtin) : !t.custom && (qmode === 'free' || !FREE_ONLY.has(t.id))).filter(oneRoute), QK = qmode === 'quick', GPT = M || QK ? [] : front.tracks.filter(t => t.kind === 'gp' && t.builtin), CUS = QK ? [] : front.tracks.filter(t => t.custom && !t.builtin && (M ? t.kind === M : t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby'));
+    const main = front.tracks.filter(t => M ? t.kind === M && (!t.custom || t.builtin) : !t.custom).filter(oneRoute), QK = qmode === 'quick', GPT = M || QK ? [] : front.tracks.filter(t => t.kind === 'gp' && t.builtin), CUS = QK ? [] : front.tracks.filter(t => t.custom && !t.builtin && (M ? t.kind === M : t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby'));
     const MXB = M === 'mx' ? main.filter(t => t.baja) : FR || TT ? front.tracks.filter(t => t.baja) : [],   /* (modo libre general y contrarreloj: también los mapas de baja) */ bjMap = id => String(id).replace(/-r\d+$/, ''), MXC = MXB.filter((t, i) => MXB.findIndex(u => bjMap(u.id) === bjMap(t.id)) === i);   /* baja: una tarjeta por mapa (la ruta se elige aparte) */ if (M === 'mx') main.splice(0, main.length, ...main.filter(t => !t.baja)); $('tracks_mxh').hidden = M !== 'mx' || !main.length; $('tracks_bj').innerHTML = MXC.map(t => card({ ...t, place: t.place.split(' · ')[0] }, '')).join(''); $('tracks_bjw').hidden = !MXB.length;   /* motocross: los circuitos arriba y la baja en su recuadro */
     $('tracks').innerHTML = main.map(t => card(qmode === 'f1' ? conF1(t) : t, badge(t))).join(''); $('tracks_gp').innerHTML = GPT.map(t => card(t, badge(t))).join(''); $('tracks_gpw').hidden = !GPT.length; $('tracks_f1').innerHTML = F1T.map(t => card(conF1(t), '')).join(''); $('tracks_f1w').hidden = !F1T.length; $('tracks_k').innerHTML = KT.map(t => card(t, '')).join(''); $('tracks_kw').hidden = !KT.length; $('tracks_kj').innerHTML = KJT.map(t => card(t, '')).join(''); $('tracks_kjw').hidden = !KJT.length; $('tracks_dr').innerHTML = DRT.map(t => card(t, '')).join(''); $('tracks_drw').hidden = !DRT.length; $('tracks_db').innerHTML = DBT.map(t => card(t, '')).join(''); $('tracks_dbw').hidden = !DBT.length;   /* pantalla partida: los recuadros de todos los modos */
     $('tracks_c').innerHTML = CUS.map(t => card(t, badge(t))).join(''); $('tracks_cw').hidden = !CUS.length;
@@ -3895,7 +3893,7 @@
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
     if (!front || !(front.tracks || []).some(t => t.builtin && t.kind === 'gp')) return null;   // la lista aún no está completa: saldría otro circuito
     const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
-    let t = T[Math.floor(rnd() * T.length)]; while (FREE_ONLY.has(t.id)) t = T[Math.floor(rnd() * T.length)];   // (CITY3 solo en el modo libre)
+    const t = T[Math.floor(rnd() * T.length)];
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const laps = /^(gp|f1|kanjo)$/.test(t.kind) ? 1 : 1 + (k % 2);   // los de Grand Prix, F1 y Kanjo son largos: siempre 1 vuelta; los demás, una semana 1 y la siguiente 2 (igual para todos)
