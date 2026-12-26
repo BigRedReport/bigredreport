@@ -4,7 +4,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR, H = Math.hypot;
-  const FILA = n => /^FENCE$/.test(n) ? 'F' : /^BILBORD\d/.test(n) ? 'A' : /^DIR\d/.test(n) ? 'D' : /^(BARRIER|LONGBAR|WALL2)$/.test(n) ? 'R' : /^HEDGE\d?$/.test(n) ? 'S' : null;
+  const FILA = n => /^FENCE$/.test(n) ? 'F' : /^BILBORD\d/.test(n) ? 'A' : /^DIR\d/.test(n) ? 'D' : /^(BARRIER|LONGBAR|WALL2)$/.test(n) ? 'R' : /^HEDGE\d?$/.test(n) ? 'S' : /^[MV]WALL(_L)?$/.test(n) ? 'R' : null;
   // T: [{ i, n, x0, x1 (extremos del modelo, m), a, b ([x, z] de esos extremos), ya, yb (altura de su pie), sigue (ya se pegaba al suelo) }]; suelo(x, z); apoyo(x, z, y): ¿hay un puente u otro objeto justo debajo?
   BRR.hileras = function (T, suelo, apoyo) {
     const E = [], sal = new Map(); for (const t of T) { t.g = FILA(t.n); t.c = [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2, (t.ya + t.yb) / 2]; t.piso = 0; }
