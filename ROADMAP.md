@@ -28,13 +28,7 @@ What's done and what's left. Found a bug? Report it in [Issues](../../issues) or
 
 ## Later
 - [ ] Virtual reality (Quest and PC)
-- [ ] Livery editor: vinyls and layers of stickers visible online
-- [ ] Moderation of community maps
-- [ ] Verified leaderboards, separating the original game from modded ones
-- [ ] The 1995 handling, read from the original game, as an option
 - [ ] Force feedback for steering wheels
-- [ ] A guide to the file formats for making mods
-- [ ] Idea: football mode with cars
 
 ---
 
@@ -68,10 +62,4 @@ Qué está hecho y qué falta. ¿Has visto un fallo? Cuéntalo en [Issues](../..
 
 ## Más adelante
 - [ ] Realidad virtual (Quest y PC)
-- [ ] Editor de decoración: vinilos y capas de pegatinas que se vean en online
-- [ ] Moderación de los mapas de la comunidad
-- [ ] Clasificaciones verificadas, separadas entre juego original y con mods
-- [ ] La conducción de 1995, leída del juego original, como opción
 - [ ] Fuerza en el volante (force feedback)
-- [ ] Guía de los formatos de archivo para hacer mods
-- [ ] Idea: modo fútbol con coches
