@@ -13,7 +13,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 - ▶️ **Jugar en el navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html (se puede instalar como aplicación)
 - 🪟 **Windows:** [BigRedReport-Windows.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Windows.zip) · 🐧 **Linux:** [BigRedReport-Linux.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux.tar.gz) · 🍎 **Mac:** [BigRedReport-Mac.zip](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Mac.zip) · 🍓 **Linux ARM64** (Raspberry Pi…): [BigRedReport-Linux-ARM64.tar.gz](https://github.com/BigRedReport/bigredreport/releases/latest/download/BigRedReport-Linux-ARM64.tar.gz)
 - ⬇️ **Todas las descargas:** [última versión (Releases)](https://github.com/BigRedReport/bigredreport/releases/latest)
-- 🗺️ **Hoja de ruta:** [ROADMAP.es.md](ROADMAP.es.md)
+- 🗺️ **Hoja de ruta:** [ROADMAP.md](ROADMAP.md#hoja-de-ruta-en-español)
 - 🐞 **Fallos:** pestaña *Issues* (plantilla «Reportar un fallo») o el formulario de la web
 - 💬 **Comentarios:** [en la web](https://bigredreport.github.io/bigredreport/#comentarios)
 - ❤️ **Apoyar el proyecto:** [Ko-fi](https://ko-fi.com/bigredreport) o el botón *Sponsor* de arriba
