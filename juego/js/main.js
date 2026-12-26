@@ -423,7 +423,9 @@
   const RIDER = window.BRR_RIDER || {
     AVISPA: { seat: [-0.05, 0.2], grip: [0.29, 0.2, -0.21], foot: [0.12, -0.46, -0.06], lean: 0.1, knee: 0.25 },
     DIRTBIKE: { seat: [0.1, 0.12], grip: [0.28, 0.3, -0.24], foot: [0.15, -0.45, 0.14], lean: 0.35, knee: 0.35, elbow: 0.9, toe: -0.1 },
-    SNOWBIKE: { seat: [0.25, 0.4], grip: [0.37, 0.4, 0.09], foot: [0.21, -0.02, 0.12], lean: 0.15, knee: 0.3 },
+    SNOWBIKE: { seat: [0.13, 0.4], grip: [0.35, 0.4, 0.06], foot: [0.28, -0.07, -0.02], lean: 0.22, knee: 0.35 },
+    PLOUGH: { seat: [0.27, 0.4], grip: [0.143, 0.56, -0.03], foot: [0.13, 0.03, -0.17], lean: 0, knee: 0.15, toe: 0.35 },
+    INFLATE: { seat: [0.235, 0.72], x: -0.68, manos: [[-0.43, 0.43, 1.09], [-0.5, 0.3, 0.42]], pies: [[-0.2, -0.05, 0.86], [-0.22, -0.05, 0.52]], lean: 0.08, knee: 0.1 },   /* sentado en el flotador, con la caña del motor en una mano y la otra en la rodilla */
     JETSKI: { seat: [0.4, 0.17], grip: [0.27, 0.6, -0.26], foot: [0.32, 0.13, 0.1], lean: 0.2, knee: 0.45 },
     QUAD: { seat: [0.07, 0.12], grip: [0.23, 0.23, -0.24], foot: [0.21, -0.26, -0.04], lean: 0.2, knee: 0.45, elbow: 0.7 },
     HOVERBIKE: { seat: [0.5, 0.38], grip: [0.23, 0.6, 0.02], foot: [0.21, 0.2, 0.42], lean: 0.5, knee: 0.4, toe: -0.35 },
@@ -435,10 +437,10 @@
   const JOINTS = { BLOKE: [[11, 3, -2], [14.5, 15, -4.5], [13.5, 32, -3], [5, 26, -0.5], [8, 41, 0], [8.5, 53, -1.5]], WOMAN: [[8, 3, -1.5], [16.5, 12, -4.5], [7, 24.5, 0], [5, 30, -1], [8.3, 48, 0], [11.5, 64, -1]] };
   function pilotoNuevo(c, team, paint, def) {
     const C = BRR.personaTalla(c.b === 'WOMAN', c.al, c.go), T = riderT(def), mb = new BRR.MeshBuilder(null); let J;
-    if (T) { const hp = def.headPos, rk = def.riderK || 1, loc = q => q.map((v, a) => (v - hp[a]) / rk), grip = s => loc([T.grip[0] * s, T.grip[1], T.grip[2]]), cad = loc([0, T.seat[0], T.seat[1]]); cad[1] += 0.085; let inc = T.lean || 0;
+    if (T) { const hp = def.headPos, rk = def.riderK || 1, hy = def.headYaw || 0, ch = Math.cos(hy), sh = Math.sin(hy), loc = q => { const d = q.map((v, a) => (v - hp[a]) / rk); return hy ? [d[0] * ch - d[2] * sh, d[1], d[0] * sh + d[2] * ch] : d; }, grip = s => T.manos ? loc(T.manos[s > 0 ? 0 : 1]) : loc([T.grip[0] * s, T.grip[1], T.grip[2]]), cad = loc([T.x || 0, T.seat[0], T.seat[1]]); cad[1] += 0.085; let inc = T.lean || 0;
       const lejos = i => { const y = C.sy - C.cy, S = [C.sx, cad[1] + y * Math.cos(i), cad[2] - y * Math.sin(i)], g = grip(1); return Math.hypot(S[0] - g[0], S[1] - g[1], S[2] - g[2]) > (C.b1 + C.b2) * 0.96; }; while (inc < 0.95 && lejos(inc)) inc += 0.03;   // si no llega con los brazos, se echa hacia delante
-      const vol = /KART|F1|MOWER/.test(def.name), toe = T.toe || 0;
-      J = BRR.personaJ(C, { cadera: cad, inc, mano: s => grip(s), polo: s => [s * (T.elbow || 0.45), -1, 0.35], eje: vol ? s => [-s * 0.25, 0.9, 0.35] : s => [-s, 0.05, -0.12], pie: s => { const f = loc([T.foot[0] * s, T.foot[1], T.foot[2]]); f[1] += 0.074 * Math.cos(toe); f[2] += 0.074 * Math.sin(toe); return f; }, rod: s => [s * (T.knee || 0.3), 0.55, -1], punta: s => [s * 0.08, Math.sin(toe), -Math.cos(toe)], arriba: [0, Math.cos(toe), Math.sin(toe)] });
+      const vol = /KART|F1|MOWER|PLOUGH/.test(def.name), toe = T.toe || 0;
+      J = BRR.personaJ(C, { cadera: cad, inc, mano: s => grip(s), polo: s => [s * (T.elbow || 0.45), -1, 0.35], eje: vol ? s => [-s * 0.25, 0.9, 0.35] : s => [-s, 0.05, -0.12], pie: s => { const f = T.pies ? loc(T.pies[s > 0 ? 0 : 1]) : loc([T.foot[0] * s, T.foot[1], T.foot[2]]); f[1] += 0.074 * Math.cos(toe); f[2] += 0.074 * Math.sin(toe); return f; }, rod: s => [s * (T.knee || 0.3), 0.55, -1], punta: s => [s * 0.08, Math.sin(toe), -Math.cos(toe)], arriba: [0, Math.cos(toe), Math.sin(toe)] });
       for (const L of J.lados) L.palma = vol ? [-L.s, 0, 0.2] : [0, -1, 0.2];
     } else { const cad = [0, -0.2 - (C.ny - C.cy), 0.02], V = def && def.vol, cw = V && V.c.map((v, a) => (v - def.headPos[a]) / (def.riderK || 1)), mano = V ? s => [cw[0] + s * V.r * 0.95, cw[1] + 0.02, cw[2] + 0.012] : s => [s * 0.13, cad[1] + (C.sy - C.cy) - 0.13, -0.43 * (1 - 0.25 * C.nin)];
       let inc = 0; if (V) { const y = C.sy - C.cy; while (inc < 0.32 && Math.hypot(C.sx - Math.abs(mano(1)[0]), cad[1] + y * Math.cos(inc) - mano(1)[1], cad[2] - y * Math.sin(inc) - mano(1)[2]) > (C.b1 + C.b2) * 0.97) inc += 0.03; }   // con las manos en el volante del coche
@@ -447,7 +449,7 @@
     const { H } = BRR.persona(mb, persOf(c, team, paint, false, 0.55), J); addAccs(mb, c, H); return R.upload(mb);
   }
   async function driverHead(ci, team, paint, def) {
-    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name]) ? 'ik:' + def.name : def && def.vol && nuevos() ? 'sit:' + def.name : 'sit';
+    if (def && !def.headPos) return null; const pose = (def && RIDER[def.name] && (nuevos() || !RIDER[def.name].manos)) ? 'ik:' + def.name : def && def.vol && nuevos() ? 'sit:' + def.name : 'sit';
     const key = JSON.stringify(ci) + '_' + team + '_' + (paint || '') + '_' + pose + '_' + nuevos(); if (driverCache.has(key)) return driverCache.get(key);
     let out = null;
     if (nuevos()) { try { out = pilotoNuevo(charOf(ci), team, paint, def); } catch (e) { console.warn('piloto', e); } driverCache.set(key, out); return out; }
