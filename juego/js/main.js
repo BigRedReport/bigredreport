@@ -1333,7 +1333,7 @@
       freeCars(); R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh, true); if (lvl.meshN) statics = statics.concat(R.upload(lvl.meshN, true)); terrainB = R.upload(lvl.terrainMesh, true);
       for (const m of [lvl.mesh, lvl.meshN, lvl.terrainMesh]) if (m) { m.groups.clear(); m.textures.clear(); }   // ya están en la tarjeta gráfica: se libera la copia (100-200 MB en los mapas grandes)
-      if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo) ? new BRR.Ambiente(lvl, R) : null;
+      if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo || lvl.giros) ? new BRR.Ambiente(lvl, R) : null;
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
       detalle();
       R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
@@ -1537,7 +1537,7 @@
   async function startSounds(level, def) {
     if (!audio || !audio.ctx) return;
     audio.stopAll(); audio.loops = [];
-    const lvS = level === 'CITY3' ? 'CITY2' : level;   /* San Francisco: las voces y sonidos de la otra ciudad de EE. UU. */
+    const lvS = level === 'CITY3' ? 'CITY2' : ((BRR.MAPAS || {})[level] || {}).voz || level;   /* San Francisco: las voces y sonidos de la otra ciudad de EE. UU. */
     snd.voices = files.listDir(lvS).filter(n => n.endsWith('.WAV')).map(n => lvS + '/' + n);
     snd.pickVoice = pre => { const l = snd.voices.filter(v => v.split('/')[1].startsWith(pre)); return l.length ? l[Math.random() * l.length | 0] : null; };
     snd.bangs = files.listDir('GEN').filter(n => /^BANG\d+\.WAV$/.test(n)).map(n => 'GEN/' + n);
