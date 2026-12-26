@@ -12,6 +12,8 @@
   const MONTES = [[900, 742, 86, 74], [980, 236, 78, 46], [1106, 206, 34, 40], [560, 190, 24, 44], [1390, 330, 40, 60]];   // Corcovado, Pan de Azúcar, Urca y dos islotes: [x, n, alto, radio]
   const CAMPO = [1062, 600, 34, 22];   // campo de fútbol
   const favela = (x, n) => x > 1246 && x < 1425 && n > 615 && n < 905;
+  // suelo irregular, como en los DIRT originales: lomas largas, hondonadas y baches que también inclinan la pista de lado; llano solo en la parrilla y en el vado
+  const baches = (x, n, c) => { const q = c.p.q, k = suave(min(abs(q), abs(20 - q)), .18, .75) * suave(hypot(x - CAT.x, n - 1131), 48, 105) * (q > 3.7 && q < 7.3 ? .62 : 1) * (q < 3 || q > 19 ? .75 : 1); return k * ((r1(x / 41 + 9, n / 41) - .5) * 9.6 + (r2(x / 21, n / 21 + 5) - .5) * 4.4 + (r3(x / 12, n / 12) - .5) * 1.7) + (r3(x / 19, n / 19) - .5) * .3; };
   const relieve = (x, n, c) => {
     // terreno natural
     let h = 9 + 17 * r1(x / 130, n / 130) + 9 * r2(x / 52, n / 52) + 3 * r3(x / 23, n / 23), m = 'g'; h *= suave(n, 415, 640) * .8 + .2;
@@ -22,7 +24,7 @@
     // campo de fútbol: llano
     { const d = max(abs(x - CAMPO[0]) - CAMPO[2], abs(n - CAMPO[1]) - CAMPO[3]); if (d < 40) h = mez(9.5, h, suave(d, 2, 40)); }
     // la pista: ancha, con cunetas suaves
-    const w = c.w / 2, e = c.d - w, dif = abs(h - c.h), hp = c.h + (r3(x / 19, n / 19) - .5) * .5; if (e < 90) h = mez(hp, h, suave(e, 1.5, 20 + dif * 1.7)); const pt = e < (r2(x / 15, n / 15) - .5) * 5; if (pt) m = c.p.q > 4.5 && c.p.q < 7.35 ? 'b' : 'd';   // adoquín entre las casas
+    const w = c.w / 2, e = c.d - w, dif = abs(h - c.h), hp = max(2, c.h + baches(x, n, c)); if (e < 90) h = mez(hp, h, suave(e, 1.5, 20 + dif * 1.7)); const pt = e < (r2(x / 15, n / 15) - .5) * 5; if (pt) m = c.p.q > 4.5 && c.p.q < 7.35 ? 'b' : 'd';   // adoquín entre las casas
     // arena junto al mar
     const mar = n - costa(x) - (r3(x / 41, 9) - .5) * 8; if (mar < 72 && h < 9 && mar < 62 + 16 * (r2(x / 28, n / 28) - .5)) m = 'r' === m ? m : 's';
     // agua: poza, río y mar
@@ -41,8 +43,8 @@
     // colores del suelo (los de la paleta que más se parezcan): claro, medio, oscuro… de cada tipo
     tono: { g: [[74, 118, 24], [58, 98, 14], [92, 138, 34], [42, 76, 10]], d: [[160, 84, 56], [142, 72, 46], [176, 98, 68], [118, 58, 34]], s: [[238, 208, 150], [226, 192, 130], [250, 226, 176], [206, 168, 108]], w: [[18, 122, 160], [12, 100, 140], [48, 150, 184], [150, 214, 224]], r: [[126, 112, 98], [104, 92, 80], [150, 136, 120], [70, 62, 54]], b: [[150, 140, 128], [130, 120, 110], [168, 158, 144], [84, 76, 70]] },
     suelo: { g: [.088, .200, .050], d: [.56, .21, .085], s: [.86, .72, .48], w: [.03, .34, .42], r: [.33, .28, .24], b: [.33, .29, .25] },
-    puntos: [[722, 482, 3, 32], [885, 470, 2.6, 34], [1040, 488, 3, 30], [1150, 556, 6, 28], [1222, 660, 13, 20], [1256, 780, 23, 16], [1232, 895, 32, 16], [1146, 968, 35, 19], [1040, 985, 27, 24], [944, 1040, 18, 30], [845, 1100, 11, 33], [735, 1131, 8, 34], [612, 1086, 9.5, 34], [530, 992, 15, 27], [548, 884, 22, 25], [632, 818, 25, 26], [640, 712, 17, 27], [548, 648, 9, 28], [500, 560, 5, 31], [588, 494, 3, 34]],
-    saltos: [[.395, 30, 3.2, 9], [.745, 26, 2.6, 8]],
+    puntos: [[722, 482, 3, 32], [885, 470, 2.6, 34], [1040, 488, 3, 30], [1150, 556, 6, 28], [1222, 660, 13, 20], [1256, 780, 23, 16], [1232, 895, 32, 16], [1146, 968, 35, 19], [1040, 985, 27, 24], [944, 1040, 15, 30], [845, 1100, 12, 33], [735, 1131, 8, 34], [612, 1086, 9.5, 34], [530, 992, 17, 27], [548, 884, 20, 25], [632, 818, 28, 26], [640, 712, 15, 27], [548, 648, 11, 28], [500, 560, 5, 31], [588, 494, 3, 34]],
+    saltos: [[.135, 20, 2.4, 9], [.395, 36, 6.2, 10], [.455, 22, 2.6, 9], [.665, 34, -5.5, 30], [.745, 40, 7, 11], [.845, 30, -4, 26], ...[0, 1, 2, 3, 4].map(i => [.615 + i * .0073, 9, 1.15, 8]), ...[0, 1, 2].map(i => [.915 + i * .008, 10, 1.1, 9])],
     pone({ pon, T, P, alto }) { const R = azar(17), en = f => T.find(q => q.s >= ((f % 1) + 1) % 1 * T.total) || T[0], tot = T.total;
       // vallas a los lados: tramo, lado (1 derecha), modelo
       const valla = (s0, s1, l, nm, sep = 2.2) => { for (let s = s0; s < s1; s += 8) { const p = en(s / tot), d = p.w / 2 + sep, x = p.x + p.tn * d * l, n = p.n - p.tx * d * l; if (P.mat(x, n) === 'w') continue; pon(nm, x, n, atan2(p.tn * l, -p.tx * l), { v: [1, 3, 2, 7][floor(s / 32) % 4] }); } };
@@ -53,8 +55,8 @@
       let u2 = -99; for (let i = 0; i < T.length; i++) { const p = T[i]; if (p.s - u2 < 8 || abs(giro(i)) < .52) continue; u2 = p.s; const l = giro(i) > 0 ? -1 : 1, d = p.w / 2 + 9, x = p.x + p.tn * d * l, n = p.n - p.tx * d * l; if (P.mat(x, n) === 'w') continue; pon(floor(p.s / 40) % 3 ? 'FENCE' : 'BILBORD3', x, n, atan2(p.tn * l, -p.tx * l), { v: 2 + floor(p.s / 40) % 2 * 4 }); }
       // banderas en los controles, pacas y neumáticos
       this.controles.slice(1).forEach(f => { const p = en(f); for (const l of [-1, 1]) pon('FLAG', p.x + p.tn * l * (p.w / 2 + 1.5), p.n - p.tx * l * (p.w / 2 + 1.5), atan2(p.tx, p.tn), { v: 1 }); });
-      for (const [f, l, k] of [[.10, -1, 7], [.30, 1, 6], [.62, 1, 6], [.80, -1, 6], [.92, 1, 6]]) for (let i = 0; i < k; i++) { const p = en(f + i * 2.9 / tot), d = p.w / 2 + 1; pon('HAYBALE', p.x + p.tn * d * l, p.n - p.tx * d * l, atan2(p.tn * l, -p.tx * l) + (R() - .5) * .3); }
-      for (const f of [.215, .29]) for (let i = 0; i < 5; i++) { const p = en(f + i * 2.4 / tot); pon('TYRES', p.x - p.tn * (p.w / 2 + .6), p.n + p.tx * (p.w / 2 + .6), R() * 6, { v: 2 }); }
+      for (const [f, l, k] of [[.10, -1, 7], [.30, 1, 6], [.62, 1, 6], [.80, -1, 6], [.92, 1, 6]]) for (let i = 0; i < k; i++) { const p = en(f + i * 2.9 / tot), d = p.w / 2 + 4.5; pon('HAYBALE', p.x + p.tn * d * l, p.n - p.tx * d * l, atan2(p.tn * l, -p.tx * l) + (R() - .5) * .3); }
+      for (const f of [.215, .29]) for (let i = 0; i < 5; i++) { const p = en(f + i * 2.4 / tot); pon('TYRES', p.x - p.tn * (p.w / 2 + 2), p.n + p.tx * (p.w / 2 + 2), R() * 6, { v: 2 }); }
       // palmeras: en la playa y sueltas por la selva
       let k = 0; for (let i = 0; i < 9000 && k < 150; i++) { const x = 330 + R() * 1150, n = 400 + R() * 800, c = P.cerca(x, n), e = c.d - c.w / 2, m = P.mat(x, n); if (e < 5 || e > 150 || m === 'w' || m === 'r' || m === 'd') continue; if (m === 's' ? e < 6 : R() > .10) continue; if (LUGARES.some(q => hypot(q[0] - x, q[1] - n) < q[2])) continue; pon('PALM_' + k % 3, x, n, R() * 6.28); k++; }
       for (let i = 0; i < 70; i++) { const p = en(R()), l = R() < .5 ? 1 : -1, d = p.w / 2 + 3 + R() * 5, x = p.x + p.tn * d * l, n = p.n - p.tx * d * l; if (P.mat(x, n) === 'g') pon(R() < .5 ? 'PLANT' : 'PLANT2', x, n, R() * 6.28, { v: floor(R() * 3) }); } },
