@@ -281,6 +281,7 @@
   const blades = (pal, n, r, w, col, tip, hub) => { const T = kit(pal, col, col), { Q, hull } = T; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, c = Math.cos(a), s = Math.sin(a), p = (u, v, z) => [c * u - s * v, s * u + c * v, z]; for (const [u0, u1, k] of [[hub * 0.6, r * 0.88, col], [r * 0.88, r, tip]]) hull([u0, u1].map(u => [p(u, -w, -0.012), p(u, w, 0.014), p(u, w, 0.024), p(u, -w, 0.004)]), k); } T.cyl([0, 0, -0.05], [0, 0, 0.05], hub, MET, 10); return T.mb; };
 
   // piezas sueltas encima de un modelo que ya está bien (extras.js)
+  BRR.cocheKit = kit; BRR.cocheRueda = wheel;   // (para el tráfico del Kanjo)
   BRR.clasicoMas = (d, name, rgb) => { const T = kit(d.mesh.pal, rgb.map(v => v / 255), [0.17, 0.27, 0.36]), g = d.mesh.group('COLOR'); M[name](T); const q = T.mb.groups.get('COLOR'); for (const k of ['pos', 'col', 'lay']) for (const v of q[k]) g[k].push(v); };
   const WH = { MINI: WMINI, CABMINI: WMINI, BEETLE: ['calle', 0.1], CABBET: ['calle', 0.1], JEEP: ['campo', 0.11], ATV: ['campo', 0.11], MONS: ['monstruo', 0.36], TRUCK: ['camion', 0.135], JCB: ['obra', 0.1, 0.18], CAT: ['obra', 0.2], BUGGY: ['luna', 0.42], MINIMO: ['sport', 0.105], BAMBINO: ['calle', 0.085], MONTES: ['campo', 0.075], QUAD: ['campo', 0.09, 0.12] };
   // cambia la carrocería, las ruedas y las piezas de un vehículo ya cargado; lo demás (física, caja, cabina, sonidos) se queda igual

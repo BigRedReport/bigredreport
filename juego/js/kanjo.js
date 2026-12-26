@@ -197,49 +197,18 @@
 
   // ---------- tráfico: coches que circulan por su carril a velocidad fija (la misma para todos los de un carril) ----------
   // Su posición solo depende del tiempo de carrera, así que en el online todos los jugadores ven el mismo tráfico.
-  function tmesh(R, type, col) {
-    const mk = () => { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'); return { mb, bx: (x0, y0, z0, x1, y1, z1, c, top = c) => { const V = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
-      for (const [f, cc] of [[[0, 1, 2, 3], c], [[5, 4, 7, 6], c], [[3, 2, 6, 7], top], [[4, 0, 3, 7], c], [[1, 5, 6, 2], c]]) for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const v = V[f[k]]; g.pos.push(v[0], v[1], v[2]); g.col.push(cc[0], cc[1], cc[2]); g.lay.push(0); } } }; };
-    const A = mk(), G = mk(), GL = [0.05, 0.07, 0.1], BLK = [0.04, 0.04, 0.045], D = col.map(v => v * 0.72); let L, W, H;
-    const wheels = (zs, w) => { for (const z of zs) for (const sx of [-1, 1]) A.bx(sx * w - 0.11, 0, z - 0.3, sx * w + 0.11, 0.6, z + 0.3, BLK); };
-    const lights = (w, y, l, big) => { for (const sx of [-1, 1]) { G.bx(sx * w - 0.2, y, l - 0.02, sx * w + 0.2, y + (big ? 0.3 : 0.16), l + 0.04, [1, 0.1, 0.06]); G.bx(sx * w - 0.2, y - 0.05, -l - 0.04, sx * w + 0.2, y + 0.12, -l + 0.02, [1, 0.95, 0.8]); } };
-    if (type === 'camion') { L = 8.4; W = 2.4; H = 3.3; A.bx(-1.15, 0.45, -4.2, 1.15, 2.6, -2.5, col, D); A.bx(-1.05, 1.5, -4.22, 1.05, 2.3, -4.18, GL); A.bx(-1.2, 0.9, -2.3, 1.2, 3.3, 4.2, [0.78, 0.79, 0.8], [0.6, 0.6, 0.62]); A.bx(-1.1, 0.5, -2.5, 1.1, 0.9, 4.1, BLK); wheels([-3.3, 2.2, 3.3], 1.05); lights(0.85, 0.75, 4.2, true); }
-    else if (type === 'furgo') { L = 4.7; W = 1.8; H = 1.95; A.bx(-0.9, 0.3, -2.35, 0.9, 1.95, 2.35, col, D); A.bx(-0.84, 1.15, -2.37, 0.84, 1.8, -2.3, GL); A.bx(-0.92, 1.2, -1.9, 0.92, 1.75, -0.6, GL); wheels([-1.5, 1.5], 0.8); lights(0.62, 0.8, 2.35, true); }
-    else if (type === 'kei') { L = 3.4; W = 1.48; H = 1.6; A.bx(-0.74, 0.28, -1.7, 0.74, 0.95, 1.7, col); A.bx(-0.7, 0.95, -1.05, 0.7, 1.6, 1.62, col, D); A.bx(-0.72, 1.02, -1.08, 0.72, 1.5, -1.0, GL); A.bx(-0.75, 1.02, -0.9, 0.75, 1.5, 1.4, GL); A.bx(-0.66, 1.05, 1.6, 0.66, 1.5, 1.65, GL); wheels([-1.15, 1.15], 0.64); lights(0.5, 0.7, 1.7); }
-    else { L = 4.5; W = 1.74; H = 1.42; A.bx(-0.87, 0.26, -2.25, 0.87, 0.86, 2.25, col); A.bx(-0.76, 0.86, -0.75, 0.76, 1.42, 1.35, col, D); A.bx(-0.78, 0.92, -0.95, 0.78, 1.34, -0.7, GL); A.bx(-0.79, 0.94, -0.6, 0.79, 1.34, 1.2, GL); A.bx(-0.72, 0.94, 1.33, 0.72, 1.32, 1.5, GL); wheels([-1.4, 1.4], 0.76); lights(0.62, 0.62, 2.25);
-      if (type === 'taxi') G.bx(-0.22, 1.42, -0.1, 0.22, 1.58, 0.12, [1, 0.85, 0.3]); }
-    return { up: R.upload(A.mb), glow: R.upload(G.mb), box: { c: [0, H / 2, 0], h: [W / 2, H / 2, L / 2] }, len: L };
-  }
-  // modelos low poly del tráfico (trafmesh_data.js): pintura del color que toque, cristales, ruedas, embellecedores; las luces se encienden aparte
-  const unb = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
-  function tmesh3(R, M, col) {
-    const v = unb(M.v, Int16Array), f = unb(M.f, Uint16Array), c = unb(M.c, Uint8Array), sc = M.sc, mb = new BRR.MeshBuilder(null), g = mb.group('COLOR');
-    const C2 = col.map(x => Math.min(1, x * 0.55 + 0.4)), K = [col, C2, [0.05, 0.07, 0.1], [0.05, 0.05, 0.055], [0.62, 0.63, 0.66], [0.16, 0.16, 0.17], [0.95, 0.93, 0.8], [0.7, 0.05, 0.04]];
-    for (let t = 0; t < c.length; t++) { const k = K[c[t]] || K[5]; for (const q of [0, 1, 2, 0, 2, 1]) { const i = f[t * 3 + q] * 3; g.pos.push(v[i] / sc, v[i + 1] / sc, v[i + 2] / sc); g.col.push(k[0], k[1], k[2]); g.lay.push(0); } }
-    const G = new BRR.MeshBuilder(null), gg = G.group('COLOR'), L = M.L / 2, hw = M.W / 2, big = M.t === 'camion', y = big ? 0.85 : M.t === 'sedan' ? 0.62 : 0.8;
-    const quad = (P, cc) => { for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { gg.pos.push(P[k][0], P[k][1], P[k][2]); gg.col.push(cc[0], cc[1], cc[2]); gg.lay.push(0); } };
-    for (const sx of [-1, 1]) { const x0 = sx * (hw - 0.22), x1 = sx * (hw - (big ? 0.6 : 0.5));
-      quad([[x0, y, -L - 0.02], [x1, y, -L - 0.02], [x1, y + 0.16, -L - 0.02], [x0, y + 0.16, -L - 0.02]], [1, 0.95, 0.8]);
-      quad([[x0, y + 0.05, L + 0.02], [x1, y + 0.05, L + 0.02], [x1, y + (big ? 0.35 : 0.22), L + 0.02], [x0, y + (big ? 0.35 : 0.22), L + 0.02]], [1, 0.1, 0.06]); }
-    if (M.taxi) { const yt = M.H; for (const [a, b] of [[-0.25, 0.25]]) quad([[a, yt + 0.16, 0.2], [b, yt + 0.16, 0.2], [b, yt + 0.16, -0.05], [a, yt + 0.16, -0.05]], [1, 0.85, 0.3]); }
-    const bk = [-1, 1].map(sx => { const B = new BRR.MeshBuilder(null), gb = B.group('COLOR'), x0 = sx * (hw - 0.02), x1 = sx * (hw - 0.24);
-      for (const z of [-L - 0.03, L + 0.03]) for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const P = [[x0, y - 0.02, z], [x1, y - 0.02, z], [x1, y + 0.14, z], [x0, y + 0.14, z]][k]; gb.pos.push(P[0], P[1], P[2]); gb.col.push(1, 0.6, 0.05); gb.lay.push(0); } return R.upload(B); });
-    return { up: R.upload(mb), glow: R.upload(G), bk, box: { c: [0, M.H / 2, 0], h: [hw, M.H / 2, L] }, len: M.L };
-  }
   KJ.traffic = function (lvl, R, density) {
     const K = lvl.kanjo; if (!K) return null; const { n, X, Z, NX, NZ, SS, Y, hw, total } = K, rr = rnd(density === 'poco' ? 4242 : density === 'mucho' ? 9090 : 1717);
     const COLS = [[0.82, 0.82, 0.84], [0.1, 0.1, 0.12], [0.55, 0.57, 0.6], [0.6, 0.08, 0.08], [0.1, 0.2, 0.5], [0.85, 0.8, 0.6], [0.08, 0.3, 0.2]];
-    const KINDS = []; const TM = BRR.TRAF_MESH;
-    if (TM && TM.length) { const by = t => TM.filter(m => m.t === t), TRK = [[0.85, 0.85, 0.86], [0.12, 0.25, 0.55], [0.55, 0.08, 0.07], [0.15, 0.4, 0.2]];
-      by('sedan').forEach((m, i) => { for (const c of [i % 7, (i + 3) % 7]) KINDS.push({ t: 'sedan', m: tmesh3(R, m, COLS[c]) }); });
-      [...by('suv'), ...by('pickup')].forEach((m, i) => KINDS.push({ t: 'suv', m: tmesh3(R, m, COLS[(i * 2 + 1) % 7]) }));
-      by('camion').forEach((m, i) => KINDS.push({ t: 'camion', m: tmesh3(R, m, TRK[i % 4]) }));
-      by('sedan').slice(0, 2).forEach(m => KINDS.push({ t: 'taxi', m: tmesh3(R, { ...m, taxi: 1 }, [0.92, 0.72, 0.12]) })); }
-    else for (const [t, cs] of [['sedan', [0, 1, 2, 3, 4]], ['kei', [0, 5, 6, 2]], ['furgo', [0, 2]], ['taxi', [1]], ['camion', [0, 4]]]) for (const c of cs) KINDS.push({ t, m: tmesh(R, t, t === 'taxi' ? [0.9, 0.7, 0.1] : COLS[c]) });
-    const pick = lane => { const u = rr(), t = TM && TM.length ? (lane === 0 ? (u < 0.3 ? 'camion' : u < 0.55 ? 'suv' : 'sedan') : lane === 1 ? (u < 0.1 ? 'camion' : u < 0.35 ? 'suv' : u < 0.5 ? 'taxi' : 'sedan') : (u < 0.15 ? 'taxi' : u < 0.3 ? 'suv' : 'sedan')) : lane === 0 ? (u < 0.4 ? 'camion' : u < 0.6 ? 'furgo' : u < 0.8 ? 'kei' : 'sedan') : lane === 1 ? (u < 0.15 ? 'camion' : u < 0.35 ? 'furgo' : u < 0.55 ? 'kei' : u < 0.7 ? 'taxi' : 'sedan') : (u < 0.2 ? 'taxi' : u < 0.3 ? 'kei' : 'sedan'), L = KINDS.filter(k => k.t === t); return L[rr() * L.length | 0]; };
+    // qué circula: turismos japoneses, kei, monovolúmenes, taxis, furgonetas, camiones y algún autobús (trafico.js), cada uno en varios colores
+    const KINDS = [], CL = { sedan: [0, 1, 2, 4], viejo: [0, 2, 5], compacto: [3, 0, 7, 4], kei: [0, 8, 5, 1], mono: [0, 1, 2], taxi: [9, 10, 1], furgo: [0, 2], camionligero: [4, 3, 6], volquete: [4, 11], camion: [4, 3, 11], bus: [4, 6] };
+    COLS.push([0.10, 0.42, 0.62], [0.62, 0.78, 0.62], [0.10, 0.11, 0.24], [0.08, 0.34, 0.22], [0.90, 0.48, 0.10]); const GRUPO = { sedan: 'sedan', viejo: 'sedan', compacto: 'sedan', kei: 'kei', mono: 'suv', taxi: 'taxi', furgo: 'furgo', camionligero: 'ligero', volquete: 'ligero', camion: 'camion', bus: 'camion' };
+    for (const t in CL) for (const c of CL[t]) KINDS.push({ t: GRUPO[t], tipo: t, m: BRR.traficoMalla(R, t, COLS[c]) });
+    const PESO = [{ camion: .16, ligero: .20, furgo: .16, kei: .18, suv: .10, sedan: .20 }, { camion: .05, ligero: .12, furgo: .13, kei: .18, suv: .16, taxi: .12, sedan: .24 }, { ligero: .04, furgo: .08, kei: .10, suv: .20, taxi: .16, sedan: .42 }, { suv: .22, taxi: .14, sedan: .64 }];
+    const pick = lane => { let u = rr(), t = 'sedan'; for (const k in PESO[lane]) { u -= PESO[lane][k]; if (u <= 0) { t = k; break; } } const L = KINDS.filter(k => k.t === t); return L[rr() * L.length | 0]; };
     const LW = 2 * hw / 4, SPD = [21, 24.5, 28, 31.5], gap = density === 'poco' ? 230 : density === 'mucho' ? 58 : 105, cars = [];   // 76–113 km/h; el carril rápido es el de dentro
     for (let lane = 0; lane < 4; lane++) for (let s = rr() * gap; s < total - 20;) { const k = pick(lane); if (!(s < 320 || s > total - 650)) cars.push({ lane, lag: 0, dO: 0, vO: 0, yaw: 0, yawV: 0, hitT: 0, s0: s, o: (lane - 1.5) * LW, spd: SPD[lane], k,
-        p: [0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], def: { box: k.m.box, name: 'TRAFICO' }, m: k.t === 'camion' ? 9000 : k.t === 'suv' || k.t === 'furgo' ? 2400 : 1400, kinematic: true, traffic: true, out: false, K: {}, lastHit: 0,
+        p: [0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], def: { box: k.m.box, name: 'TRAFICO' }, m: k.t === 'camion' ? 9000 : k.t === 'ligero' ? 3600 : k.t === 'suv' || k.t === 'furgo' ? 1950 : k.t === 'kei' ? 950 : 1400, kinematic: true, traffic: true, out: false, K: {}, lastHit: 0,
         applyImpulse() { }, speed() { return this.spd; }, forward() { return [-this.R[0][2], 0, -this.R[2][2]]; } }); s += k.m.len + 22 + rr() * gap * (lane === 3 ? 3 : lane === 2 ? 2 : 1.3); }
     const at = (s, c) => { s = ((s % total) + total) % total; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (SS[m] <= s) lo = m; else hi = m - 1; }
       const i = lo, j = (i + 1) % n, s1 = j ? SS[j] : total, t = Math.min(1, Math.max(0, (s - SS[i]) / Math.max(1e-6, s1 - SS[i]))), nx = NX[i] + (NX[j] - NX[i]) * t, nz = NZ[i] + (NZ[j] - NZ[i]) * t, l = Math.hypot(nx, nz) || 1, ux = nx / l, uz = nz / l, tx = uz, tz = -ux;
@@ -248,7 +217,7 @@
       const oo = c.o + c.dO, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), gx = fx * cy - fz * sy, gz = fx * sy + fz * cy;
       c.p[0] = X[i] + (X[j] - X[i]) * t + ux * oo; c.p[1] = Y[i] + (Y[j] - Y[i]) * t + 0.05; c.p[2] = Z[i] + (Z[j] - Z[i]) * t + uz * oo;
       c.v[0] = fx * c.spd + ux * c.vO; c.v[2] = fz * c.spd + uz * c.vO; c.R[0][0] = -gz; c.R[0][2] = -gx; c.R[2][0] = gx; c.R[2][2] = -gz; c.ux = ux; c.uz = uz; c.sg = sg; };
-    const T = { cars, near: [], free() { if (R.free) for (const k of KINDS) { R.free(k.m.up); R.free(k.m.glow); if (k.m.bk) k.m.bk.forEach(b => R.free(b)); } } };
+    const T = { cars, near: [], tipos: KINDS, free() { if (R.free) for (const k of KINDS) { R.free(k.m.up); R.free(k.m.glow); if (k.m.bk) k.m.bk.forEach(b => R.free(b)); } } };
     // t: tiempo de carrera; focos: posiciones [x,z] de los coches de verdad y de la cámara. Solo se colocan los que están cerca
     // t: tiempo de carrera; reales: los coches de verdad. Solo se colocan los que están cerca de alguno.
     // Si tienen delante un coche más lento (parado en su carril, la parrilla de salida…) frenan y se quedan detrás, no lo arrollan

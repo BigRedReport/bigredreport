@@ -400,7 +400,7 @@
     }
     // GP, F1 y karting (circuitos de asfalto): conducción fina. El volante a fondo pide justo el agarre que hay a esa velocidad (antes, a partir de un tercio
     // de recorrido, las ruedas de delante solo se arrastraban: el coche no giraba más y perdía velocidad)
-    get fina() { return (this.gpMode || this.kartMode) && !this.driftMode && !(this.lvl && this.lvl.kanjo); }
+    get fina() { return (this.gpMode || this.kartMode) && !this.driftMode; }
     get muG() { return this.kartMode ? 1.42 : this.def.name === 'F1' ? 1.38 : 1.22; }
     // aceleración lateral que aguantan las gomas a esa velocidad (m/s²), con el apoyo aerodinámico
     latMax(v) { const f1 = this.def.name === 'F1'; return this.muG * 1.15 * (9.81 + (this.gpMode ? Math.min((f1 ? 0.0045 : 0.0028) * v * v, f1 ? 14 : 6) : 0)); }
@@ -427,7 +427,7 @@
       const DR = this.driftMode, DN = DR && this.driftN ? (this.dN || (this.dN = { on: false, a: 0, w: 0, side: 1, ch: 0, back: 1, t: 0, out: 0 })) : null, DB = DR && !DN && this.driftB ? (this.dB || (this.dB = { on: false, lat: 1, side: 1, charge: 0, offT: 0, cT: 0, exit: 0 })) : null;   // drift B (arcade): ver más abajo   // modo drift: propulsión trasera con más par, el freno de mano cruza sin frenar y con gas se mantiene de lado
       const FI = this.fina, lock = FI ? this.steerLock() : (a1 + (a2 - a1) * tt) / 0x280 * 0.55 * (DN ? 1.25 : DR ? 1.75 : 1) * (F1 ? 1 / (1 + (vf / 38) ** 2) : 1) * (this.kartMode ? 1.45 / (1 + (vf / 38) ** 2) + 0.25 : 1) * (CIV ? 0.35 + 0.65 / (1 + (vf / 40) ** 2) : 1) * (def.agile ? 1.7 : 1);   /* (motos de cross: giran mucho más) */   /* Cívico: a 190 la dirección es más tranquila (antes había que ir corrigiendo todo el rato) */   // más giro para contravolante; el F1, mucho menos a alta velocidad (si no, se va con el mínimo toque)
       for (const k of ['steer', 'throttle', 'brake']) if (!Number.isFinite(inp[k])) inp[k] = 0;   /* una entrada rota (NaN) dejaba la dirección en NaN para siempre */
-      this.steerAng += (inp.steer * lock - this.steerAng) * Math.min(1, dt * (FI ? (this.kartMode ? 14 : 11) : F1 || CIV ? 10 / (1 + Math.max(0, vf) / 30) : 10));
+      this.steerAng += (inp.steer * lock - this.steerAng) * Math.min(1, dt * (FI ? (this.kartMode ? 14 : CIV ? 9 : 11) : F1 || CIV ? 10 / (1 + Math.max(0, vf) / 30) : 10));
       if (!Number.isFinite(this.steerAng)) this.steerAng = 0;
       let F = [0, -9.81 * this.m, 0], T = [0, 0, 0];
       if (this.gpMode && this.grounded && this.def.name === 'F1' && inp.throttle > 0.1 && V.dot(this.v, fwd) > -0.5) { const tp = this.topSpeed, vf0 = V.dot(this.v, fwd); if (vf0 < tp * 0.98) F = V.madd(F, fwd, this.m * 7.5 * inp.throttle * Math.max(0.15, 1 - vf0 / tp)); }   // F1: tracción de monoplaza (0-100 en ~2,4 s)
