@@ -1,0 +1,13 @@
+# Revisa el código cada vez que cambia el juego (variables que no existen, código anulado por un comentario…)
+name: Revisar código
+on:
+  push:
+    paths: ['juego/js/**', 'tools/revisa_codigo.sh']
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tools/revisa_codigo.sh

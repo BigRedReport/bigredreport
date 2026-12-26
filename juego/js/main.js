@@ -1279,7 +1279,6 @@
     if (!net && crazyPick === 'kart' && !ttMode && !freeMode && files.has('MINI.VHC') && opt.kartVeh !== 'otro') veh = 'KART';   // modo kart: el go-kart (se conduce como un coche normal)
     { const g0 = !laps && [...(BRR.GP_TRACKS || []), ...(BRR.KART_TRACKS || [])].find(g => level.endsWith('~' + g.id)); if (g0) laps = g0.laps; }   // «Original» en un circuito del Grand Prix: sus vueltas
     curLevelId = level; if (!freeMode && isGPLevel(level) && files.has('MINI.VHC') && !net && !GP_CARS.includes(veh) && veh !== 'F1') veh = GP_CARS[0]; if (!freeMode && isKartLevel(level) && files.has('MINI.VHC') && !net) veh = 'KART'; if (!freeMode && isKanjoLevel(level) && files.has('MINI.VHC') && !KANJO_CARS.includes(veh)) veh = 'CIVICO';   /* modo libre: cualquier vehículo también en los circuitos de GP, karting y Kanjo */ if (isKanjoLevel(level) && ttMode && !(laps >= 1 && laps <= 2)) laps = 1; if (!freeMode && isMxLevel(level) && files.has('MINI.VHC')) veh = 'DIRTBIKE'; if (isMxLevel(level) && laps !== 99) laps = 1;   /* baja: de la salida a la meta, una sola pasada (también en contrarreloj) */   /* Motocross: todos en moto de cross */   /* contrarreloj del loop: 1 o 2 vueltas */   // Kanjo Loop: siempre el Cívico   // circuitos de karts: siempre en go-kart
-    { const bid = level.split('~')[1]; if (bid && (BRR.BUILTIN_TRACKS || []).some(t => t.id === bid) && BRR.editor) { $('load_msg').textContent = 'Buscando la última versión del circuito…'; show('loading'); await BRR.editor.builtinRefresh(bid); } }   // circuitos de serie (GP y drift): la última versión publicada, también en carrera rápida y contrarreloj
     const dbyMap = BRR.derby ? BRR.derby.mapOf(level) : null; if (dbyMap && !net) crazyPick = 'derby'; if (dbyMap && !derbyCars().includes(veh)) veh = derbyCars()[0] || veh;   /* Destruction Derby: una arena sobre el mar de un nivel original (no es un circuito del editor) */
     const custom = level.includes('~') && !dbyMap; if (!custom && !dbyMap) { opt.level = level; opt.vehicle = veh; opt.team = team; opt.laps = laps; save(); }
     nPlayers = Math.max(1, Math.min(8, nPlayers | 0)); if (tourMode || net) nPlayers = 1;
@@ -1321,7 +1320,9 @@
         const gx = GW / 2 + 1, ty = t => lvl.terrain(g.c[0] + g.ax[0] * t, g.c[2] + g.ax[2] * t) - y, yl = cT.mx ? ty(-gx) : 0, yr = cT.mx ? ty(gx) : 0; let yt = 0; if (cT.mx) for (let t = -gx; t <= gx; t += 2) yt = Math.max(yt, ty(t));   /* motocross: cada poste hasta su suelo y la viga por encima del terreno */
         trackProcs.push({ n: 'GANTRY', w: GW, chk, yl, yr, yt, p: [g.c[0], y - 0.05, g.c[2]], R: M, up: gantryMesh(GW, chk, yl, yr, yt).up }); }
       freeCars(); R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
-      R.allTex = []; statics = R.upload(lvl.mesh); if (lvl.meshN) statics = statics.concat(R.upload(lvl.meshN)); terrainB = R.upload(lvl.terrainMesh); if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo) ? new BRR.Ambiente(lvl, R) : null;
+      R.allTex = []; statics = R.upload(lvl.mesh, true); if (lvl.meshN) statics = statics.concat(R.upload(lvl.meshN, true)); terrainB = R.upload(lvl.terrainMesh, true);
+      for (const m of [lvl.mesh, lvl.meshN, lvl.terrainMesh]) if (m) { m.groups.clear(); m.textures.clear(); }   // ya están en la tarjeta gráfica: se libera la copia (100-200 MB en los mapas grandes)
+      if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo) ? new BRR.Ambiente(lvl, R) : null;
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
       R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
       // jugadores humanos: el equipo elegido para J1 y los siguientes colores para los demás
@@ -2083,7 +2084,7 @@
     for (const L of blocks.values()) { const mb = new BRR.MeshBuilder(null), g = mb.group('COLOR'), tris = []; let cx = 0, cz = 0;
       for (const o of L) { const K = procKit(o.n), src = K.mb.groups.get('COLOR'), tx = K.mb.groups.get('tex:VALLAS'), drape = o.n === 'VALLA' || o.n === 'NEUMAT' || o.n === 'BARRERA' || !!BRR.PROC_OBJS[o.n].drape, y0 = lvl.terrain(o.x, o.z) - 0.03, kk = o.k || 1, at = (v) => { const x = o.x + (o.c * v[0] - o.sn * v[2]) * kk, z = o.z + (o.sn * v[0] + o.c * v[2]) * kk; return [x, (drape ? lvl.terrain(x, z) - 0.03 : y0) + v[1] * kk + (o.y || 0), z]; };   /* k: tamaño (árboles del motocross) */   // la valla se pega al terreno; los árboles, rectos
         if (!o.nuevo) { for (let i = 0; i < src.pos.length; i += 3) g.pos.push(...at([src.pos[i], src.pos[i + 1], src.pos[i + 2]])); g.col.push(...src.col); g.lay.push(...src.lay); } if (tx) { mb.textures.set('VALLAS', K.mb.textures.get('VALLAS')); const gt = mb.group('tex:VALLAS'); for (let i = 0; i < tx.pos.length; i += 3) gt.pos.push(...at([tx.pos[i], tx.pos[i + 1], tx.pos[i + 2]])); gt.uv.push(...tx.uv); gt.lay.push(...tx.lay); } for (const t of K.tris) tris.push(t.map(at)); cx += o.x; cz += o.z; }
-      out.push({ up: R.upload(mb), tris, c: [cx / L.length, 0, cz / L.length] }); }
+      out.push({ up: R.upload(mb, true), tris, c: [cx / L.length, 0, cz / L.length] }); }
     return out;
   }
   const FENCE_M = BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [0, 0, 0]);
@@ -2116,7 +2117,7 @@
       let lastP = -1e9; for (const q of sec) { if (q.h < 2.2 || Math.abs(q.d - lastP) < 14) continue;   // pilares (nunca sobre la carretera de abajo)
         let ok = true; const P = [-q.w + 0.6, q.w - 0.6].map(o => q.at(o)); for (const v of P) if (lowD(v[0], v[2]) < half + 2.5) ok = false; if (!ok) continue; lastP = q.d;
         for (const v of P) { const gy = lvl.terrain(v[0], v[2]); box(v[0] - 0.6, gy - 0.2, v[2] - 0.6, v[0] + 0.6, q.y - DK, v[2] + 0.6, conc); } }
-      const m = sec[sec.length >> 1]; out.push({ up: R.upload(mb), tris, c: m ? m.c : [0, 0, 0], axis: sec.map(q => [q.c[0], q.c[2], q.w + 2 - (T.w || 14) / 2]) }); }
+      const m = sec[sec.length >> 1]; out.push({ up: R.upload(mb, true), tris, c: m ? m.c : [0, 0, 0], axis: sec.map(q => [q.c[0], q.c[2], q.w + 2 - (T.w || 14) / 2]) }); }
     return out;
   }
   const kitCache = new Map(); function procKit(n) { let K = kitCache.get(n); if (!K) kitCache.set(n, K = BRR.PROC_OBJS[n].build()); return K; }
@@ -2511,7 +2512,6 @@
   async function driftStart(id) {
     const g = gpTracks('drift').find(x => x.id === id), lv = g ? gpLv(g) : DRIFT_LV(); if (!files || !lv) return; gpBack = 'drift'; if (audio) { audio.init(); audio.stopMusic(); }
     tourMode = false; ttMode = false; freeMode = false; kjLibre = false; crazyPick = 'drift'; fromOrig = false;
-    { const id = lv.split('~')[1]; $('load_msg').textContent = 'Buscando la última versión del circuito…'; show('loading'); await BRR.editor.builtinRefresh(id); }
     await startRace(lv, files.has('MINI.VHC') ? (opt.driftCar || 'PANDA') : opt.vehicle, opt.team || 1, 99, 1);   // el coche del modo drift (carrocería propia sobre el Mini)
   }
   // ---------- Grand Prix: circuitos largos de verdad, todo más rápido; carrera suelta o campeonato con puntos ----------
@@ -2556,7 +2556,6 @@
   async function gpStart(id) {
     const KT = qmode === 'kart', g = gpTracks(KT ? 'kart' : 'gp').find(x => x.id === id); if (!g) return; $('gpm').hidden = true; if (audio) { audio.init(); audio.stopMusic(); }
     const F = qmode === 'f1'; tourMode = false; ttMode = false; freeMode = false; kjLibre = false; fromOrig = false; crazyPick = F ? 'f1' : KT ? 'kartgp' : 'gp'; gpRace = true; gpCur = g.id; gpBack = 'gp'; opt.rivals = opt.gpRiv || 5; opt.diff = opt.gpDiff || 2;
-    $('load_msg').textContent = 'Buscando la última versión del circuito…'; show('loading'); await BRR.editor.builtinRefresh(g.id);
     await startRace(gpLv(g), F ? 'F1' : KT ? 'KART' : GP_CARS.includes($('m_veh').value) ? $('m_veh').value : GP_CARS[0], +$('m_team').value || opt.team || 1, opt.gpLaps || g.laps || g.t.laps || 2, 1);
   }
   function gpResult(myPos) {
@@ -4268,10 +4267,11 @@
     });
   }
   let lastDraw = 0;
+  function kjDibuja(pos, far) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - pos[0], q.c[2] - pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); }
   function frame(t) {
     requestAnimationFrame(frame);
     const lim = +opt.fpslim || 0; if (lim && t - lastDraw < 1000 / lim - 1.5) return; lastDraw = t;   // límite de FPS
-    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)); last = t;
     if (state !== 'race' && state !== 'pause' && state !== 'results' && state !== 'replay') return;
     if (dynDirty) { dynDirty = false; resize(); }
     assignControls();
@@ -4288,17 +4288,16 @@
       for (const h of humans) { const inp = readInput(h, dt); if (freeMode && inp.ramp && !h.rampPrev && h.race.phase === 'race') placeRamp(h); h.rampPrev = !!inp.ramp; if (freeMode && inp.pipe && !h.pipePrev && h.race.phase === 'race') placePipe(h); h.pipePrev = !!inp.pipe; if ((freeMode || crazyJump() || kart) && h.race.phase === 'race') jumpCharge(h, !!inp.jump); h.jumpPrev = !!inp.jump; if (kart && h.race.phase === 'race' && ((inp.item && !h.kjPrev) || (inp.ramp && !h.krPrev))) kUse(h.car); h.kjPrev = !!inp.item; h.krPrev = !!inp.ramp; /* kart: objeto con R1 (o E/X), salto como en los modos libres */ if (freeMode) stuntFrame(h, dt); if (driftMode) driftFrame(h, dt); if (inp.nitro && !h.nPrev && !h.car.nitroInf && h.race.phase === 'race' && h.car.fireNitro()) { nitroFx(h.car); h.usedNitro = true; if (h.i === 0) say(['NITRO', 'TURBO', 'BOOST'], 0.3, false); } h.nPrev = inp.nitro; }
       for (const h of humans) { const c = h.car; if (c.nitroInf && h.inp && h.inp.nitro && h.race.phase !== 'countdown') { if (!(c.nitroT > 0)) nitroFx(c); c.nitroT = Math.max(c.nitroT || 0, 0.3); } }   // modo libre: nitro sin fin mientras se aprieta el botón
       for (const r of rivals) if (r.inp && r.inp.nitro && r.car.fireNitro()) nitroFx(r.car);
-      const ps = Math.max(...humans.map(h => h.race.score())), tA = performance.now();
+      
       for (const r of rivals) if (r.kjSpot && humans[0] && humans[0].race.phase === 'race') { const q = r.kjSpot; r.kjSpot = null; r.car.reset(q[0], q[1], q[2], q[3]); r.car.v = [q[4], 0, q[5]]; if (r.ai) r.ai.li = null; }
       for (const r of rivals) if (r.ai && !r.car.out) { r.inp = lvl.derby ? derbyAI(r, dt) : roamMode() ? roamControl(r, dt) : r.ai.control(dt, allCars, null); if (!roamMode()) crazyChase(r); if (r.car.kSpin > 0) { r.inp.throttle = 0; r.inp.nitro = false; } }   // ritmo: lo pone el pelotón (packFrame)
-      const tB = performance.now();
       acc += dt; let n = 0;
       while (acc >= DT) { for (const h of humans) if (!h.car.out) h.car.step(DT, h.inp); for (const r of rivals) if (!r.remote && !r.replay && !r.car.out) r.car.step(DT, r.inp); acc -= DT; if (++n % 3 === 0) BRR.carCollisions(allCars, softStart()); }
       flyingStart();
       if (replayBand && replayBand.age == null) replayBand.age = 0; if (replayBand) replayBand.age += dt;
       packFrame(dt);
       for (const r of rivals) if (r.replay && !r.car.out) r.replay.update(dt);
-      BRR.carCollisions(allCars, softStart() || driftMode);   // drift (tándem): los toques entre coches no rebotan ni hacen daño, se acompañan const tC = performance.now(); const P = BRR.PERF || (BRR.PERF = { ai: 0, phys: 0, n: 0 }); P.ai += tB - tA; P.phys += tC - tB; P.n++;
+      BRR.carCollisions(allCars, softStart() || driftMode);   // drift (tándem): los toques entre coches no rebotan ni hacen daño, se acompañan
       for (const h of humans) { h.race.update(dt, h.car); handleEvents(h); ghostRecord(h); } ghostFrame();
       for (const r of rivals) { if (r.remote || r.car.out) continue; r.race.update(dt, r.car); r.race.ev.length = 0; }
       if (netRace) netFrame(dt);
@@ -4335,17 +4334,18 @@
       const cam = h.cam, aspect = vw / Math.max(1, vh), fov = opt.fov * Math.PI / 180 * (humans.length === 2 ? 0.8 : 1) * (1 + (h.fovK = (h.fovK || 0) + ((h.car && h.car.nitroT > 0 ? 0.09 : 0) - (h.fovK || 0)) * Math.min(1, dt * 4)));
       const proj = BRR.M4.persp(fov, aspect, 0.3, far), view = BRR.M4.lookAt(cam.pos, cam.look, cam.up);
       if (R.mode === 1 && R.shadowQ) {   // sombras en cada fotograma (a 30 Hz la del coche iba a saltos y parpadeaba)
-        const c = h.car, fwd = c.forward(); R.shadowBegin(V.madd(c.p, [fwd[0], 0, fwd[2]], R.shadowRange * 0.45));
-        R.drawDepth(statics); if (bosque) bosque.sombra(c.p); for (const o of props.list) { const dx = o.pos[0] - c.p[0], dz = o.pos[2] - c.p[2]; if (dx * dx + dz * dz < 40000) R.drawDepth(props.models.get(o.name), BRR.M4.fromRT(o.rot, o.pos)); }
+        const c = h.car, fwd = c.forward(), fijo = humans.length === 1 && R.sombraGuardada !== false; R.shadowBegin(V.madd(c.p, [fwd[0], 0, fwd[2]], R.shadowRange * 0.45), fijo);
+        const cosas = q => { for (const o of props.list) { if (q !== 2 && !!o.v !== !!q) continue; const dx = o.pos[0] - c.p[0], dz = o.pos[2] - c.p[2]; if (dx * dx + dz * dz < 48400) R.drawDepth(props.models.get(o.name), BRR.M4.fromRT(o.rot, o.pos)); } }, fondo = () => { R.drawDepth(statics); if (bosque) bosque.sombra(c.p); };   // q: 0 los conos y señales en su sitio, 1 los tirados, 2 todos
+        if (fijo) { let n = 0; for (const o of props.list) if (o.v) n++; R.sombraFija([statics, n], () => { fondo(); cosas(0); }); cosas(1); } else { fondo(); cosas(2); }   // (un jugador: el escenario solo se rehace al avanzar o al tirar algo)
         for (const hh of humans) if (!hh.car.out) R.drawDepth(hh.draw, BRR.M4.fromRT(visR(hh.car), hh.car.p));
         for (const r of rivals) if (!r.car.out) R.drawDepth(r.draw, BRR.M4.fromRT(visR(r.car), r.car.p));
         R.shadowEnd();
       }
       cabVP = [BRR.M4.mul(BRR.M4.persp(fov, aspect, 0.05, 60), view), BRR.M4.mul(proj, view)]; R.viewRect = [vx, vy, vw, vh];
-      R.begin(cam.pos, view, proj, far, lvl.sky);
-      if (ambi) ambi.fondo(cam.pos, far);
-      if (horizonB) { const gl = R.gl; gl.depthMask(false); R.drawGlow(horizonB, BRR.M4.translate ? BRR.M4.translate(cam.pos[0], cam.pos[1], cam.pos[2]) : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cam.pos[0], cam.pos[1], cam.pos[2], 1], 0.6); gl.depthMask(true); }   // la Tierra, siempre al fondo
-      R.draw(statics); R.draw(terrainB); if (ambi) ambi.draw(cam.pos, far);
+      R.begin(cam.pos, view, proj, far, lvl.sky, true);
+      R.draw(statics); R.draw(terrainB); if (trackKanjo) kjDibuja(cam.pos, far);
+      R.cieloDetras(() => { if (ambi) ambi.fondo(cam.pos, far); if (horizonB) R.drawGlow(horizonB, BRR.M4.fromRT([[1, 0, 0], [0, 1, 0], [0, 0, 1]], cam.pos), 0.6); });   // el cielo, las montañas lejanas y la Tierra, solo donde no hay nada delante
+      if (ambi) ambi.draw(cam.pos, far);
       if (lvl.derby && lvl.derby.picks && BRR.PICK_MESH && BRR.meshCar) {   // destruction derby: la llave inglesa (reparar) y la botella de nitro flotando y girando sobre su luz
         if (!pickB) { const mk = o => R.upload(BRR.meshCar(null, o, k => o.cols[k] || [0.7, 0.7, 0.7], null, false).mb); pickB = { rep: mk(BRR.PICK_MESH.wrench), nitro: mk(BRR.PICK_MESH.nitro) }; }
         const t = performance.now() / 1000;
@@ -4353,7 +4353,7 @@
           const Ry = [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], Rt = q.t === 'rep' ? mm3(Ry, [[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]]) : Ry;
           R.draw(pickB[q.t === 'rep' ? 'rep' : 'nitro'], BRR.M4.fromRT(Rt.map(r => r.map(x => x * 1.1)), [q.p[0], y, q.p[2]])); } }
       if (animDraws.length) { const t = performance.now() / 1000, rc = humans[0] && humans[0].race, LV = window.BRR_LIGHTSV != null ? window.BRR_LIGHTSV : (!rc || rc.phase !== 'countdown' ? LIGHT_GO : rc.cd > 2 ? LIGHT_SEQ[0] : rc.cd > 1 ? LIGHT_SEQ[1] : LIGHT_SEQ[2]);
-        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) R.draw(trackDerby.up); if (trackKanjo) { for (const q of trackKanjo.chunks) { const d = Math.hypot(q.c[0] - cam.pos[0], q.c[2] - cam.pos[2]); if (d < far + 120) { R.draw(q.up); if (q.glow) R.drawGlow(q.glow, undefined, 1.35); } } R.drawGlow(trackKanjo.city, undefined, 1.15); if (trackTraffic) trackTraffic.draw(BRR.M4); } for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up, FENCE_M); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up, FENCE_M); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
+        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) R.draw(trackDerby.up); if (trackTraffic) trackTraffic.draw(BRR.M4); for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
       const kjA = c => { if (c.kjTun && R.ambient) { R.ambient(BRR.kanjo.AMB_SKY, BRR.kanjo.AMB_GND); return true; } return false; };   // Kanjo: dentro de los túneles los coches se bañan de luz amarilla
       for (const hh of humans) { const ka = kjA(hh.car); drawCar(hh.car, hh.draw, hh === h && ['capo', 'parachoques'].includes(h.camMode || opt.cam) ? (h.camMode || opt.cam) : false, hh === humans[0] ? carDraw : hh.dd); if (ka) R.ambient(); }
       for (const r of rivals) { const d2 = (r.car.p[0] - cam.pos[0]) ** 2 + (r.car.p[2] - cam.pos[2]) ** 2; if (d2 < far * far) { const ka = kjA(r.car); drawCar(r.car, r.draw, false, r.dd); if (ka) R.ambient(); } }
@@ -4426,5 +4426,5 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = $('o_install'); if (b) b.hidden = false; });
   $('o_install').onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) { } installEv = null; $('o_install').hidden = true; };
-  window.BRR_DEBUG = { refrescaMapas: () => customRefresh(), get ambi() { return ambi; }, driftAssist: (h, dt) => driftAssist(h, dt), navMove, achUnlock, R, get orig() { return orig; }, go: (v) => go(v), get traf() { return trackTraffic; }, set tt(v) { ttMode = !!v; }, get bridges() { return trackBridges; }, get driftNet() { return driftNet ? { t: driftNet.t, over: driftNet.over, sc: [...driftNet.sc.values()] } : null; }, get dstate() { return [state, humans[0] && humans[0].race.phase, netWait]; }, driftEndNow: () => { if (driftNet) { BRR_net.game({ k: 'dend' }); driftEnd(); } }, get photo() { return photo; }, get front() { return front; }, customRefresh: () => customRefresh(), get opt() { return opt; }, flash: (h, t, s2) => flash(h, t, s2), rpSave, rpList, rpWatch, rpExport, rpImport, toMenu: () => toMenu(), endRace: () => { for (const h of humans) h.done = true; showResults(); }, get gpCh() { return opt.gpCh; }, get R() { return R; }, rpOpen: () => rpOpen(), get rp() { return rp; }, get rpRec() { return rpRec; }, get ghost() { return ghosts.find(g => g.mine) || ghosts[0] || null; }, get ghosts() { return ghosts; }, ghostLap: t => ghostLap(humans[0], t), restart: () => restart(), set tt(v) { ttMode = v; }, get crazy() { return crazy; }, get kart() { return kart; }, set crazyPick(v) { crazyPick = v; }, get order() { return order; }, get keys() { return keys; }, get dbg() { return { state, netWait, photo: !!photo, ph: humans[0] && humans[0].race.phase }; }, get KB() { return KB; }, set free(v) { freeMode = v; }, get rampOf() { return humans[0] && humans[0].ramp; }, get rivals() { return rivals; }, get humans() { return humans; }, get race() { return race; }, get audio() { return audio; }, R, startRace, useFiles, get car() { return car; }, get lvl() { return lvl; }, get files() { return files; }, get orig() { return orig; }, net: BRR_net, get props() { return props; } };
+  window.BRR_DEBUG = { refrescaMapas: () => customRefresh(), get ambi() { return ambi; }, driftAssist: (h, dt) => driftAssist(h, dt), navMove, achUnlock, R, get orig() { return orig; }, go: (v) => go(v), get traf() { return trackTraffic; }, set tt(v) { ttMode = !!v; }, get bridges() { return trackBridges; }, get driftNet() { return driftNet ? { t: driftNet.t, over: driftNet.over, sc: [...driftNet.sc.values()] } : null; }, get dstate() { return [state, humans[0] && humans[0].race.phase, netWait]; }, driftEndNow: () => { if (driftNet) { BRR_net.game({ k: 'dend' }); driftEnd(); } }, get photo() { return photo; }, get front() { return front; }, customRefresh: () => customRefresh(), get opt() { return opt; }, flash: (h, t, s2) => flash(h, t, s2), rpSave, rpList, rpWatch, rpExport, rpImport, toMenu: () => toMenu(), endRace: () => { for (const h of humans) h.done = true; showResults(); }, get gpCh() { return opt.gpCh; }, rpOpen: () => rpOpen(), get rp() { return rp; }, get rpRec() { return rpRec; }, get ghost() { return ghosts.find(g => g.mine) || ghosts[0] || null; }, get ghosts() { return ghosts; }, ghostLap: t => ghostLap(humans[0], t), restart: () => restart(), get crazy() { return crazy; }, get kart() { return kart; }, set crazyPick(v) { crazyPick = v; }, get order() { return order; }, get keys() { return keys; }, get dbg() { return { state, netWait, photo: !!photo, ph: humans[0] && humans[0].race.phase }; }, get KB() { return KB; }, set free(v) { freeMode = v; }, get rampOf() { return humans[0] && humans[0].ramp; }, get rivals() { return rivals; }, get humans() { return humans; }, get race() { return race; }, get audio() { return audio; }, startRace, useFiles, get car() { return car; }, get lvl() { return lvl; }, get files() { return files; }, net: BRR_net, get props() { return props; } };
 })();

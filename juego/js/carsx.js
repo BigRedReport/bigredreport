@@ -166,8 +166,9 @@
     for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], P[i + a]); mx[a] = Math.max(mx[a], P[i + a]); }
     const H = mx[1] - mn[1], Lz = mx[2] - mn[2];
     // rayo horizontal desde fuera hacia dentro: primera cara que corta (Möller–Trumbore)
-    const cast = (o, dir) => { let best = null;
-      for (let t = 0; t < nT; t++) { const k = t * 9, ax = P[k], ay = P[k + 1], az = P[k + 2], e1 = [P[k + 3] - ax, P[k + 4] - ay, P[k + 5] - az], e2 = [P[k + 6] - ax, P[k + 7] - ay, P[k + 8] - az];
+    const cast = (o, dir) => { let best = null; const ej = dir[0] ? 0 : dir[1] ? 1 : 2, a1 = (ej + 1) % 3, a2 = (ej + 2) % 3, o1 = o[a1], o2 = o[a2];   // (los rayos van siempre a lo largo de un eje: se descartan de un vistazo las caras que no están en su camino)
+      for (let t = 0; t < nT; t++) { const k = t * 9, b1 = P[k + a1], c1 = P[k + 3 + a1], d1 = P[k + 6 + a1]; if ((b1 < o1 - 1e-6 && c1 < o1 - 1e-6 && d1 < o1 - 1e-6) || (b1 > o1 + 1e-6 && c1 > o1 + 1e-6 && d1 > o1 + 1e-6)) continue; const b2 = P[k + a2], c2 = P[k + 3 + a2], d2 = P[k + 6 + a2]; if ((b2 < o2 - 1e-6 && c2 < o2 - 1e-6 && d2 < o2 - 1e-6) || (b2 > o2 + 1e-6 && c2 > o2 + 1e-6 && d2 > o2 + 1e-6)) continue;
+        const ax = P[k], ay = P[k + 1], az = P[k + 2], e1 = [P[k + 3] - ax, P[k + 4] - ay, P[k + 5] - az], e2 = [P[k + 6] - ax, P[k + 7] - ay, P[k + 8] - az];
         const p = [dir[1] * e2[2] - dir[2] * e2[1], dir[2] * e2[0] - dir[0] * e2[2], dir[0] * e2[1] - dir[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-9) continue;
         const inv = 1 / det, s = [o[0] - ax, o[1] - ay, o[2] - az], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) * inv; if (u < 0 || u > 1) continue;
         const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (dir[0] * q[0] + dir[1] * q[1] + dir[2] * q[2]) * inv; if (v < 0 || u + v > 1) continue;

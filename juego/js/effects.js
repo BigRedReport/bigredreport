@@ -5,6 +5,7 @@
   // hojas de sprites del original (SPOTFX2 arriba, SPOTFX debajo): posición del primer fotograma, tamaño, columnas y número de fotogramas
   const SPR = { smoke: { x: 0, y: 0, w: 40, h: 40, cols: 6, n: 12 }, dust: { x: 0, y: 80, w: 40, h: 40, cols: 6, n: 12 },
     splash: { x: 0, y: 192 + 56, w: 24, h: 24, cols: 9, n: 9, k: 1.2 }, spark: { x: 0, y: 192 + 80, w: 32, h: 24, cols: 3, n: 6, k: 0.9, mid: true } };
+  const HOJAS = new Map();
   BRR.Effects = class {
     constructor(gl, lvl) {
       this.gl = gl; this.lvl = lvl; this.parts = []; this.marks = []; this.maxMarks = 2600; this.last = new Map();
@@ -37,7 +38,8 @@ void main(){ float a=vcol.a;
     // hoja de humo/polvo animados del juego original (256×192, fotogramas de 40×40: humo en las filas 0-1, polvo en las 2-3)
     setSprites(img) { const gl = this.gl; if (!img) { this.sprTex = null; return; } const t = this.sprTex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
       // más calidad: ×4 con Scale2x dos veces (redondea los dientes de sierra), un suavizado ligero del color y filtrado lineal con mipmaps
-      let W = img.w, H = img.h, D = img.data;
+      let W = img.w, H = img.h, D = img.data; let h = 2166136261; for (let i = 0; i < D.length; i += 3) h = Math.imul(h ^ D[i], 16777619); const ya = HOJAS.get(h);   // (es la misma hoja en casi todos los mapas: se prepara una vez)
+      if (ya) { W = ya.W; H = ya.H; D = ya.D; } else {
       if (BRR.scale2xRGBA) { for (let k = 0; k < 2; k++) { D = BRR.scale2xRGBA(D, W, H); W *= 2; H *= 2; }
         const o = new Uint8Array(D); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = (y * W + x) * 4; if (!D[i + 3]) continue; let r = 0, g = 0, b = 0, n = 0;
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + (dy * W + dx) * 4; if (D[j + 3]) { r += D[j]; g += D[j + 1]; b += D[j + 2]; n++; } }
@@ -47,6 +49,7 @@ void main(){ float a=vcol.a;
         D = o; }
       { const k = W / img.w; D = new Uint8Array(D); for (const S of Object.values(SPR)) for (let f = 0; f < S.n; f++) { const x0 = (S.x + (f % S.cols) * S.w) * k, y0 = (S.y + ((f / S.cols) | 0) * S.h) * k, w = S.w * k, h = S.h * k, m = Math.min(w, h) * 0.2;
           for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, y, w - 1 - x, h - 1 - y), i = ((y0 + y) * W + x0 + x) * 4; if (i < 0 || i >= D.length) continue; if (e < m) D[i + 3] = Math.round(D[i + 3] * Math.max(0, e - 1) / m); } } }   // los bordes de cada fotograma, transparentes: sin cuadrados alrededor del humo y del polvo
+        if (HOJAS.size > 3) HOJAS.clear(); HOJAS.set(h, { W, H, D }); }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, D); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.sprTex = t; this.sprH = img.h; }

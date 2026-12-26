@@ -27,7 +27,7 @@ void main(){ vec4 w=W*vec4(gira(p)*iP.w+iP.xyz,1.); vo=p.z*.26+p.x*.12; vn=mat3(
 precision highp float; precision highp sampler2DShadow;
 in float vo; in vec2 vuv; in vec3 vcol; in vec3 wp; in vec4 lp; in float vwat; in vec3 vn;
 uniform float time; uniform vec3 animPal[16]; uniform int animN; uniform float animStep;
-uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW;
+uniform sampler2D T; uniform sampler2DShadow SM; uniform int useTex; uniform int mode; uniform int shadows; uniform float smTexel; uniform mat4 LVP; uniform float smW; uniform vec3 smC;
 uniform vec3 cam; uniform float far; uniform vec3 fogc; uniform vec3 L; uniform vec3 sunC; uniform vec3 skyC; uniform vec3 gndC; uniform float glow;
 uniform float fogK; uniform float wet; uniform float gloss; uniform float toon; uniform vec4 hlP[16]; uniform vec4 hlD[16]; uniform int hlN; uniform float relief; uniform float gdet;
 out vec4 o;
@@ -44,10 +44,9 @@ vec3 headl(vec3 n){ vec3 s=vec3(0.); for(int i=0;i<16;i++){ if(i>=hlN) break; ve
 float shadow(vec3 n){
   if(shadows==0) return 1.;
   /* «normal offset»: se mira la sombra un poco separado de la superficie (1,5 texels) -> sin el parpadeo de las sombras sobre la carrocería al moverse */
-  float nl=max(dot(n,L),0.); vec4 lq=LVP*vec4(wp+n*smW*(1.5+2.*(1.-nl)),1.); vec3 q=lq.xyz/lq.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
+  float nl=max(dot(n,L),0.); vec4 lq=LVP*vec4(wp+n*smW*(1.5+2.*(1.-nl)),1.); vec3 q=lq.xyz/lq.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.; float fade=smoothstep(.85,1.,max(abs(q.x-.5-smC.x),abs(q.y-.5-smC.y))*smC.z); if(fade>=1.) return 1.;   /* smC: el centro de verdad (el mapa se mueve a saltos) */
   float b=0.00008+0.0002*(1.-nl); /* ~7-37 cm de 600 m: los coches en el suelo también dan sombra */ float s=0.;
   for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s+=texture(SM,vec3(q.xy+vec2(i,j)*smTexel,q.z-b));
-  float fade=smoothstep(.85,1.,max(abs(q.x-.5),abs(q.y-.5))*2.);
   return mix(s/9.,1.,fade); }
 /* suelo pintado de los mapas grandes (Baja y drift): un píxel ocupa casi un metro, así que de cerca se le añade tierra, piedrecitas y hierba */
 vec3 gdetail(vec3 b, float d){ vec2 q=wp.xz; float k=1.-smoothstep(45.,170.,d), n1=1.-smoothstep(9.,42.,d), px=length(fwidth(q));
@@ -152,7 +151,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
     col=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);
     float fres=.03+.72*pow(1.-cv,4.); vec3 cielo=mix(fogc,mix(fogc,clamp(skyC,0.,1.),.55)*.92,smoothstep(.04,.6,abs(rf.y))); col=mix(col,cielo,fres*(1.-clamp(esp,0.,1.)*.6));
     float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.)); o=vec4(mix(col,fogc,f),1.); return; }
-  float ndl=max(dot(n,L),0.), sh=shadow(n);
+  float ndl=max(dot(n,L),0.), sh=ndl>0.||gloss>0.?shadow(n):0.;   /* lo que da la espalda al sol no necesita mirar el mapa de sombras */
   vec3 hemi=mix(gndC,skyC,n.y*.5+.5);
   // más contraste entre caras al sol y a la sombra (volumen), oclusión aproximada en caras que miran abajo
   float occ=mix(.62,1.,clamp(n.y*.5+.75,0.,1.));
@@ -173,7 +172,7 @@ void main(){ vec4 c = useTex>=1 ? texture(T,vuv) : vec4(vcol,1.); float ven=0.; 
   float f=1.-exp(-d*2.2*fogK/far); f=max(f*.75,clamp((d-far*.7)/(far*.3),0.,1.));
   o=vec4(mix(rgb,fogc,f),1.); }`;
       this.pr = prog(gl, VS, FS, ['p', 'uv', 'col', 'lay', 'nrm', 'iP', 'iR']); gl.vertexAttrib3f(4, 0, 0, 0); gl.vertexAttrib4f(5, 0, 0, 0, 1); gl.vertexAttrib4f(6, 1, 0, 1, 0);
-      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
+      this.U = uniforms(gl, this.pr, ['VP', 'W', 'LVP', 'T', 'SM', 'useTex', 'mode', 'shadows', 'smTexel', 'smW', 'smC', 'cam', 'far', 'fogc', 'layK', 'L', 'sunC', 'skyC', 'gndC', 'glow', 'time', 'animPal', 'animN', 'animStep', 'fogK', 'wet', 'gloss', 'toon', 'hlP', 'hlD', 'hlN', 'relief', 'gdet', 'su', 'GA', 'GB', 'GD', 'gC', 'gT', 'gR']);
       // pase de sombras (solo profundidad, con recorte por transparencia para árboles y vallas)
       this.dpr = prog(gl, `#version 300 es
 in vec3 p; in vec2 uv; in vec4 iP; in vec4 iR; uniform mat4 LVP; uniform mat4 W; out vec2 vuv; void main(){ vuv=uv; gl_Position=LVP*W*vec4(vec3(iR.x*p.x-iR.y*p.z,p.y,iR.y*p.x+iR.x*p.z)*iP.w+iP.xyz,1.); }`,
@@ -224,11 +223,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
       if (!q) return; if (this.smTex && this.shadowSize === size) return;
       const gl = this.gl; this.shadowSize = size;
       if (this.smTex) { gl.deleteTexture(this.smTex); gl.deleteFramebuffer(this.smFbo); }
-      const t = this.smTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const t = this.smTex = this.mapaSombra(size);
       this.smFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.smFbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -270,7 +265,8 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
       for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
       g.putImageData(im, 0, 0); return canvas ? c : c.toDataURL();
     }
-    upload(mb) {
+    // mundo = true: escenario fijo. Cada malla grande se ordena por casillas de 64 m para dibujar solo las que se ven (y en las sombras, solo las que caen en su caja), y no se guarda copia en memoria
+    upload(mb, mundo = false) {
       const gl = this.gl, texs = new Map(), out = [];
       for (const [key, g] of mb.groups) {
         if (!g.pos.length) continue;
@@ -291,21 +287,37 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
           }
           tex = texs.get(name);
         }
-        const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-        let pbuf = null; const bufs = [], put = (loc, arr, n) => { const b = gl.createBuffer(); bufs.push(b); if (loc === 0) pbuf = b; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); };
+        const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const Q = mundo && !g.trozo ? this.casillas(g) : null, ord = (arr, n) => { if (!Q || !Q.perm) return arr instanceof Float32Array ? arr : new Float32Array(arr); const P = Q.perm, k = n * 3, o = new Float32Array(P.length * k); for (let t = 0, w = 0; t < P.length; t++) for (let i = P[t] * k, e = i + k; i < e; i++) o[w++] = arr[i]; return o; };
+        let pbuf = null; const att = [], bufs = [], put = (loc, arr, n) => { const b = gl.createBuffer(); bufs.push(b); if (!mundo) att.push([loc, arr, n]); if (loc === 0) pbuf = b; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, ord(arr, n), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); };
         put(0, g.pos, 3);
         if (g.uv) put(1, g.uv, 2); else gl.vertexAttrib2f(1, 0, 0);
         if (g.col) put(2, g.col, 3); else gl.vertexAttrib3f(2, 1, 1, 1);
         if (g.lay && g.lay.length) put(3, g.lay, 1); else gl.vertexAttrib1f(3, 0);
         if (g.nrm && g.nrm.length === g.pos.length) put(4, g.nrm, 3);
         let esf = null; if (g.trozo) { const a = [1e9, 1e9, 1e9], z = [-1e9, -1e9, -1e9], P = g.pos; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < a[k]) a[k] = P[i]; if (P[i] > z[k]) z[k] = P[i]; } esf = { c: a.map((v, i) => (v + z[i]) / 2), r: Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) / 2, max: g.trozo === 2 ? 150 : 1e9, sin: g.trozo > 1 }; }
-        out.push({ esf, su: key === 'COLOR#su', vao, n: g.pos.length / 3, tex, pbuf, bufs, base: g.pos, key });   // base/pbuf: para abollar la carrocería
+        let rad = 0; if (!mundo) { const P = g.pos, sp = g.lay && g.lay.some(v => v < -5); if (!sp) { for (let i = 0; i < P.length; i += 3) { const d = P[i] * P[i] + P[i + 1] * P[i + 1] + P[i + 2] * P[i + 2]; if (d > rad) rad = d; } rad = Math.sqrt(rad) + 0.35; } }   // radio desde el centro de la pieza (con margen para abolladuras), para no dibujar lo que queda fuera de la vista
+        out.push({ esf, rad, partes: Q && Q.partes, su: key === 'COLOR#su', vao, n: g.pos.length / 3, tex, pbuf, bufs, att: !mundo && g.pos.length > 13500 ? att : null, base: mundo ? null : g.pos, key });   // base/pbuf: para abollar la carrocería
       }
       { const su = out.find(b => b.tex && b.tex._su); for (const b of out) b.su = b.su && su ? su.tex : null; }   // casillas lisas que se pintan con el suelo de al lado
       gl.bindVertexArray(null);
       (this.allTex = this.allTex || []).push(...[...texs.values()].filter(t => !t._keep));
       return out;
     }
+    // reparte los triángulos en casillas (sin cambiar el orden dentro de cada una): perm = nuevo orden; partes = [{ i, n, c, r }]
+    casillas(g) { const P = g.pos, L = g.lay, N = g.nrm, nT = P.length / 9, T = 64, M = new Map(); if (!nT || nT % 1) return null; const cel = new Array(nT);
+      for (let t = 0; t < nT; t++) { const i = t * 9, k = nT < 200 ? 0 : Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / T) * 4096 + Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / T); let q = M.get(k); if (!q) M.set(k, q = { k, n: 0, a: [1e9, 1e9, 1e9], z: [-1e9, -1e9, -1e9] }); q.n++; cel[t] = q;
+        for (let v = 0; v < 3; v++) { const j = i + v * 3, m = L && L[t * 3 + v] < -5 && N ? Math.abs(N[j]) + Math.abs(N[j + 1]) : 0; for (let e = 0; e < 3; e++) { const x = P[j + e]; if (x - m < q.a[e]) q.a[e] = x - m; if (x + m > q.z[e]) q.z[e] = x + m; } } }
+      const O = [...M.values()].sort((a, b) => a.k - b.k); let i = 0; for (const q of O) { q.i = i; q.w = i; i += q.n; }
+      let perm = null; if (O.length > 1) { perm = new Uint32Array(nT); for (let t = 0; t < nT; t++) perm[cel[t].w++] = t; }
+      return { perm, partes: O.map(q => ({ i: q.i * 3, n: q.n * 3, c: q.a.map((v, e) => (v + q.z[e]) / 2), r: Math.hypot(q.z[0] - q.a[0], q.z[1] - q.a[1], q.z[2] - q.a[2]) / 2 + 0.05 })) }; }
+    // dibuja de una malla del escenario solo las casillas que pasan la prueba (las seguidas, en una sola orden)
+    dibujaPartes(L, ok) { const gl = this.gl; if (this.multi === undefined) { this.multi = gl.getExtension('WEBGL_multi_draw'); this.mdA = new Int32Array(4096); this.mdB = new Int32Array(4096); } const A = this.mdA, B = this.mdB; let k = 0, i = -1, n = 0;
+      for (const q of L) { if (!ok(q)) continue; if (i >= 0 && i + n === q.i) { n += q.n; continue; } if (i >= 0) { A[k] = i; B[k++] = n; } i = q.i; n = q.n; } if (i < 0) return; A[k] = i; B[k++] = n;
+      if (k === 1) gl.drawArrays(gl.TRIANGLES, A[0], B[0]); else if (this.multi) this.multi.multiDrawArraysWEBGL(gl.TRIANGLES, A, 0, B, 0, k); else for (let j = 0; j < k; j++) gl.drawArrays(gl.TRIANGLES, A[j], B[j]); }
+    // pieza suelta (coche, rueda, cono…) colocada con W: ¿queda fuera de la vista?
+    fuera(rad, W) { const p = this.plan; if (!p) return false; const r = rad * Math.sqrt(Math.max(W[0] * W[0] + W[1] * W[1] + W[2] * W[2], W[4] * W[4] + W[5] * W[5] + W[6] * W[6], W[8] * W[8] + W[9] * W[9] + W[10] * W[10])); for (const q of p) if (q[0] * W[12] + q[1] * W[13] + q[2] * W[14] + q[3] < -r) return true; return false; }
+    // ¿cae en la caja de las sombras?
+    enSombra(x, y, z, r) { const S = this.shB; return Math.abs((x - S.c[0]) * S.s[0] + (y - S.c[1]) * S.s[1] + (z - S.c[2]) * S.s[2]) - r <= S.h && Math.abs((x - S.c[0]) * S.u[0] + (y - S.c[1]) * S.u[1] + (z - S.c[2]) * S.u[2]) - r <= S.h; }
     // suelos nuevos: pesos del mapa y texturas de detalle (estas, una sola vez)
     subeSuelo(S) { const gl = this.gl, X = this.aniso || gl.getExtension('EXT_texture_filter_anisotropic'), mk = d => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S.w, S.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
         for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAX_LEVEL, 6]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
@@ -316,7 +328,7 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
     // sus texturas ocupando memoria de vídeo (unos 80 MB con las texturas HD) hasta que el navegador quisiera limpiarlas
     free(up) {
       const gl = this.gl; if (!up) return; const texs = new Set();
-      for (const m of up) { if (!m || m.freed) continue; m.freed = true; if (m.vao) gl.deleteVertexArray(m.vao); for (const b of m.bufs || []) gl.deleteBuffer(b); if (m.tex && !m.tex._keep) texs.add(m.tex); m.vao = null; m.bufs = null; m.pbuf = null; m.base = null; m.n = 0; }
+      for (const m of up) { if (!m || m.freed) continue; m.freed = true; if (m.vao) gl.deleteVertexArray(m.vao); if (m.lig) { gl.deleteVertexArray(m.lig.vao); m.lig = null; } m.att = null; for (const b of m.bufs || []) gl.deleteBuffer(b); if (m.tex && !m.tex._keep) texs.add(m.tex); m.vao = null; m.bufs = null; m.pbuf = null; m.base = null; m.n = 0; }
       for (const t of texs) { if (t._su) { gl.deleteTexture(t._su.a); gl.deleteTexture(t._su.b); t._su = null; } gl.deleteTexture(t); if (this.allTex) { const i = this.allTex.indexOf(t); if (i >= 0) this.allTex.splice(i, 1); } }
     }
     setFilter(t) {
@@ -324,24 +336,50 @@ void main(){ vec3 d=normalize(dir-cam); if(mode==0){ /* degradado por franjas co
       const smooth = this.filter === 'smooth' || t._smooth;
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST_MIPMAP_LINEAR);
-      if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, smooth ? Math.min(16, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1);
+      if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, smooth ? Math.min(16, this.anMax || (this.anMax = gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))) : 1);
     }
     setFilterAll(f) { this.filter = f; for (const t of this.allTex || []) this.setFilter(t); }
     // ---- sombras: caja ortográfica del sol que sigue a la cámara (ajustada a la rejilla para que no tiemble) ----
-    shadowBegin(center) {
-      const gl = this.gl, V = BRR.V, L = this.L, h = this.shadowRange, size = this.shadowSize;
-      const up = Math.abs(L[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], s = V.norm(V.cross(up, L)), u = V.cross(L, s), tex = 2 * h / size;
-      const cx = V.dot(center, s), cy = V.dot(center, u), snap = v => Math.round(v / tex) * tex;
-      const c = V.add(center, V.add(V.mul(s, snap(cx) - cx), V.mul(u, snap(cy) - cy)));
+    // fijo = true: el escenario se guarda en un mapa aparte, que solo se rehace al avanzar unos metros (sombraFija dice si toca); en cada fotograma se copia y encima van los coches
+    shadowBegin(center, fijo = false) {
+      const gl = this.gl, V = BRR.V, L = this.L, size = this.shadowSize, SA = 8, h = this.shadowRange + (fijo ? SA / 2 : 0);
+      const up = Math.abs(L[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], s = V.norm(V.cross(up, L)), u = V.cross(L, s), tex = 2 * h / size, paso = fijo ? Math.round(SA / tex) * tex : tex;
+      const cx = V.dot(center, s), cy = V.dot(center, u), cz = V.dot(center, L), snap = v => Math.round(v / paso) * paso, dx = snap(cx) - cx, dy = snap(cy) - cy, dz = fijo ? Math.round(cz / 16) * 16 - cz : 0;
+      const c = V.add(V.madd(center, L, dz), V.add(V.mul(s, dx), V.mul(u, dy)));
       const view = BRR.M4.lookAt(V.madd(c, L, 400), c, up), proj = BRR.M4.ortho(-h, h, -h, h, 100, 700);
-      this.LVP = BRR.M4.mul(proj, view);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.smFbo); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, size, size); gl.clear(gl.DEPTH_BUFFER_BIT);   // sin el recorte de la vista anterior (pantalla partida: el mapa de sombras del jugador 2+ se quedaba a medio borrar)
-      gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-      gl.useProgram(this.dpr); gl.uniformMatrix4fv(this.DU.LVP, false, this.LVP); gl.uniform1i(this.DU.T, 0);
+      this.LVP = BRR.M4.mul(proj, view); this.shB = { c, s, u, h };
+      { const q = [0, 4, 8].map(k => 0), a = this.LVP, uv = k => (a[k] * center[0] + a[4 + k] * center[1] + a[8 + k] * center[2] + a[12 + k]) * 0.5; q[0] = uv(0); q[1] = uv(1); q[2] = 2 * h / this.shadowRange; this.shC = q; }
+      this.shK = fijo ? [c, L].map(v => v.map(x => x.toFixed(2))).join() + size + '/' + h : null;
+      this.shR = null; this.sombraA(this.smFbo, !fijo);   // sin el recorte de la vista anterior (pantalla partida: el mapa de sombras del jugador 2+ se quedaba a medio borrar)
     }
+    sombraA(fbo, borra) { const gl = this.gl, size = this.shadowSize; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, size, size); if (borra) gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+      gl.useProgram(this.dpr); gl.uniformMatrix4fv(this.DU.LVP, false, this.LVP); gl.uniform1i(this.DU.T, 0); }
+    // clave: lo que hace que el escenario cambie (circuito, conos tirados…). dibuja(): el escenario
+    sombraFija(clave, dibuja) { const gl = this.gl, size = this.shadowSize, F = this.smF; let nuevo = false;
+      if (!F || F.size !== size) { if (F) { gl.deleteTexture(F.t); gl.deleteFramebuffer(F.f); } const t = this.mapaSombra(size), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); this.smF = { t, f, size, k: null, ref: null, R: null }; }
+      const Q = this.smF; if (Q.k !== this.shK || Q.ref !== clave[0] || Q.n !== clave[1]) { Q.k = this.shK; Q.ref = clave[0]; Q.n = clave[1]; nuevo = true; this.sombraA(Q.f, true); dibuja(); }
+      // copia: entera si ha cambiado; si no, solo los huecos que ocuparon los coches en el fotograma anterior
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, Q.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.smFbo); const cop = (a, b, c, d) => gl.blitFramebuffer(a, b, c, d, a, b, c, d, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      if (nuevo || !Q.R) cop(0, 0, size, size); else for (const r of Q.R) cop(r[0], r[1], r[2], r[3]);
+      Q.R = this.shR = []; this.sombraA(this.smFbo, false); }
+    mapaSombra(size) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null); return t; }
+    // malla ligera de una pieza con mucho detalle: junta los vértices que caen en la misma casilla de 5 cm (menos que un punto de la sombra o que un píxel a lo lejos)
+    ligera(b) { if (b.lig !== undefined) return b.lig; b.lig = null; const P = b.base, nT = b.n / 3; if (!P || nT < 1500 || !b.att) return null; const D = 0.05, M = new Map(), id = new Uint32Array(b.n), rep = [], tri = [], ya = new Set();
+      for (let i = 0; i < b.n; i++) { const k = (Math.floor(P[i * 3] / D) + 1024) * 4194304 + (Math.floor(P[i * 3 + 1] / D) + 1024) * 2048 + Math.floor(P[i * 3 + 2] / D) + 1024; let q = M.get(k); if (q === undefined) { M.set(k, q = rep.length); rep.push(i); } id[i] = q; }
+      const nv = rep.length; for (let t = 0; t < nT; t++) { const a = id[t * 3], c = id[t * 3 + 1], d = id[t * 3 + 2]; if (a === c || c === d || a === d) continue; const m = Math.min(a, c, d), r = a === m ? [a, c, d] : c === m ? [c, d, a] : [d, a, c], k = (r[0] * nv + r[1]) * nv + r[2]; if (ya.has(k)) continue; ya.add(k); tri.push(t); }
+      if (tri.length > nT * 0.75) return null; const gl = this.gl, vao = gl.createVertexArray(), bufs = []; gl.bindVertexArray(vao);
+      for (const [loc, arr, n] of b.att) { const o = new Float32Array(tri.length * 3 * n); let w = 0; for (const t of tri) for (let v = 0; v < 3; v++) { const i = (loc === 0 ? rep[id[t * 3 + v]] : t * 3 + v) * n; for (let e = 0; e < n; e++) o[w++] = arr[i + e]; }
+        const q = gl.createBuffer(); bufs.push(q); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, o, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
+      gl.bindVertexArray(null); b.bufs.push(...bufs); b.att = null; return b.lig = { vao, n: tri.length * 3 }; }
     drawDepth(batches, W) {
-      const gl = this.gl; gl.uniformMatrix4fv(this.DU.W, false, W || BRR.M4.I);
-      for (const b of batches) { if (!b.vao || (b.esf && this.camP && (b.esf.sin || Math.hypot(b.esf.c[0] - this.camP[0], b.esf.c[2] - this.camP[2]) - b.esf.r > this.shadowRange * 1.3))) continue; gl.uniform1i(this.DU.useTex, b.tex ? 1 : 0); if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); }
+      const gl = this.gl; gl.uniformMatrix4fv(this.DU.W, false, W || BRR.M4.I); const okS = this._okS || (this._okS = q => this.enSombra(q.c[0], q.c[1], q.c[2], q.r)), esc = W ? Math.max(Math.hypot(W[0], W[1], W[2]), Math.hypot(W[4], W[5], W[6]), Math.hypot(W[8], W[9], W[10])) : 1; let R0 = 0;
+      for (const b of batches) { if (!b.vao || (b.esf && (b.esf.sin || !okS(b.esf)))) continue; if (W ? b.rad && !this.enSombra(W[12], W[13], W[14], b.rad * esc) : b.partes && !b.partes.some(okS)) continue; if (W) R0 = Math.max(R0, b.rad ? b.rad * esc : 1e3);
+        gl.uniform1i(this.DU.useTex, b.tex ? 1 : 0); if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); } const g = (W && this.ligera(b)) || b; gl.bindVertexArray(g.vao); if (b.partes && !W) this.dibujaPartes(b.partes, okS); else gl.drawArrays(gl.TRIANGLES, 0, g.n); }
+      if (R0 && this.shR) { const S = this.shB, z = this.shadowSize, m = (e, o) => ((W[12] - S.c[0]) * e[0] + (W[13] - S.c[1]) * e[1] + (W[14] - S.c[2]) * e[2] + o) / S.h * 0.5 * z + z / 2, lim = v => Math.max(0, Math.min(z, v)), r = [lim(Math.floor(m(S.s, -R0)) - 3), lim(Math.floor(m(S.u, -R0)) - 3), lim(Math.ceil(m(S.s, R0)) + 3), lim(Math.ceil(m(S.u, R0)) + 3)]; if (r[2] > r[0] && r[3] > r[1]) this.shR.push(r); }
     }
     // muchas copias de una malla en una sola orden: D = 8 números por copia (x, y, z, tamaño, coseno, seno, tono, 0)
     copias(batches, D, n, sombra) { if (!n) return; const gl = this.gl, U = sombra ? this.DU : this.U; gl.uniformMatrix4fv(U.W, false, BRR.M4.I); if (!this.copBuf) this.copBuf = gl.createBuffer();
@@ -436,7 +474,16 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       gl.uniform2f(U.px, 1 / this.ppW, 1 / this.ppH); gl.uniform1i(U.aa, this.fxaa ? 1 : 0); gl.uniform1f(U.expo, this.exposure || 0); gl.uniform1f(U.dof, this.dof || 0); gl.uniform1f(U.focus, this.focusZ || 0.99); gl.uniform1f(U.ssao, this.mode ? (this.ssao || 0) : 0); gl.uniform1f(U.edge, this.toon && this.mode ? 1 : 0);
       gl.bindVertexArray(this.postVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     }
-    begin(camPos, view, proj, far, fog) {
+    cielo(camPos, VP, fogc, fog) { const gl = this.gl, modern = this.mode === 1; 
+      if (this.alFondo) { gl.enable(gl.DEPTH_TEST); gl.depthRange(1, 1); } else gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.spr);
+      gl.uniformMatrix4fv(this.SU.IVP, false, BRR.M4.inv(VP)); gl.uniform3fv(this.SU.cam, camPos);
+      gl.uniform3fv(this.SU.hor, fogc); gl.uniform3fv(this.SU.zen, this.zen || fog); gl.uniform3fv(this.SU.L, this.L); gl.uniform1i(this.SU.mode, modern ? 1 : 0);
+      { const A = this.atmos || {}; gl.uniform1f(this.SU.night, A.night || 0); gl.uniform1f(this.SU.cloudK, A.cloudK || 0); gl.uniform3fv(this.SU.cloudC, A.cloudC || [1, 1, 1]); gl.uniform1f(this.SU.time, (performance.now() / 1000) % 10000); gl.uniform3fv(this.SU.sunCol, A.sunCol || [1, .9, .7]); gl.uniform1f(this.SU.starK, this.starK || 0); const G = this.skyGrad; gl.uniform1i(this.SU.gN, G ? G.length / 3 : 0); if (G) gl.uniform3fv(this.SU.gS, G); }
+      if (!this.thumbMode) { gl.bindVertexArray(this.skyVao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    }
+    // el cielo al final: lo que ya tiene algo dibujado delante no se calcula. fn: lo que va pegado al fondo (montañas lejanas, aurora, la Tierra)
+    cieloDetras(fn) { const gl = this.gl; gl.depthMask(false); gl.depthFunc(gl.LEQUAL); this.alFondo = true; this.cielo(...this.cieloP); gl.useProgram(this.pr); gl.enable(gl.DEPTH_TEST); if (this.cull !== false) gl.enable(gl.CULL_FACE); gl.depthRange(1, 1); if (fn) fn(); gl.depthRange(0, 1); this.alFondo = false; gl.depthFunc(gl.LESS); gl.depthMask(true); }
+    begin(camPos, view, proj, far, fog, cieloLuego = false) {
       const gl = this.gl, modern = this.mode === 1, VP = BRR.M4.mul(proj, view);
       const fogc = modern && this.hor ? this.hor : fog;
       const vr = this.viewRect || [0, 0, this.canvas.width, this.canvas.height];   // pantalla partida: rectángulo de la vista
@@ -444,19 +491,17 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
       if (this.viewRect) { gl.enable(gl.SCISSOR_TEST); gl.scissor(vr[0], vr[1], vr[2], vr[3]); } else gl.disable(gl.SCISSOR_TEST);
       if (this.thumbMode) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
       else gl.clearColor(fogc[0], fogc[1], fogc[2], 1), gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      // cielo
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.spr);
-      gl.uniformMatrix4fv(this.SU.IVP, false, BRR.M4.inv(VP)); gl.uniform3fv(this.SU.cam, camPos);
-      gl.uniform3fv(this.SU.hor, fogc); gl.uniform3fv(this.SU.zen, this.zen || fog); gl.uniform3fv(this.SU.L, this.L); gl.uniform1i(this.SU.mode, modern ? 1 : 0);
-      { const A = this.atmos || {}; gl.uniform1f(this.SU.night, A.night || 0); gl.uniform1f(this.SU.cloudK, A.cloudK || 0); gl.uniform3fv(this.SU.cloudC, A.cloudC || [1, 1, 1]); gl.uniform1f(this.SU.time, (performance.now() / 1000) % 10000); gl.uniform3fv(this.SU.sunCol, A.sunCol || [1, .9, .7]); gl.uniform1f(this.SU.starK, this.starK || 0); const G = this.skyGrad; gl.uniform1i(this.SU.gN, G ? G.length / 3 : 0); if (G) gl.uniform3fv(this.SU.gS, G); }
-      if (!this.thumbMode) { gl.bindVertexArray(this.skyVao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      // cielo (cieloLuego: se pinta después del escenario, solo donde se ve: con nubes y estrellas es caro)
+      if (!cieloLuego) this.cielo(camPos, VP, fogc, fog);
+      this.cieloP = [camPos, VP, fogc, fog];
       gl.enable(gl.DEPTH_TEST); gl.useProgram(this.pr);
       if (this.cull !== false) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); } else gl.disable(gl.CULL_FACE);
       const U = this.U;
       gl.uniformMatrix4fv(U.VP, false, VP); gl.uniformMatrix4fv(U.LVP, false, this.LVP || BRR.M4.I);
-      this.camP = camPos; this.farP = far; this.plan = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([r, s]) => { const q = [0, 1, 2, 3].map(j => VP[j * 4 + 3] + s * VP[j * 4 + r]), l = Math.hypot(q[0], q[1], q[2]) || 1; return q.map(v => v / l); });
+      this.camP = camPos; this.farP = far; this.esqK = Math.hypot(1, 1 / proj[0], 1 / proj[5]); this.lejosK = this.thumbMode ? 1e9 : 0.05 * proj[5] * vr[3];   // desde aquí, 5 cm son medio píxel: malla ligera
+      this.plan = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([r, s]) => { const q = [0, 1, 2, 3].map(j => VP[j * 4 + 3] + s * VP[j * 4 + r]), l = Math.hypot(q[0], q[1], q[2]) || 1; return q.map(v => v / l); });
       gl.uniform3fv(U.cam, camPos); gl.uniform1f(U.far, far); gl.uniform3fv(U.fogc, fogc); gl.uniform1i(U.T, 0); gl.uniform1f(U.layK, this.layers === false ? 0 : 1);
-      gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * this.shadowRange / this.shadowSize);
+      gl.uniform1i(U.mode, modern ? 1 : 0); gl.uniform1i(U.shadows, modern && this.shadowQ && this.LVP ? 1 : 0); gl.uniform1f(U.smTexel, 1 / this.shadowSize); gl.uniform1f(U.smW, 2 * (this.shB ? this.shB.h : this.shadowRange) / this.shadowSize); gl.uniform3fv(U.smC, this.shC || [0, 0, 2]);
       { const A = this.atmos || {}; gl.uniform1f(U.fogK, A.fogK || 1); gl.uniform1f(U.gloss, 0); gl.uniform1f(U.toon, this.toon ? 1 : 0); gl.uniform1f(U.relief, this.relief || 0); gl.uniform1f(U.wet, A.wet || 0); const H = this.headl || []; gl.uniform1i(U.hlN, Math.min(16, H.length)); if (H.length) { const P = new Float32Array(64), D = new Float32Array(64); H.slice(0, 16).forEach((q, i) => { P.set([q.p[0], q.p[1], q.p[2], q.t || 0], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.k], i * 4); }); gl.uniform4fv(U.hlP, P); gl.uniform4fv(U.hlD, D); } }
       gl.uniform3fv(U.L, this.L); gl.uniform3fv(U.sunC, this.sunC || [1, 1, 1]); gl.uniform3fv(U.skyC, this.skyC || [.8, .8, .8]); gl.uniform3fv(U.gndC, this.gndC || [.4, .4, .4]);
       gl.uniform1f(U.glow, 0); const tnow = performance.now() / 1000; gl.uniform1f(U.time, tnow % 3600);
@@ -479,14 +524,16 @@ void main(){ if(bright==1){ vec3 c=vec3(0.); for(int i=-1;i<=2;i+=2) for(int j=-
     drawGlow(batches, W, g = 1) { this.gl.uniform1f(this.U.glow, g); this.draw(batches, W); this.gl.uniform1f(this.U.glow, 0); }
     // ¿se ve este trozo? (campo de visión y distancia)
     seVe(e) { const c = e.c, p = this.plan, o = this.camP; if (!p || !o) return true; if (Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) - e.r > Math.min(e.max, this.farP || 1e9)) return false; for (const q of p) if (q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] < -e.r) return false; return true; }
+    enVista(e) { const p = this.plan, c = e.c, o = this.camP; if (!p) return true; for (let i = 0; i < p.length; i++) { const q = p[i]; if (q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] < -e.r) return false; } return Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) - e.r <= this.farP * this.esqK; }   // (esqK: la esquina de la pantalla llega más lejos que el centro)
     draw(batches, W) {
-      const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I);
+      const gl = this.gl; gl.uniformMatrix4fv(this.U.W, false, W || BRR.M4.I); const okV = this._okV || (this._okV = q => this.enVista(q));
       for (const b of batches) {
         if (!b.vao || (b.esf && !this.seVe(b.esf))) continue;   // (malla ya liberada, o fuera de la vista)
+        const pt = b.partes && b.partes.length ? b.partes : null; if (pt ? !pt.some(okV) : W && b.rad && this.fuera(b.rad, W)) continue;
         gl.uniform1i(this.U.useTex, b.tex ? (b.tex._pal ? 2 : b.tex._led ? 3 : b.tex._tin ? 4 : 1) : 0); gl.uniform1f(this.U.gdet, b.tex && b.tex._gd && (this.relief || b.tex._gd > 1) ? b.tex._gd + (this.relief ? 0 : 0.25) : 0); const flat = b.tex && (b.tex._keep || b.tex._plano) && this.relief; if (flat) gl.uniform1f(this.U.relief, 0);   /* vallas: lisas */
         const su = b.tex ? b.tex._su : b.su && b.su._su; if (su) { const U = this.U; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, su.a); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, su.b); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sueloDet); gl.uniform1f(U.su, su.foto ? 2 : 1); gl.uniform3fv(U.gC, su.col); gl.uniform1iv(U.gT, su.tipo); gl.uniform4fv(U.gR, su.r); }
         if (b.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); }
-        gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.n); if (flat) gl.uniform1f(this.U.relief, this.relief); if (su) gl.uniform1f(this.U.su, 0);
+        gl.bindVertexArray(b.vao); if (pt) this.dibujaPartes(pt, okV); else { let g = b; if (W && b.rad && (b.lig || b.att) && Math.hypot(W[12] - this.camP[0], W[13] - this.camP[1], W[14] - this.camP[2]) > this.lejosK) { g = this.ligera(b) || b; if (g !== b) gl.bindVertexArray(g.vao); } gl.drawArrays(gl.TRIANGLES, 0, g.n); } if (flat) gl.uniform1f(this.U.relief, this.relief); if (su) gl.uniform1f(this.U.su, 0);
       }
     }
   };
