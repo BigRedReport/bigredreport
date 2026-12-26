@@ -7,6 +7,14 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.5**
+- San Francisco: el mapa que el juego de 1995 dejó sin terminar (CITY3), en el modo libre general, con dos rampas, tranvías y el puente al fondo.
+- Kanjo: 11 tipos de vehículos de tráfico nuevos, texturas nuevas y una dirección más precisa. Los récords se conservan.
+- Mapas originales: los rivales usan las rampas de salto, las salidas tienen menos choques y se han arreglado túneles, puentes, vallas, carteles, tiendas y edificios.
+- Motocross: la moto ya no se inclina en el aire al acelerar o frenar, y los rivales cambian según la dificultad.
+- Contrarreloj: un fantasma por mapa y salida lanzada revisada.
+- Portadas nuevas de Grand Prix, Kanjo y Baja, y banderas que ondean en los puntos de control.
+
 **Novedades de la 1.8.2**
 - Rendimiento: solo se dibuja lo que se ve, las sombras del escenario se guardan y se rehacen al avanzar, y los coches lejanos usan una versión ligera. En nuestras pruebas, entre 1,2 y 2,6 veces más rápido según el circuito, con la misma imagen.
 - Carga: los circuitos propios cargan en cerca de la mitad de tiempo, sin la espera de «Buscando la última versión».
