@@ -1491,8 +1491,15 @@
     const all = netRace ? netRace.order.map(e => e.id === netRace.myId ? humans[0].car : (rivals.find(r => r.id === e.id) || {}).car).filter(Boolean) : [...rivals.map(r => r.car), ...humans.map(h => h.car).reverse()];
     // plazas que faltan: se sigue el mismo dibujo de la parrilla (lado alterno, 4 m más atrás cada una), sin salirse por un lado
     const slots = lvl.gridSlots.length ? lvl.gridSlots.slice() : [[256, 0, 0], [-256, -256, 0]]; if (slots.length < 2) slots.push([-slots[0][0] || -256, slots[0][1] - 256, 0]);
-    { const n0 = slots.length, back0 = Math.min(...slots.map(q => q[1]));
-      while (slots.length < all.length + 6) { const k = slots.length - n0; slots.push([[-256, 256, 0][k % 3], back0 - 256 * (1 + Math.floor(k / 3)), 0]); } }
+    /* de la séptima en adelante: la misma parrilla del mapa, hacia atrás (mismas columnas y misma separación). Si ahí no hay sitio (un hangar detrás, una cuesta, orilla), la plaza libre más cercana que sí lo tenga.
+       Antes iban de tres en tres, a cuatro metros unos de otros, y con 12 coches salían pegados o encima */
+    { const n0 = slots.length, U = 64, need = all.length + 2, y0 = groundY(lvl.start.x, lvl.start.z), W = (dx, dz) => [(gx + rt[0] * dx + fw[0] * dz) * S, -(gz + rt[1] * dx + fw[1] * dz) * S], t0 = (lvl.surface(...W(slots[0][0], slots[0][1])) || {}).type;
+      const vale = (dx, dz) => { const [x, z] = W(dx, dz); if (slots.some(q => Math.abs(q[0] - dx) < 5.5 * U && Math.abs(q[1] - dz) < 6.5 * U && Math.hypot(q[0] - dx, q[1] - dz) < 6.5 * U)) return false; const g = lvl.terrain(x, z); if (Math.abs(g - y0) > 2.2 || lvl.hole && lvl.hole(x, z) || (lvl.surface(x, z) || {}).type !== t0) return false;
+        const h = BRR.raycast(lvl, [x, g + 6, z], [0, -1, 0], 9); if (h && h.t < 5.6) return false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (BRR.objRay(lvl, [x, g + .8, z], [a, 0, b], 3) < 3) return false; return true; };
+      const recta = slots.every(q => !q[2] || Math.abs(q[2]) < 2500) && n0 >= 4 && Math.abs(slots[n0 - 1][1] - slots[0][1]) > 8 * U, paso = recta ? Math.max(8 * U, Math.abs(slots[n0 - 1][1] - slots[n0 - 3][1])) : 8 * U;
+      while (slots.length < need) { const p = recta ? slots[slots.length - 2] : null; let q = null; if (p && vale(p[0], p[1] - paso)) q = [p[0], p[1] - paso, p[2] || 0];
+        if (!q) { let mejor = 1e9; for (let f = -60; f <= 12; f += 2) for (let c = -18; c <= 18; c += 2) { const coste = (f > 0 ? 40 + f * 4 : -f) + Math.abs(c) * .7; if (coste < mejor && vale(c * U, f * U)) { mejor = coste; q = [c * U, f * U, recta ? 0 : slots[0][2] && Math.abs(c) > 6 ? 0 : 0]; } } }
+        slots.push(q || [[-256, 256][slots.length % 2], Math.min(...slots.map(v => v[1])) - 512, 0]); } }
     // los rivales grabados salen de la plaza en la que se grabaron; los demás ocupan las plazas libres por orden
     const taken = new Set(), slotOf = new Map();
     for (const r of rivals) if (r.replay && !netRace) { slotOf.set(r.car, r.replay.rec.slot); taken.add(r.replay.rec.slot); }

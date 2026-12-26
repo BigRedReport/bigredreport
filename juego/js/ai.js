@@ -386,7 +386,7 @@
           const b = this.base, r = Math.random(); this.mood = r < 0.22 + b.aggro * 0.2 ? 'ataque' : r < 0.45 ? 'defensa' : null; this.moodT = this.mood ? 5 + Math.random() * 9 : 10 + Math.random() * 30;
           this.P = this.mood === 'ataque' ? { ...b, aggro: Math.min(1, b.aggro + 0.5), overtake: 1, corner: b.corner * 1.03, mistake: b.mistake * 1.6 } : this.mood === 'defensa' ? { ...b, defend: 1, overtake: b.overtake * 0.6 } : { ...b }; } }
       const P = this.P;
-      if (race.phase === 'countdown') { inp.handbrake = true; this.startLane = null; return inp; }
+      if (race.phase === 'countdown') { inp.handbrake = true; this.startLane = null; this.startM = null; return inp; }
       if (race.phase === 'finished') { const sp = car.speed(); inp.brake = sp > 1.2 ? 0.5 : 0; inp.throttle = 0; inp.handbrake = sp <= 1.2; return inp; }   // al acabar: frena hasta pararse (el freno con el coche parado era marcha atrás)
       const line = this.line || (this.line = BRR.buildAILine(car.lvl, race, BRR.aiMode(car)));
       let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) { const hd = this.li != null && car.lvl.custom && car.lvl.custom.hd; pj = null; if (hd) { const N = line.N, w = Math.min(80, N >> 2); for (let k = -w; k <= w; k++) { const i = (this.li + k + N) % N, q = line.pts[i].p, d = (car.p[0] - q[0]) ** 2 + (car.p[2] - q[2]) ** 2; if (!pj || d < pj.d) pj = { d, i }; } if (pj.d > 14400) pj = null; }   // salido de pista: se vuelve al mismo tramo, no a otro que pase cerca
@@ -466,6 +466,11 @@
         if (sep != null) { lane = sep; this.sepT = 0.4; } this.sepT = Math.max(0, (this.sepT || 0) - dt);   // el hueco con el de al lado manda sobre todo lo demás
         this.passing = passing; this.traffic = !!tgt || busy[0] || busy[1];
       } else {
+        // carreras normales: con alguien al lado se le deja su sitio (antes se cerraban sin mirar y salían arrastrándose unos a otros)
+        if (!KJL && !car.K.fly) { const hw = car.def.box.h[0], hl = car.def.box.h[2], myOff = (car.p[0] - here.p[0]) * -here.t[2] + (car.p[2] - here.p[2]) * here.t[0], roomOf = sd => Math.max(1, Math.min(half, sd > 0 ? here.roomR : here.roomL)); let sep = null;
+          for (const o of others) { if (o === car || o.out || !o.v) continue; const d = V.sub(o.p, car.p); if (Math.abs(d[1]) > 2.5) continue; const ahead = V.dot(d, here.t), side = d[0] * -here.t[2] + d[2] * here.t[0], bx = o.def && o.def.box ? o.def.box.h : [hw, 0, hl], lap = hw + bx[0] + .25; if (Math.abs(ahead) > hl + bx[2] + 1.6 || Math.abs(side) > lap + 1.6) continue;
+            const rl = (o.v[0] - car.v[0]) * -here.t[2] + (o.v[2] - car.v[2]) * here.t[0], ps = Math.abs(side + rl * .6) < Math.abs(side) ? side + rl * .6 : side, want = lap + .5; if (Math.abs(ps) < want || ps * side < 0) { const sg = Math.sign(side || 1), off = myOff - sg * (want - (ps * side < 0 ? 0 : Math.abs(ps))); sep = sep == null ? off : sg > 0 ? Math.min(sep, off) : Math.max(sep, off); if (ahead > hl && Math.abs(side) < lap) this.lift = Math.max(this.lift || 0, 1); } }
+          this.sepM = sep; }
         for (const o of others) {
           if (o === car) continue;
           const d = V.sub(o.p, car.p), ahead = V.dot(d, here.t), side = d[0] * -here.t[2] + d[2] * here.t[0], vo = V.dot(o.v, here.t);
@@ -519,7 +524,12 @@
         if (L < 0.5 || car.K.fly || BRR.objRay(car.lvl, eye, V.mul(dd, 1 / L), L) >= L) { look *= f; break; }
       }
       // el carril se limita al hueco libre medido en esa zona (no se mete contra vallas)
-      const latOff = this.lane >= 0 ? this.lane * Math.min(half, tg.roomR) : this.lane * Math.min(half, tg.roomL);
+      let latOff = this.lane >= 0 ? this.lane * Math.min(half, tg.roomR) : this.lane * Math.min(half, tg.roomL);
+      // salida: los primeros segundos cada uno sigue por su columna de la parrilla (en metros, sin cerrarse de golpe hacia la trazada) y luego se va juntando
+      if (!S && !KJL && !car.K.fly) { if (this.startM == null) { this.startM = race.t < 1 ? Math.max(-9, Math.min(9, (car.p[0] - here.p[0]) * -here.t[2] + (car.p[2] - here.p[2]) * here.t[0])) : 0; }
+        if (this.startM && race.t < 8) { const q = [tg.p[0] - tg.t[2] * this.startM, 0, tg.p[2] + tg.t[0] * this.startM], y = car.lvl.terrain(q[0], q[2]), dd = V.sub([q[0], y + .8, q[2]], eye), L = V.len(dd), y1 = car.lvl.terrain(tg.p[0], tg.p[2]), w0 = car.lvl.surface(tg.p[0], tg.p[2]).type === 'agua'; if (this.avoid || Math.abs(y - y1) > 1.5 || w0 && car.lvl.surface(q[0], q[2]).type !== 'agua' || L > .5 && BRR.raycast(car.lvl, eye, V.mul(dd, 1 / L), L)) this.startM *= .8; }   // su columna lleva a una pared, a una cuesta o a la orilla: a la trazada
+        if (race.t < 8 && race.lap === 0 && this.startM) { const k = Math.min(1, Math.max(0, (race.t - 1.5) / 5)) * Math.min(1, .3 + turn * 2); latOff = this.startM * (1 - Math.max(k, Math.min(1, Math.max(0, (race.t - 3) / 3.5)))) + latOff * Math.max(k, Math.min(1, Math.max(0, (race.t - 3) / 3.5))); }
+        if (this.sepM != null) { const lm = r => r < 2.4 ? r + .4 : Math.max(4, r + 1.2); latOff = Math.max(-lm(tg.roomL), Math.min(lm(tg.roomR), latOff * .15 + this.sepM * .85)); } }
       const nrm = [-tg.t[2], 0, tg.t[0]], tp = V.madd(tg.p, nrm, latOff);
       const d = V.sub(tp, car.p), fw = car.forward(), ld = Math.max(2, Math.hypot(d[0], d[2]));
       let err = Math.atan2(fw[0] * d[2] - fw[2] * d[0], fw[0] * d[0] + fw[2] * d[2]);   // + = derecha
