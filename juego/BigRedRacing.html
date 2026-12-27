@@ -284,6 +284,21 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 #dosgame .dg_pad b[data-k=up]{left:70px;bottom:136px}#dosgame .dg_pad b[data-k=down]{left:70px;bottom:20px}#dosgame .dg_pad b[data-k=left]{left:10px;bottom:78px}#dosgame .dg_pad b[data-k=right]{left:130px;bottom:78px}
 #dosgame .dg_btns b[data-k=enter]{right:16px;bottom:78px}#dosgame .dg_btns b[data-k=esc]{right:16px;bottom:150px}#dosgame .dg_btns b[data-k=ctrl]{right:84px;bottom:40px}#dosgame .dg_btns b[data-k=alt]{right:84px;bottom:112px}
 #n_official .rrow.off{border:1px solid #e23b3b;background:rgba(226,59,59,.12);border-radius:6px;margin-bottom:6px}
+
+/* ---- opciones: a pantalla completa, con el mismo aire que los demás menús ---- */
+#optpanel{--oz:var(--uiz,1);align-items:stretch;justify-content:stretch;background:rgba(7,8,11,.34)} body:has(#optpanel:not([hidden])) .mwrap{visibility:hidden} body:has(#pause:not([hidden])) #optpanel{background:linear-gradient(90deg,rgba(7,8,11,.88),rgba(7,8,11,.6))}
+#optpanel .card.optcard{zoom:var(--oz);box-sizing:border-box;width:100%;max-width:none;height:calc(100vh/var(--oz));max-height:none;padding:18px 22px;background:none;border:0;border-radius:0;box-shadow:none;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+#optpanel .logo{margin:0} #optpanel .otit{font-size:20px;font-weight:700;font-style:italic;align-self:center;margin-left:10px}
+.obody{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px} #optpanel .otabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:10px;margin:0}
+#optpanel .otabs button{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;font-style:italic;text-align:left;padding:13px 18px;background:rgba(14,17,25,.82);border:2px solid rgba(255,255,255,.12);border-radius:12px} #optpanel .otabs i{font-style:normal;font-size:17px} #optpanel .otabs button:hover{border-color:rgba(255,255,255,.5)} #optpanel .otabs button.on{background:var(--red);border-color:#fff}
+#options{margin:0;min-height:0;overflow:auto;padding:0 6px 10px 0} .opage:not([hidden]){display:block;columns:2 420px;column-gap:14px}
+.ogr{break-inside:avoid;background:rgba(14,17,24,.82);border:1px solid var(--line);border-radius:14px;padding:12px 16px 8px;margin:0 0 14px} .ogr[hidden]{display:none} .ogr h3{margin:0 0 4px;font-size:15px;font-weight:800;font-style:italic;color:#ffd23f;letter-spacing:.3px}
+#options .ogr .opt{display:flex;align-items:center;gap:12px;margin:0;padding:7px 0;min-height:36px;font-size:14px;border-top:1px solid rgba(255,255,255,.06)} #options .ogr h3+.opt{border-top:0} #options .ogr .opt>span:first-child{flex:1 1 36%;min-width:0;text-align:left;color:var(--fg)} #options .ogr .opt>select,#options .ogr .opt>button,#options .ogr .opt>input[type=range]{flex:1 1 60%;min-width:0;width:auto;margin:0} #options .ogr .opt>button{width:auto!important} #options .ogr .opt select{padding:8px 10px}
+#options .ogr .opt>span:not(:first-child){flex:0 0 auto;min-width:46px;text-align:right;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums} #options .ogr .opt:has(#o_classic_i){flex-wrap:wrap} #options .ogr .opt>#o_classic_i{flex:1 1 100%;text-align:left;font-size:12px} #options .ogr .opt:has(#o_engSnd){flex-wrap:wrap} #options .ogr .opt>#o_engSnd+span{flex:1 1 100%;font-size:12px} #options .ogr .opt>#o_menuImg_n[hidden]{display:none}
+#options .ogr .opt>input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:24px;margin:0 0 0 auto;border-radius:99px;background:#2a3142;border:1px solid rgba(255,255,255,.18);position:relative;cursor:pointer;transition:background .15s} #options .ogr .opt>input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#c3cbd8;transition:transform .15s} #options .ogr .opt>input[type=checkbox]:checked{background:var(--red);border-color:var(--red)} #options .ogr .opt>input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff} #options .ogr .opt>input[type=checkbox]:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#options .ogr>button{width:100%;margin:8px 0 4px} #o_res{padding:0 0 6px} .onota{margin:0 4px 10px;break-inside:avoid;line-height:1.5} [data-op=k] .klist{gap:7px 8px;font-size:14px} [data-op=k] .klist button{min-width:104px}
+@media (max-width:820px){.obody{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px} #optpanel .otabs{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px} #optpanel .otabs button{flex:0 0 auto;font-size:14px;padding:8px 12px;gap:6px} #optpanel .card.optcard{padding:12px;gap:10px} #optpanel .mtop{flex-wrap:nowrap;gap:8px} #optpanel .logo{font-size:20px;white-space:nowrap} #optpanel .otit{font-size:15px;margin-left:4px}}
+@media (max-height:520px){#optpanel{--oz:calc(var(--uiz,1)*.78)} .obody{grid-template-columns:190px minmax(0,1fr);grid-template-rows:none;gap:12px} #optpanel .otabs{flex-direction:column;gap:6px;overflow:auto} #optpanel .otabs button{font-size:15px;padding:8px 12px;flex:0 0 auto} #optpanel .card.optcard{padding:10px 16px;gap:8px;max-height:none} #optpanel .logo{font-size:22px}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e23b3b"><link rel="icon" href="icon-192.png">
 </head><body>
 <canvas id="c"></canvas><div id="err"></div>
@@ -519,110 +534,138 @@ body.img-pixel .tcard img,body.img-pixel .dimg img,body.img-pixel .ntrack img{im
 <div id="dbstats" hidden><div class="dbs_c"><h3 style="margin:0 0 8px">💥 Destruction Derby · <span id="dbs_t"></span></h3><table class="lbt" id="dbs_tab"></table><p class="small" style="margin:8px 0 0">Tab · cruceta abajo (mando): mostrar u ocultar</p></div></div><button id="dbs_btn" hidden title="Estadísticas (Tab)">📊</button>
 <div id="splobby" hidden><div class="card" style="width:min(1180px,96vw)"><h2 style="margin:0 0 4px">Pantalla partida</h2><p class="small" id="spl_hint" style="margin:0 0 12px">Cada jugador elige su coche. Conecta otro mando y aparece otro recuadro. Con el mando: ↑↓ elige, ←→ cambia, A listo.</p><div id="spl_grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>
   <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button id="spl_back">◀ Volver</button><button id="spl_less">− Jugador</button><button id="spl_more">+ Jugador</button><span style="flex:1"></span><button id="spl_go" class="primary">🏁 ¡A correr!</button></div></div></div>
-<div id="optpanel" hidden><div class="card optcard"><h2 style="margin:0 0 6px">Opciones</h2>
-<nav class="otabs"><button data-ot="g" class="on">Gráficos</button><button data-ot="c">Cámara y HUD</button><button data-ot="s">Sonido</button><button data-ot="j">Juego</button><button data-ot="k">Controles</button></nav>
+<div id="optpanel" hidden><div class="card optcard">
+<header class="mtop"><h1 class="logo"><b>Big Red</b> Racing</h1><nav class="tabs"><button class="optbtn" id="o_back">◀ Volver</button><span class="otit">Opciones</span></nav></header>
+<div class="obody"><nav class="otabs"><button data-ot="g" class="on"><i>🖥️</i><span>Gráficos</span></button><button data-ot="c"><i>🎥</i><span>Cámara y HUD</span></button><button data-ot="s"><i>🔊</i><span>Sonido</span></button><button data-ot="j"><i>🏁</i><span>Juego</span></button><button data-ot="k"><i>🎮</i><span>Controles</span></button></nav>
 <div id="options">
   <div class="opage" data-op="g">
-    <div class="opt"><span>Resolución</span><select id="o_reso"><option value="0">La de tu pantalla</option><option value="2160">4K (2160p)</option><option value="1800">3200 × 1800 (1800p)</option><option value="1620">2880 × 1620 (1620p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="900">1600 × 900 (900p)</option><option value="720">HD (720p)</option></select><span></span></div>
-    <div class="opt"><span>Escala de render</span><input id="o_scale" type="range" min="50" max="200" step="25"><span id="o_scale_v"></span></div>
-    <div id="o_res"></div>
-    <div class="opt"><span>Resolución automática</span><input id="o_auto" type="checkbox"><span></span></div>
-    <div class="opt"><span>Campo de visión</span><input id="o_fov" type="range" min="50" max="110" step="1"><span id="o_fov_v"></span></div>
-    <div class="opt"><span>Distancia de dibujado</span><input id="o_far" type="range" min="300" max="4000" step="100"><span id="o_far_v"></span></div>
-    <div class="opt"><span>Detalle a lo lejos</span><select id="o_det"><option value="auto">Automático (según tu gráfica)</option><option value="normal">Normal (más ligero)</option><option value="max">Máximo (sin cambios a la vista)</option></select><span></span></div>
-    <div class="opt"><span>Iluminación</span><select id="o_light"><option value="moderna">Moderna (sol, cielo, sombras)</option><option value="original">Original 1995 (plana)</option></select><span></span></div>
-    <div class="opt"><span>Sombras</span><select id="o_shadows"><option value="0">Desactivadas</option><option value="1">Medias</option><option value="2">Altas</option></select><span></span></div>
-    <div class="opt"><span>Nubes</span><select id="o_clouds"><option value="nuevas">Nuevas (cielo con clima)</option><option value="originales">Originales (planas)</option></select><span></span></div>
-    <div class="opt"><span>Vehículos</span><select id="o_vround"><option value="suave">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select><span></span></div>
-    <div class="opt"><span>Personajes</span><select id="o_pers"><option value="nuevos">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select><span></span></div>
-    <p class="small"><b>Mapas del juego original</b></p>
-    <div class="opt"><span>Suelos y bordes</span><select id="o_mSuelo"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Árboles y plantas</span><select id="o_mArbol"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Objetos de pista</span><select id="o_mObj"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Edificios</span><select id="o_mEdif"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Paisaje de fondo</span><select id="o_mFondo"><option value="nuevos">Con paisaje</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Ambiente de cada país</span><select id="o_mAmb"><option value="nuevos">Con ambiente</option><option value="1995">Como en 1995</option></select><span></span></div>
-    <div class="opt"><span>Suelo</span><select id="o_ground"><option value="suave">Suavizado (redondeado)</option><option value="original">Bloques originales</option></select><span></span></div>
-    <div class="opt"><span>Texturas</span><select id="o_filter"><option value="nearest">Pixeladas (original)</option><option value="smooth">Nítidas HD (suavizadas)</option></select><span></span></div>
-    <div class="opt"><span>Antialiasing</span><select id="o_aa"><option value="0">No</option><option value="1">FXAA (suaviza bordes)</option></select><span></span></div>
-    <div class="opt"><span>Modo clásico 1995</span><button id="o_classic" style="width:auto;margin:0">Verlo como en 1995</button><span id="o_classic_i" class="small">resolución baja, píxeles, luz plana, niebla cercana y marcador original</span></div>
-    <div class="opt"><span>Relieve y detalle</span><select id="o_relief"><option value="si">Sí (suelos y fachadas con volumen)</option><option value="no">No</option></select><span></span></div>
-    <div class="opt"><span>Resplandor (bloom)</span><select id="o_bloom"><option value="si">Suave</option><option value="fuerte">Fuerte</option><option value="no">No</option></select><span></span></div>
-    <div class="opt"><span>Oclusión ambiental</span><select id="o_ssao"><option value="si">Sí (sombras en esquinas y bajos)</option><option value="no">No</option></select><span></span></div>
-    <div class="opt"><span>Reflejos en los coches</span><select id="o_gloss"><option value="si">Sí</option><option value="no">No</option></select><span></span></div>
-    <div class="opt"><span>Humo y polvo</span><select id="o_fxs"><option value="original">Originales (sprites de 1995)</option><option value="moderno">Modernos (suaves)</option></select><span></span></div>
-    <div class="opt"><span>Partículas</span><select id="o_parts"><option value="0.4">Pocas</option><option value="1">Normal</option><option value="1.6">Muchas</option></select><span></span></div>
-    <div class="opt"><span>Límite de FPS</span><select id="o_fpslim"><option value="0">Sin límite (los Hz de tu pantalla)</option><option value="30">30</option><option value="60">60</option><option value="120">120</option><option value="144">144</option></select><span></span></div>
-    <div class="opt"><span>Imágenes del menú</span><select id="o_menuImg"><option value="hd">Mejoradas (escalado HD)</option><option value="suave">Suavizadas</option><option value="pixel">Pixeladas (original)</option></select><span class="small" id="o_menuImg_n" hidden>al volver a abrir el juego</span></div>
-    <div class="opt"><span>Mostrar FPS</span><input id="o_fps" type="checkbox"><span></span></div>
-    <p class="small">La física va siempre a 240 pasos por segundo, sea cual sea la frecuencia de tu pantalla. La sincronización vertical la decide el navegador.</p>
-    <button id="o_full" style="width:100%">Pantalla completa</button>
-    <button id="o_install" style="width:100%;margin-top:6px" hidden>📲 Instalar como aplicación</button>
+    <section class="ogr"><h3>Pantalla</h3>
+      <div class="opt"><span>Resolución</span><select id="o_reso"><option value="0">La de tu pantalla</option><option value="2160">4K (2160p)</option><option value="1800">3200 × 1800 (1800p)</option><option value="1620">2880 × 1620 (1620p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="900">1600 × 900 (900p)</option><option value="720">HD (720p)</option></select></div>
+      <div class="opt"><span>Escala de render</span><input id="o_scale" type="range" min="50" max="200" step="25"><span id="o_scale_v"></span></div>
+      <div id="o_res" class="small"></div>
+      <div class="opt"><span>Resolución automática</span><input id="o_auto" type="checkbox"></div>
+      <div class="opt"><span>Límite de FPS</span><select id="o_fpslim"><option value="0">Sin límite (los Hz de tu pantalla)</option><option value="30">30</option><option value="60">60</option><option value="120">120</option><option value="144">144</option></select></div>
+      <div class="opt"><span>Mostrar FPS</span><input id="o_fps" type="checkbox"></div>
+      <button id="o_full">Pantalla completa</button>
+      <button id="o_install" hidden>📲 Instalar como aplicación</button>
+    </section>
+    <section class="ogr"><h3>Calidad</h3>
+      <div class="opt"><span>Detalle a lo lejos</span><select id="o_det"><option value="auto">Automático (según tu gráfica)</option><option value="normal">Normal (más ligero)</option><option value="max">Máximo (sin cambios a la vista)</option></select></div>
+      <div class="opt"><span>Distancia de dibujado</span><input id="o_far" type="range" min="300" max="4000" step="100"><span id="o_far_v"></span></div>
+      <div class="opt"><span>Sombras</span><select id="o_shadows"><option value="0">Desactivadas</option><option value="1">Medias</option><option value="2">Altas</option></select></div>
+      <div class="opt"><span>Oclusión ambiental</span><select id="o_ssao"><option value="si">Sí (sombras en esquinas y bajos)</option><option value="no">No</option></select></div>
+      <div class="opt"><span>Resplandor (bloom)</span><select id="o_bloom"><option value="si">Suave</option><option value="fuerte">Fuerte</option><option value="no">No</option></select></div>
+      <div class="opt"><span>Antialiasing</span><select id="o_aa"><option value="0">No</option><option value="1">FXAA (suaviza bordes)</option></select></div>
+      <div class="opt"><span>Relieve y detalle</span><select id="o_relief"><option value="si">Sí (suelos y fachadas con volumen)</option><option value="no">No</option></select></div>
+      <div class="opt"><span>Reflejos en los coches</span><select id="o_gloss"><option value="si">Sí</option><option value="no">No</option></select></div>
+      <div class="opt"><span>Partículas</span><select id="o_parts"><option value="0.4">Pocas</option><option value="1">Normal</option><option value="1.6">Muchas</option></select></div>
+    </section>
+    <section class="ogr"><h3>Aspecto</h3>
+      <div class="opt"><span>Modo clásico 1995</span><button id="o_classic" style="width:auto;margin:0">Verlo como en 1995</button><span id="o_classic_i" class="small">resolución baja, píxeles, luz plana, niebla cercana y marcador original</span></div>
+      <div class="opt"><span>Iluminación</span><select id="o_light"><option value="moderna">Moderna (sol, cielo, sombras)</option><option value="original">Original 1995 (plana)</option></select></div>
+      <div class="opt"><span>Nubes</span><select id="o_clouds"><option value="nuevas">Nuevas (cielo con clima)</option><option value="originales">Originales (planas)</option></select></div>
+      <div class="opt"><span>Vehículos</span><select id="o_vround"><option value="suave">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select></div>
+      <div class="opt"><span>Personajes</span><select id="o_pers"><option value="nuevos">Mejorados (modelos nuevos)</option><option value="original">Originales</option></select></div>
+      <div class="opt"><span>Texturas</span><select id="o_filter"><option value="nearest">Pixeladas (original)</option><option value="smooth">Nítidas HD (suavizadas)</option></select></div>
+      <div class="opt"><span>Suelo</span><select id="o_ground"><option value="suave">Suavizado (redondeado)</option><option value="original">Bloques originales</option></select></div>
+      <div class="opt"><span>Humo y polvo</span><select id="o_fxs"><option value="original">Originales (sprites de 1995)</option><option value="moderno">Modernos (suaves)</option></select></div>
+      <div class="opt"><span>Imágenes del menú</span><select id="o_menuImg"><option value="hd">Mejoradas (escalado HD)</option><option value="suave">Suavizadas</option><option value="pixel">Pixeladas (original)</option></select><span class="small" id="o_menuImg_n" hidden>al volver a abrir el juego</span></div>
+    </section>
+    <section class="ogr"><h3>Mapas del juego original</h3>
+      <div class="opt"><span>Suelos y bordes</span><select id="o_mSuelo"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select></div>
+      <div class="opt"><span>Árboles y plantas</span><select id="o_mArbol"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select></div>
+      <div class="opt"><span>Objetos de pista</span><select id="o_mObj"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select></div>
+      <div class="opt"><span>Edificios</span><select id="o_mEdif"><option value="nuevos">Renovados</option><option value="1995">Como en 1995</option></select></div>
+      <div class="opt"><span>Paisaje de fondo</span><select id="o_mFondo"><option value="nuevos">Con paisaje</option><option value="1995">Como en 1995</option></select></div>
+      <div class="opt"><span>Ambiente de cada país</span><select id="o_mAmb"><option value="nuevos">Con ambiente</option><option value="1995">Como en 1995</option></select></div>
+    </section>
+    <p class="small onota">La física va siempre a 240 pasos por segundo, sea cual sea la frecuencia de tu pantalla. La sincronización vertical la decide el navegador.</p>
   </div>
   <div class="opage" data-op="c" hidden>
-    <div class="opt"><span>Cámara</span><select id="o_cam"><option value="cerca">Persecución cerca</option><option value="lejos">Persecución lejos</option><option value="alta">Persecución alta</option><option value="capo">Cabina</option><option value="parachoques">Parachoques</option><option value="tv">Televisión (cámaras del original)</option><option value="cenital">Cenital lejana (estilo Micro Machines)</option></select><span></span></div>
-    <div class="opt"><span>Marcador en pantallas anchas</span><select id="o_hudw"><option value="full">A todo lo ancho</option><option value="169">Centrado en 16:9 (ultrapanorámicas)</option></select><span></span></div>
-    <div class="opt"><span>Tamaño del marcador</span><input id="o_hudsc" type="range" min="70" max="150" step="5"><span id="o_hudsc_v"></span></div>
-    <div class="opt"><span>Estilo del marcador</span><select id="o_hudstyle"><option value="moderno">Moderno</option><option value="original">Original (1995)</option></select><span></span></div>
-    <div class="opt"><span>Velocímetro</span><select id="o_speedo"><option value="dig">Digital</option><option value="ana">De aguja</option><option value="off">Oculto</option></select><span></span></div>
-    <div class="opt"><span>Minimapa</span><input id="o_hmini" type="checkbox"><span></span></div>
-    <div class="opt"><span>Posición y vueltas</span><input id="o_hpos" type="checkbox"><span></span></div>
-    <div class="opt"><span>Tiempos</span><input id="o_htimes" type="checkbox"><span></span></div>
-    <div class="opt"><span>Nitros</span><input id="o_hnitro" type="checkbox"><span></span></div>
-    <div class="opt"><span>Mensajes</span><input id="o_hmsg" type="checkbox"><span></span></div>
-    <div class="opt"><span>Salpicadero y volante en la cámara de cabina</span><input id="o_cabin" type="checkbox"><span></span></div>
-    <div class="opt"><span>Nombres sobre los coches</span><input id="o_hnames" type="checkbox"><span></span></div>
-    <div class="opt"><span>Ayuda de controles</span><input id="o_hhelp" type="checkbox"><span></span></div>
+    <section class="ogr"><h3>Cámara</h3>
+      <div class="opt"><span>Cámara</span><select id="o_cam"><option value="cerca">Persecución cerca</option><option value="lejos">Persecución lejos</option><option value="alta">Persecución alta</option><option value="capo">Cabina</option><option value="parachoques">Parachoques</option><option value="tv">Televisión (cámaras del original)</option><option value="cenital">Cenital lejana (estilo Micro Machines)</option></select></div>
+      <div class="opt"><span>Campo de visión</span><input id="o_fov" type="range" min="50" max="110" step="1"><span id="o_fov_v"></span></div>
+      <div class="opt"><span>Salpicadero y volante en la cámara de cabina</span><input id="o_cabin" type="checkbox"></div>
+    </section>
+    <section class="ogr"><h3>Marcador</h3>
+      <div class="opt"><span>Estilo del marcador</span><select id="o_hudstyle"><option value="moderno">Moderno</option><option value="original">Original (1995)</option></select></div>
+      <div class="opt"><span>Tamaño del marcador</span><input id="o_hudsc" type="range" min="70" max="150" step="5"><span id="o_hudsc_v"></span></div>
+      <div class="opt"><span>Marcador en pantallas anchas</span><select id="o_hudw"><option value="full">A todo lo ancho</option><option value="169">Centrado en 16:9 (ultrapanorámicas)</option></select></div>
+      <div class="opt"><span>Velocímetro</span><select id="o_speedo"><option value="dig">Digital</option><option value="ana">De aguja</option><option value="off">Oculto</option></select></div>
+    </section>
+    <section class="ogr"><h3>En carrera</h3>
+      <div class="opt"><span>Minimapa</span><input id="o_hmini" type="checkbox"></div>
+      <div class="opt"><span>Posición y vueltas</span><input id="o_hpos" type="checkbox"></div>
+      <div class="opt"><span>Tiempos</span><input id="o_htimes" type="checkbox"></div>
+      <div class="opt"><span>Nitros</span><input id="o_hnitro" type="checkbox"></div>
+      <div class="opt"><span>Mensajes</span><input id="o_hmsg" type="checkbox"></div>
+      <div class="opt"><span>Nombres sobre los coches</span><input id="o_hnames" type="checkbox"></div>
+      <div class="opt"><span>Ayuda de controles</span><input id="o_hhelp" type="checkbox"></div>
+    </section>
   </div>
   <div class="opage" data-op="s" hidden>
-    <div class="opt"><span>General</span><input id="o_vmaster" type="range" min="0" max="100" step="1"><span id="o_vmaster_v"></span></div>
-    <div class="opt"><span>Música</span><input id="o_vmusic" type="range" min="0" max="100" step="1"><span id="o_vmusic_v"></span></div>
-    <div class="opt"><span>Voces</span><input id="o_vvoice" type="range" min="0" max="100" step="1"><span id="o_vvoice_v"></span></div>
-    <div class="opt"><span>Efectos</span><input id="o_vsfx" type="range" min="0" max="100" step="1"><span id="o_vsfx_v"></span></div>
-    <div class="opt"><span>Motores</span><input id="o_vengine" type="range" min="0" max="100" step="1"><span id="o_vengine_v"></span></div>
-    <div class="opt"><span>Sonido del motor</span><select id="o_engSnd"><option value="mejorado">Mejorado (suave, con capas)</option><option value="original">Original</option></select><span>al empezar carrera</span></div>
-    <div class="opt"><span>Menús</span><input id="o_vui" type="range" min="0" max="100" step="1"><span id="o_vui_v"></span></div>
-    <div class="opt"><span>Ambiente</span><input id="o_vamb" type="range" min="0" max="100" step="1"><span id="o_vamb_v"></span></div>
-    <div class="opt"><span>Música</span><select id="o_msrc"><option value="cd">Banda sonora original (CD)</option><option value="mias">Mis canciones</option><option value="mezcla">Mezcla de las dos</option><option value="off">Sin música</option></select><span></span></div>
-    <div class="opt"><span>Música del Grand Prix y del drift</span><select id="o_modeMusic"><option value="propia">La de cada modo</option><option value="original">La original del juego</option></select><span></span></div>
-    <div class="opt"><span>Volumen de esa música</span><input id="o_modeVol" type="range" min="0" max="100" step="1"><span id="o_modeVol_v"></span></div>
-    <div class="opt"><span>Mis canciones</span><button id="o_mymusic">Añadir canciones…</button><span id="o_mymusic_n"></span></div>
-    <input type="file" id="o_mymusic_in" accept="audio/*" multiple hidden>
-    <p class="small"><button id="o_mymusic_clear">Quitar mis canciones</button> Se guardan en el navegador; MP3, OGG, WAV o M4A.</p>
-    <div class="opt"><span>Sonido en 3D</span><input id="o_spatial" type="checkbox"><span></span></div>
+    <section class="ogr"><h3>Volumen</h3>
+      <div class="opt"><span>General</span><input id="o_vmaster" type="range" min="0" max="100" step="1"><span id="o_vmaster_v"></span></div>
+      <div class="opt"><span>Música</span><input id="o_vmusic" type="range" min="0" max="100" step="1"><span id="o_vmusic_v"></span></div>
+      <div class="opt"><span>Voces</span><input id="o_vvoice" type="range" min="0" max="100" step="1"><span id="o_vvoice_v"></span></div>
+      <div class="opt"><span>Efectos</span><input id="o_vsfx" type="range" min="0" max="100" step="1"><span id="o_vsfx_v"></span></div>
+      <div class="opt"><span>Motores</span><input id="o_vengine" type="range" min="0" max="100" step="1"><span id="o_vengine_v"></span></div>
+      <div class="opt"><span>Menús</span><input id="o_vui" type="range" min="0" max="100" step="1"><span id="o_vui_v"></span></div>
+      <div class="opt"><span>Ambiente</span><input id="o_vamb" type="range" min="0" max="100" step="1"><span id="o_vamb_v"></span></div>
+    </section>
+    <section class="ogr"><h3>Música</h3>
+      <div class="opt"><span>Canciones</span><select id="o_msrc"><option value="cd">Banda sonora original (CD)</option><option value="mias">Mis canciones</option><option value="mezcla">Mezcla de las dos</option><option value="off">Sin música</option></select></div>
+      <div class="opt"><span>Música del Grand Prix y del drift</span><select id="o_modeMusic"><option value="propia">La de cada modo</option><option value="original">La original del juego</option></select></div>
+      <div class="opt"><span>Volumen de esa música</span><input id="o_modeVol" type="range" min="0" max="100" step="1"><span id="o_modeVol_v"></span></div>
+      <div class="opt"><span>Mis canciones</span><button id="o_mymusic">Añadir canciones…</button><span id="o_mymusic_n"></span></div>
+      <input type="file" id="o_mymusic_in" accept="audio/*" multiple hidden>
+      <p class="small"><button id="o_mymusic_clear">Quitar mis canciones</button> Se guardan en el navegador; MP3, OGG, WAV o M4A.</p>
+    </section>
+    <section class="ogr"><h3>Motor y altavoces</h3>
+      <div class="opt"><span>Sonido del motor</span><select id="o_engSnd"><option value="mejorado">Mejorado (suave, con capas)</option><option value="original">Original</option></select><span>al empezar carrera</span></div>
+      <div class="opt"><span>Sonido en 3D</span><input id="o_spatial" type="checkbox"></div>
+    </section>
   </div>
   <div class="opage" data-op="k" hidden>
-    <div class="opt"><span>Configurar</span><select id="k_layout"><option value="all">Teclado (un jugador)</option><option value="A">Teclado: jugador 1 (pantalla partida)</option><option value="B">Teclado: jugador 2 (pantalla partida)</option><option value="pad">Mando</option></select><span></span></div>
+    <section class="ogr"><h3>Teclado y mando</h3>
+    <div class="opt"><span>Configurar</span><select id="k_layout"><option value="all">Teclado (un jugador)</option><option value="A">Teclado: jugador 1 (pantalla partida)</option><option value="B">Teclado: jugador 2 (pantalla partida)</option><option value="pad">Mando</option></select></div>
     <div id="k_list" class="klist"></div>
     <p class="small" id="k_hint">Pulsa una casilla y después la tecla o el botón que quieras. Supr la deja vacía, Esc cancela.</p>
     <button id="k_reset">Restablecer los de fábrica</button>
-    <div id="k_wheel" hidden>
-      <h3 style="margin:16px 0 4px">Volante y pedales</h3>
-      <div class="opt"><span>Modo volante</span><select id="w_on"><option value="0">No (mando normal)</option><option value="1">Sí: dirección directa y pedales</option></select><span></span></div>
-      <div class="opt"><span>Girar a tope con</span><select id="w_sens"><option value="1">Todo el giro del volante</option><option value="2">La mitad del giro</option><option value="3">Un tercio del giro</option><option value="4">Un cuarto del giro</option><option value="6">Un sexto del giro</option></select><span></span></div>
+    </section>
+    <section class="ogr" id="k_wheel" hidden><h3>Volante y pedales</h3>
+      <div class="opt"><span>Modo volante</span><select id="w_on"><option value="0">No (mando normal)</option><option value="1">Sí: dirección directa y pedales</option></select></div>
+      <div class="opt"><span>Girar a tope con</span><select id="w_sens"><option value="1">Todo el giro del volante</option><option value="2">La mitad del giro</option><option value="3">Un tercio del giro</option><option value="4">Un cuarto del giro</option><option value="6">Un sexto del giro</option></select></div>
       <div id="w_axes" class="klist"></div>
       <p class="small">Pulsa la casilla de cada eje, suelta todo y después gira el volante o pisa el pedal a fondo. Los botones y levas del volante se asignan arriba, como en un mando.</p>
-    </div>
+    </section>
   </div>
   <div class="opage" data-op="j" hidden>
-    <div class="opt"><span>Idioma</span><select id="o_lang" data-notr></select><span></span></div>
-    <div class="opt"><span>Sin coches nuevos</span><input id="o_noNew" type="checkbox"></div>
-    <div class="opt"><span>Rivales</span><select id="o_origai"><option value="0">IA nueva (con físicas, recomendado)</option><option value="1">Originales de 1995 (carreras grabadas: van por raíles)</option></select><span></span></div>
-    <div class="opt"><span>Pelotón (goma elástica)</span><select id="o_aiPack"><option value="no">No: cada uno a su ritmo (carreras justas)</option><option value="si">Sí: los rivales te esperan o se acercan</option></select><span></span></div>
-    <div class="opt"><span>Aspecto de los rivales</span><select id="o_rivLook"><option value="aleatorio">Colores RGB y bocinas al azar</option><option value="clasico">Colores de equipo (como el original)</option></select><span></span></div>
-    <div class="opt"><span>Sin daños visuales nuevos</span><input id="o_noDents" type="checkbox"></div>
-    <div class="opt"><span>Sin neones</span><input id="o_noNeon" type="checkbox"></div>
-    <div class="opt"><span>Kanjo Loop: estilo dibujo (cel shading)</span><input id="o_kjToon" type="checkbox"></div>
-    <div class="opt"><span>Ayudas de conducción</span><select id="o_assist"><option value="0">No</option><option value="1">Suaves</option><option value="2">Fuertes</option></select><span></span></div>
-    <div class="opt"><span>Colores para daltonismo</span><select id="o_cb"><option value="no">No</option><option value="deu">Deuteranopía / protanopía (rojo-verde)</option><option value="tri">Tritanopía (azul-amarillo)</option></select><span></span></div>
-    <div class="opt"><span>Tamaño de los menús</span><select id="o_uiz"><option value="100">Normal</option><option value="115">Grande</option><option value="130">Muy grande</option></select><span></span></div>
-    <div class="opt"><span>Vibración del mando</span><select id="o_rumble"><option value="0">No</option><option value="0.5">Suave</option><option value="1">Normal</option><option value="1.5">Fuerte</option></select><span></span></div>
-    <div class="opt"><span>Botones táctiles en pantalla</span><select id="o_touch"><option value="auto">Automático (se esconden al usar un mando)</option><option value="si">Siempre</option><option value="no">Nunca</option></select><span></span></div>
-    <div class="opt"><span>Pausa al cambiar de ventana</span><input id="o_autopause" type="checkbox"><span></span></div>
-    <p class="small">Atajos: <b>O</b> (o Select+Y en el mando) cambia entre iluminación original y moderna en plena carrera · <b>F</b> (o Select+X) modo foto · <b>C</b> / View: cámara.</p>
+    <section class="ogr"><h3>General</h3>
+      <div class="opt"><span>Idioma</span><select id="o_lang" data-notr></select></div>
+      <div class="opt"><span>Tamaño de los menús</span><select id="o_uiz"><option value="100">Normal</option><option value="115">Grande</option><option value="130">Muy grande</option></select></div>
+      <div class="opt"><span>Colores para daltonismo</span><select id="o_cb"><option value="no">No</option><option value="deu">Deuteranopía / protanopía (rojo-verde)</option><option value="tri">Tritanopía (azul-amarillo)</option></select></div>
+      <div class="opt"><span>Pausa al cambiar de ventana</span><input id="o_autopause" type="checkbox"></div>
+    </section>
+    <section class="ogr"><h3>Rivales</h3>
+      <div class="opt"><span>Rivales</span><select id="o_origai"><option value="0">IA nueva (con físicas, recomendado)</option><option value="1">Originales de 1995 (carreras grabadas: van por raíles)</option></select></div>
+      <div class="opt"><span>Pelotón (goma elástica)</span><select id="o_aiPack"><option value="no">No: cada uno a su ritmo (carreras justas)</option><option value="si">Sí: los rivales te esperan o se acercan</option></select></div>
+      <div class="opt"><span>Aspecto de los rivales</span><select id="o_rivLook"><option value="aleatorio">Colores RGB y bocinas al azar</option><option value="clasico">Colores de equipo (como el original)</option></select></div>
+    </section>
+    <section class="ogr"><h3>Conducción</h3>
+      <div class="opt"><span>Ayudas de conducción</span><select id="o_assist"><option value="0">No</option><option value="1">Suaves</option><option value="2">Fuertes</option></select></div>
+      <div class="opt"><span>Vibración del mando</span><select id="o_rumble"><option value="0">No</option><option value="0.5">Suave</option><option value="1">Normal</option><option value="1.5">Fuerte</option></select></div>
+      <div class="opt"><span>Botones táctiles en pantalla</span><select id="o_touch"><option value="auto">Automático (se esconden al usar un mando)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></div>
+    </section>
+    <section class="ogr"><h3>Coches y efectos</h3>
+      <div class="opt"><span>Sin coches nuevos</span><input id="o_noNew" type="checkbox"></div>
+      <div class="opt"><span>Sin daños visuales nuevos</span><input id="o_noDents" type="checkbox"></div>
+      <div class="opt"><span>Sin neones</span><input id="o_noNeon" type="checkbox"></div>
+      <div class="opt"><span>Kanjo Loop: estilo dibujo (cel shading)</span><input id="o_kjToon" type="checkbox"></div>
+    </section>
+    <p class="small onota">Atajos: <b>O</b> (o Select+Y en el mando) cambia entre iluminación original y moderna en plena carrera · <b>F</b> (o Select+X) modo foto · <b>C</b> / View: cámara.</p>
   </div>
-</div>
-<button class="main optbtn">Cerrar</button></div></div>
+</div></div></div></div>
 
 <div id="picker" hidden><div class="card wide"><h2 id="pk_title">Elige circuito</h2><div id="pk_grid" class="tracks"></div>
   <div class="grid2" style="margin-top:10px"><button class="main" id="pk_ok">Aceptar</button><button id="pk_cancel">Cancelar</button></div></div></div>

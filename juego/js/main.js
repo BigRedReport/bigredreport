@@ -603,7 +603,7 @@
     { const bm = routeGroup(id), KJr = bm && !/~brrbaja-/.test(id), R = bm ? front.tracks.filter(x => routeGroup(x.id) === bm) : [];   /* baja y loop de Osaka: elegir la ruta de este mapa */
       $('q_bjr').hidden = R.length < 2 || (qmode === 'free' && !KJr); if (R.length > 1) { const sel = $('m_bjroute'); sel.innerHTML = R.map(x => '<option value="' + x.id + '">' + routeName(x) + '</option>').join(''); sel.value = id; opt.bjRoute = { ...(opt.bjRoute || {}), [bm]: id }; save();
         for (const c of document.querySelectorAll('#tracks .tcard, #tracks_kj .tcard, #tracks_bj .tcard')) if (routeGroup(c.dataset.id)) c.classList.toggle('on', routeGroup(c.dataset.id) === bm); } }
-    $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
+    $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = (t.place || t.id) + (t.pais && t.pais !== t.place ? ' · ' + t.pais : ''); if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
     let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
@@ -629,7 +629,7 @@
   let globeD = null, globeT = null, globeN = null;
   function makeGlobes() {
     if (!front.world) return;
-    const marks = front.tracks.filter(t => !(t.planet > 0) && t.lon != null).map(t => ({ id: t.id, lon: t.lon, lat: t.lat, name: t.place || t.id }));
+    const marks = front.tracks.filter(t => !(t.planet > 0) && t.lon != null).map(t => ({ id: t.id, lon: t.lon, lat: t.lat, name: t.pais || t.place || t.id }));
     globeD = new BRR.Globe($('d_globe'), front.world); globeD.marks = marks;
     globeT = new BRR.Globe($('t_globe'), front.world); globeT.marks = marks;
   }
@@ -647,7 +647,7 @@
   }
   // al cambiar de idioma: nombres y descripciones originales de los circuitos en ese idioma, sin reiniciar
   BRR.onLang = l => { loadNews(); if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
-    for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
+    for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.pais || t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
   function menuBeep() { if (audio) { audio.init(); audio.play('SAMPLES/BEEP3.WAV', { vol: 0.5, bus: 'ui' }); menuMusic(); } }
   // el navegador no deja sonar nada hasta que el jugador toca algo: a la primera tecla/clic/botón del mando, arranca la música del menú
   const wakeAudio = () => { if (!audio) return; audio.init(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); if (state === 'menu' || state === 'bye') menuMusic(); };
@@ -1949,7 +1949,7 @@
     ['cam', 'Cámara'], ['reset', 'Recolocar'], ['ramp', 'Poner rampa (modo libre)'], ['pipe', 'Poner half pipe (modo libre)'], ['jump', 'Saltar (modo libre y modos extra)'], ['item', 'Usar objeto (kart)'], ['climb', 'Subir (helicóptero)'], ['dive', 'Bajar (helicóptero)'], ['lookL', 'Mirar a la izquierda'], ['lookR', 'Mirar a la derecha'], ['lookB', 'Mirar atrás']];
   const P_ACT = [['throttle', 'Acelerar'], ['brake', 'Frenar / marcha atrás'], ['hb', 'Freno de mano'], ['nitro', 'Nitro'], ['horn', 'Bocina'], ['lookB', 'Mirar atrás'], ['reset', 'Recolocar'], ['cam', 'Cámara'], ['ramp', 'Poner rampa (modo libre)'], ['pipe', 'Poner half pipe (modo libre)'], ['jump', 'Saltar (modo libre y modos extra)'], ['item', 'Usar objeto (kart)'], ['climb', 'Subir (helicóptero)'], ['dive', 'Bajar (helicóptero)']];
   const PAD_N = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menú', 'L3', 'R3', 'Cruceta ↑', 'Cruceta ↓', 'Cruceta ←', 'Cruceta →'];
-  const keyName = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús dcha.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl dcha.', AltLeft: 'Alt', AltRight: 'Alt Gr', Enter: 'Intro', Backspace: 'Retroceso', Backslash: '\\', PageUp: 'Re Pág', PageDown: 'Av Pág', Tab: 'Tab' }[c] || c);
+  const keyName = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús dcha.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl dcha.', AltLeft: 'Alt', AltRight: 'Alt Gr', Enter: 'Intro', Backspace: 'Retroceso', Backslash: '\\', PageUp: 'Re Pág', PageDown: 'Av Pág', Tab: 'Tab', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<', CapsLock: 'Bloq Mayús', Escape: 'Esc', Delete: 'Supr', Insert: 'Ins', Home: 'Inicio', End: 'Fin' }[c] || c);
   let kWait = null;
   function renderKeys() {
     const L = $('k_layout').value, pad = L === 'pad', acts = pad ? P_ACT : K_ACT, cur = pad ? PAD : KB[L];
@@ -3892,18 +3892,18 @@
     let x = (k * 2654435761) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
     if (!front || !(front.tracks || []).some(t => t.builtin && t.kind === 'gp')) return null;   // la lista aún no está completa: saldría otro circuito
-    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id)).filter(t => !t.nuevo || k >= 157);   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana; los mapas nuevos entran a partir del 4 de enero) */ if (!T.length) return null;
+    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id)).filter(t => !t.nuevo || k >= 156);   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana; los mapas nuevos entran a partir del 28 de diciembre) */ if (!T.length) return null;
     const t = T[Math.floor(rnd() * T.length)];
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const laps = /^(gp|f1|kanjo)$/.test(t.kind) ? 1 : 1 + (k % 2);   // los de Grand Prix, F1 y Kanjo son largos: siempre 1 vuelta; los demás, una semana 1 y la siguiente 2 (igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];
-    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : ''),   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
+    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : '') + (k === 156 ? 'm' : ''),   /* (m: esa semana, quien no haya actualizado corre otro circuito; así no se mezclan los tiempos) */   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
   }
   const HORA_N = { original: 'Original', manana: 'Amanecer', dia: 'Mediodía', tarde: 'Atardecer', noche: 'Noche' }, CLIMA_N = { despejado: 'Despejado', nublado: 'Nublado', niebla: 'Niebla', lluvia: 'Lluvia', nieve: 'Nieve' };
   async function retoPodium() {   // al acabar cada reto: si quedaste entre los tres primeros, logro
     try { const w = retoWeek(); if (!w || !BRR.cloud) return; const done = JSON.parse(ST.get('brr_retopod') || '{}'); let ch = false;
-      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
+      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1m').length ? 'n1m' : lbLocal('RETOL' + k + 'm').length ? 'm' : lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
         const by = new Map(); for (const r of (L.rows || [])) { const kk = r.pid || r.name; const o = by.get(kk); if (!o || r.lap < o.lap) by.set(kk, r); }
         const rank = [...by.values()].sort((a, b) => a.lap - b.lap).findIndex(r => r.pid === BRR.cloud.id); done[id] = rank >= 0 ? rank + 1 : 99; ch = true; if (rank >= 0 && rank < 3) achUnlock('reto_top3'); }
       if (ch) ST.set('brr_retopod', JSON.stringify(done)); } catch (e) { } }

@@ -76,7 +76,10 @@
       for (const t of F.tracks) { if (t.custom) continue; const g = id => S[id] || (strs.SPA || {})[id] || (strs.ENG || {})[id] || '';
         t.place = g(t.glb); { const q = t.place.replace(/[áéíóúñüàèìòùâêîôûäöçß]/g, ''); if (q !== t.place && q === q.toUpperCase()) t.place = t.place.toUpperCase(); }   /* «JAPóN», «áRTICO»: el original no tenía mayúsculas acentuadas */
         t.diff = 2; for (const L of [strs.SPA, strs.ENG]) { const d = L && DIF.find(x => x[0].test(L[t.vie] || '')); if (d) { t.diff = d[1]; break; } }
-        t.desc = g(t.vie).replace(/^[\p{L}]{3,14}(\s*-|:)\s*/u, '').replace(/^\p{Ll}/u, c => c.toUpperCase()); if (t.fijo) { t.desc = t.fijo; t.place = 'San Francisco'; } if (t.nuevo) { const D = t.nuevo; t.place = D.nombre[lg] || D.nombre.en; t.desc = D.texto; t.diff = D.dif; } } };
+        t.desc = g(t.vie).replace(/^[\p{L}]{3,14}(\s*-|:)\s*/u, '').replace(/^\p{Ll}/u, c => c.toUpperCase()); if (t.fijo) { t.desc = t.fijo; t.place = 'San Francisco'; } if (t.nuevo) { const D = t.nuevo; t.place = D.nombre[lg] || D.nombre.en; t.desc = D.texto; t.diff = D.dif; } }
+      /* en portugués el original no tenía textos: se traducen los españoles */ if (lg === 'pt' && strs.SPA && BRR.I18N.pt) for (const t of F.tracks) if (!t.custom && !t.nuevo && !t.fijo && strs.SPA[t.glb]) { const e = strs.SPA[t.glb], PD = BRR.I18N.pt.dict, U = e.toUpperCase(), q = PD[e] || PD[U] || PD[U[0] + U.slice(1).toLowerCase()] || BRR.t(e); if (q) t.place = q; }
+      /* todos con las mismas letras (el original mezclaba «Kenia» y «CHILE»); en la bola del mundo, siempre el país, también en las ciudades */
+      const PA = { CITY3: 'CITY2', CITY5: 'DIRT2', CITY6: 'CITY4', CITY7: 'RUF3' }; for (const t of F.tracks) if (!t.custom) t.place = (t.place || '').toLocaleUpperCase(lg); for (const t of F.tracks) if (!t.custom) { const c = PA[t.id] && F.tracks.find(x => x.id === PA[t.id]); t.pais = c ? c.place : t.place; } };
     const T = W.get('TOURN.TXT') ? BRR.text(W.get('TOURN.TXT')).replace(/;[^\n]*/g, '') : '';
     const num = t => { const n = t[0] === '-'; t = t.replace('-', ''); const v = t[0] === '&' ? parseInt(t.slice(1), 16) : parseInt(t, 10); return n ? -v : v; };
     for (const m of T.matchAll(/^\s*track\s+(\w+)\s+(\w+)\s+(\w+)\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?&?\w+)\s*,\s*(-?&?\w+)\s*,\s*(-?\w+)/gm))
