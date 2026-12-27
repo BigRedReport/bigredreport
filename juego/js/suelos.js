@@ -15,6 +15,11 @@
     DIRT1: 'w144 g30,31,65,56 d1,0,3,8 g29,43,34,16 s124,141,117,133',
     DIRT2: 'w144 g30,65,56,64 g31,47,38,39 d1,0,8,10 g29,16,24,17,34 b167,158,166',
     DIRT3: 'w144 g30,37,44,45 d1,0,61,60 g35,42,34,43 s93,94,149,171 k27',
+    RUF4: 'g0,1,2,3 d4,5,6,7 s8,9,10,11 w12,13,14,15 r16,17,18,19 n20,21,22,23',
+    CITY7: 'g0,1,2,3 a4,5,6,7 s8,9,10,11 w12,13,14,15 r16,17,18,19 p20,21,22,23',
+    CITY6: 'g0,1,2,3 a4,5,6,7 s8,9,10,11 w12,13,14,15 r16,17,18,19 p20,21,22,23',
+    CITY5: 'g0,1,2,3 a4,5,6,7 s8,9,10,11 w12,13,14,15 r16,17,18,19 p20,21,22,23',
+    DIRT4: 'g0,1,2,3 d4,5,6,7 s8,9,10,11 w12,13,14,15 r16,17,18,19 b20,21,22,23',
     RUF1: 'g135 d73,65,64,148 s134,140,132,133 b39,38,28,29 b47,24,26,27 w46',
     RUF2: 's22,21 s18,20,17,19 w46 b64,68,77,72,65,101,100,73 s139,138,134,143 d131,130,135,142',
     RUF3: 'b47 w46,189,188,191 d149,148,157,64 s134,132,141,133 g135 b39,28,21,22',
@@ -95,6 +100,7 @@
     const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
     for (let i = 0, n = W * H; i < n; i++) for (let k = 0; k < NG; k++) (k < 4 ? A : B)[i * 4 + (k & 3)] = M[i * NG + k];
     const anyK = kept.some(v => v); if (anyK) for (let z = 0; z < ch; z++) for (let x = 0; x < cw; x++) if (kept[z * cw + x]) for (let y = 0; y < R; y++) { const i = ((z * R + y) * W + x * R) * 4; A.fill(0, i, i + R * 4); B.fill(0, i, i + R * 4); }
+    { const D = (BRR.MAPAS || {})[level]; if (D && D.suelo) for (let k = 0; k < NG; k++) { const c = D.suelo[{ a: 'd', p: 'b' }['gdsarnpbwl'[G[k].t]] || 'gdsarnpbwl'[G[k].t]]; if (c) c.forEach((v, j) => col[k * 3 + j] = v); } }   // mapas nuevos: color de cada suelo
     if (level === 'CHOPPER3') for (let k = 0; k < NG; k++) if (G[k].t === 4) { const l = (col[k * 3] + col[k * 3 + 1] + col[k * 3 + 2]) / 3; for (let j = 0; j < 3; j++) col[k * 3 + j] = l * 1.25 + (col[k * 3 + j] - l) * .35; }   // la roca azul marino parecía agua: pizarra
     const tipo = new Int32Array(8); for (let k = 0; k < NG; k++) tipo[k] = G[k].t;
     /* qué suelo hay en un punto (para sembrar árboles y hierba): letra del tipo */

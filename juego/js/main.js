@@ -191,7 +191,6 @@
     const padT = () => { if ($('title').hidden) return; if (pads().some(g => g.buttons.some(b => b.pressed))) go1(); else requestAnimationFrame(padT); }; requestAnimationFrame(padT); }
 
   let ttF1 = false;   // contrarreloj: circuito del GP elegido en el recuadro de Fórmula 1
-  const FREE_ONLY = new Set(['CITY3']);   // circuitos solo para el modo libre (fuera de carrera rápida, contrarreloj, retos, online y clasificaciones)
   const LEVEL_NAMES = { CITY: 'Ciudad', DIRT: 'Tierra', MOON: 'Marte', WATER: 'Río', SNOW: 'Nieve', RUF: 'Desierto', RIG: 'Plataforma', CHOPPER: 'Helicóptero', TEST: 'Prueba' };
   const VEH_NAMES = { MINIMO: 'Mínimo 50', PANDA: 'Tofu 86', GT: 'GT Racer', RRULTRA: 'Ultra Rojo', RRAZUL: 'Rayo Azul', RRMANDA: 'Mandarina', RRRYUKYU: 'Ryukyu', KART: 'Go-kart', F1: 'Fórmula', GTS: 'GT Sprint', CIVICO: 'Cívico 6', BAV30: 'B 30', ZETA35: 'Lady350', JEEP: 'Jeep', MINI: 'Mini', BEETLE: 'Escarabajo', ATV: 'Quad 6x6', CAT: 'Dumper', MONS: 'Monster truck', TRUCK: 'Camión', JCB: 'Excavadora', CABBET: 'Escarabajo descapotable', CABMINI: 'Mini descapotable',
     PLOUGH: 'Quitanieves', SNOWCAT: 'Máquina de nieve', BUGGY: 'Buggy lunar', JETCAR: 'Jet car', UFO: 'OVNI', INFLATE: 'Lancha neumática', JETSKI: 'Moto de agua', SNOWBIKE: 'Moto de nieve', QUAD: 'Quad', DIRTBIKE: 'Moto de cross', MONTES: 'Montés 4x4', CYBER: 'Ciberpickup', SUPREMO: 'Supremo', HORIZONTE: 'Horizonte', HOVERBIKE: 'Moto aérea', BAMBINO: 'Bambino', DEFENSOR: 'Defensor', ROTATIVO: 'Rotativo', CIVICO9: 'Cívico 9', CIVICO4: 'Cívico', VILSIA13: 'Vilsia 13', MOWER: 'Hover Mower', AVISPA: 'Avispa', HOVCAR: 'Aerodeslizador', HELI: 'Helicóptero', COPTER: 'Helicóptero ligero' };
@@ -215,10 +214,10 @@
       const txt = BRR.text(A.get(t)).replace(/;[^\n]*/g, '');
       const L = [...txt.matchAll(/^\s*car\s+(\w+)/gm)].map(m => m[1].toUpperCase()).slice(0, 2).filter(n => n !== 'FEHELI' && files.has(n + '.VHC'));
       if (/^MOON[123]$/i.test(id)) { const u = L.indexOf('UFO'); if (u >= 0) L.splice(u, 1); }   // el ovni ya no es de serie en Marte, Venus y la Luna
-      if (/^CITY[1-4]$/i.test(id) && files.has('MINI.VHC') && !L.includes('BAMBINO')) L.push('BAMBINO');
+      if (/^CITY[1-467]$/i.test(id) && files.has('MINI.VHC') && !L.includes('BAMBINO')) L.push('BAMBINO');
       if (/^CITY[1-4]$/i.test(id) && files.has('MINI.VHC') && !L.includes('AVISPA')) L.push('AVISPA');   // y la Avispa (escúter clásico, con el manejo del Mini)   // en la ciudad, también el Bambino (utilitario italiano de los 50)
       if (/^MOON[123]$/i.test(id) && files.has('JETCAR.VHC') && !L.includes('HOVERBIKE')) { const m = L.indexOf('JETCAR'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'HOVERBIKE'); }   // en Marte, Venus y la Luna, también la moto aérea (se maneja como el jet car)
-      if (/^RUF[123]$/i.test(id) && files.has('CAT.VHC') && !L.includes('CYBER')) { const m = L.indexOf('CAT'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'CYBER'); }   // en el desierto, también la ciberpickup (se conduce como el dumper)
+      if (/^RUF[1-4]$/i.test(id) && files.has('CAT.VHC') && !L.includes('CYBER')) { const m = L.indexOf('CAT'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'CYBER'); }   // en el desierto, también la ciberpickup (se conduce como el dumper)
       if (/^CHOPPER\d$/i.test(id) && files.has('COPTER.VHC') && !L.includes('MOWER')) { const m = L.indexOf('COPTER'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'MOWER'); }   // en los circuitos de helicóptero, también el cortacésped aéreo (vuela como el helicóptero ligero)
       if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('QUAD')) { const m = L.indexOf('ATV'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'QUAD'); }   // en los circuitos de tierra, también el quad (pequeño, con la física del jeep)
       if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');
@@ -604,7 +603,7 @@
     { const bm = routeGroup(id), KJr = bm && !/~brrbaja-/.test(id), R = bm ? front.tracks.filter(x => routeGroup(x.id) === bm) : [];   /* baja y loop de Osaka: elegir la ruta de este mapa */
       $('q_bjr').hidden = R.length < 2 || (qmode === 'free' && !KJr); if (R.length > 1) { const sel = $('m_bjroute'); sel.innerHTML = R.map(x => '<option value="' + x.id + '">' + routeName(x) + '</option>').join(''); sel.value = id; opt.bjRoute = { ...(opt.bjRoute || {}), [bm]: id }; save();
         for (const c of document.querySelectorAll('#tracks .tcard, #tracks_kj .tcard, #tracks_bj .tcard')) if (routeGroup(c.dataset.id)) c.classList.toggle('on', routeGroup(c.dataset.id) === bm); } }
-    $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = t.place || t.id; if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
+    $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = (t.place || t.id) + (t.pais && t.pais !== t.place ? ' · ' + t.pais : ''); if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
     let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
@@ -630,7 +629,7 @@
   let globeD = null, globeT = null, globeN = null;
   function makeGlobes() {
     if (!front.world) return;
-    const marks = front.tracks.filter(t => !(t.planet > 0) && t.lon != null).map(t => ({ id: t.id, lon: t.lon, lat: t.lat, name: t.place || t.id }));
+    const marks = front.tracks.filter(t => !(t.planet > 0) && t.lon != null).map(t => ({ id: t.id, lon: t.lon, lat: t.lat, name: t.pais || t.place || t.id }));
     globeD = new BRR.Globe($('d_globe'), front.world); globeD.marks = marks;
     globeT = new BRR.Globe($('t_globe'), front.world); globeT.marks = marks;
   }
@@ -648,7 +647,7 @@
   }
   // al cambiar de idioma: nombres y descripciones originales de los circuitos en ese idioma, sin reiniciar
   BRR.onLang = l => { loadNews(); if (!front || !front.setLang) return; front.setLang(l); for (const c of document.querySelectorAll('#menu .tcard[data-id]')) { const t = front.tracks.find(x => x.id === c.dataset.id), b = c.querySelector('.tag b'); if (t && !t.custom && b) b.textContent = tname(t); }
-    for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
+    for (const g of [globeD, globeT, globeN]) if (g && g.marks) for (const m of g.marks) { const t = front.tracks.find(x => x.id === m.id); if (t) m.name = t.pais || t.place || t.id; } if ($('m_level').value) selectTrack($('m_level').value, false); renderTourn(); };
   function menuBeep() { if (audio) { audio.init(); audio.play('SAMPLES/BEEP3.WAV', { vol: 0.5, bus: 'ui' }); menuMusic(); } }
   // el navegador no deja sonar nada hasta que el jugador toca algo: a la primera tecla/clic/botón del mando, arranca la música del menú
   const wakeAudio = () => { if (!audio) return; audio.init(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); if (state === 'menu' || state === 'bye') menuMusic(); };
@@ -1030,7 +1029,6 @@
     $('d_lbt').innerHTML = rows.length ? rows.slice(0, 10).map(tr).join('') + (extra.length ? '<tr><td class="small">…</td><td></td></tr>' + extra.map(([r, i]) => tr(r, i)).join('') : '') : '<tr><td class="small">Aún no hay tiempos. ¡Sé el primero!</td></tr>';
   }
   async function lbSubmit(id, veh, lap, total) {
-    if (FREE_ONLY.has(id)) return;
     const row = { name: opt.netName || 'Piloto', veh, lap, total, team: opt.team, t: Date.now() }; lbAddLocal(id, row);
     try { await BRR.cloud.lbPut(id, row); } catch (e) { }
     if (opt.netUrl && /^wss?:/.test(opt.netUrl) && BRR_net.connected && BRR_net.mode === 'server') BRR_net.send({ t: 'lbput', level: id, row });
@@ -1143,7 +1141,7 @@
     if (edge(9) && state === 'pause' && performance.now() - pauseAt > 250) togglePause();
     if (edge(2) && root.id === 'menu' && state === 'menu' && view === 'home') go('options');
     if (state === 'menu' && VIEWS[view] && VIEWS[view].pane === 'quick' && root.id === 'menu' && (edge(4) || edge(5)) && front) {   // LB/RB: circuito anterior/siguiente (la bola gira)
-      const T = front.tracks.filter(t => qmode === 'free' || !FREE_ONLY.has(t.id)), i = T.findIndex(t => t.id === $('m_level').value), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; sfx('BEEP3'); selectTrack(n.id, false);
+      const T = front.tracks, i = T.findIndex(t => t.id === $('m_level').value), n = T[(i + (edge(5) ? 1 : -1) + T.length) % T.length]; sfx('BEEP3'); selectTrack(n.id, false);
       const c = document.querySelector(`#tracks .tcard[data-id="${n.id}"]`); if (c) navFocus(c); }
     navPrev = btn;
   }
@@ -1335,7 +1333,7 @@
       freeCars(); R.free(statics); R.free(terrainB); for (const d of animDraws) R.free(d.b); animDraws = []; if (horizonB) R.free(horizonB); horizonB = null; if (props && props.models) for (const m of props.models.values()) { if (m && m.fr) for (const f of m.fr.values()) R.free(f); else if (m && typeof m[Symbol.iterator] === 'function') R.free(m); }   /* (las banderas animadas: una malla por fotograma) */   // fuera de la tarjeta gráfica el circuito anterior
       R.allTex = []; statics = R.upload(lvl.mesh, true); if (lvl.meshN) statics = statics.concat(R.upload(lvl.meshN, true)); terrainB = R.upload(lvl.terrainMesh, true);
       for (const m of [lvl.mesh, lvl.meshN, lvl.terrainMesh]) if (m) { m.groups.clear(); m.textures.clear(); }   // ya están en la tarjeta gráfica: se libera la copia (100-200 MB en los mapas grandes)
-      if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo) ? new BRR.Ambiente(lvl, R) : null;
+      if (ambi) ambi.free(); ambi = BRR.Ambiente && BRR.AMBIENTE[lvl.name] && !lvl.custom && (BRR.MN.amb || BRR.MN.fondo || lvl.giros) ? new BRR.Ambiente(lvl, R) : null;
       animDraws = (lvl.animMeshes || []).map(m => ({ a: m.a, v: m.v, b: R.upload(m.mb) })); horizonB = lvl.horizon ? R.upload(lvl.horizon) : null;   // piezas animadas (tele, público) y la Tierra del cielo de la Luna
       detalle();
       R.setEnvironment(lvl.sun, lvl.sky, lvl.skyGrad); R.toon = !opt.kjNoToon && isKanjoLevel(level);   /* Kanjo Loop: estilo dibujo */ R.starK = /MOON3/.test(String(level).split('~')[0]) ? 1 : 0;   /* la Luna: estrellas y Vía Láctea de fondo */ { const at = makeAtmos(level, lvl.sun, lvl.sky, lvl.skyGrad); R.setAtmos(at.A); lvl.atmosInfo = at; } R.setPalAnim(lvl.palAnim, lvl.pal); R.mode = opt.light === 'original' ? 0 : 1; R.setShadows(R.mode ? opt.shadows : 0);
@@ -1539,7 +1537,7 @@
   async function startSounds(level, def) {
     if (!audio || !audio.ctx) return;
     audio.stopAll(); audio.loops = [];
-    const lvS = level === 'CITY3' ? 'CITY2' : level;   /* San Francisco: las voces y sonidos de la otra ciudad de EE. UU. */
+    const lvS = level === 'CITY3' ? 'CITY2' : ((BRR.MAPAS || {})[level] || {}).voz || level;   /* San Francisco: las voces y sonidos de la otra ciudad de EE. UU. */
     snd.voices = files.listDir(lvS).filter(n => n.endsWith('.WAV')).map(n => lvS + '/' + n);
     snd.pickVoice = pre => { const l = snd.voices.filter(v => v.split('/')[1].startsWith(pre)); return l.length ? l[Math.random() * l.length | 0] : null; };
     snd.bangs = files.listDir('GEN').filter(n => /^BANG\d+\.WAV$/.test(n)).map(n => 'GEN/' + n);
@@ -1700,7 +1698,7 @@
         const mp = String(curLevelId).split('~')[1].replace(/-r\d+$/, ''), S0 = statsGet(), M = S0.mxT || {}; M[mp] = 1; statsAdd(S2 => S2.mxT = M); if ((BRR.MX_TRACKS || []).every(g => M[g.id.replace(/-r\d+$/, '')])) achUnlock('mx_todos'); }
       if (humans.length >= 2) achUnlock('fiesta'); if (opt.paint && myTeamName()) achUnlock('estilo');
       const S = statsGet(); if ((S.races || 0) >= 50) achUnlock('veterano'); if ((S.km || 0) >= 100) achUnlock('km100');
-      statsAdd(S2 => { S2.tracks = S2.tracks || {}; if (!lvl.custom) S2.tracks[lvl.name] = 1; if (front && front.tracks && Object.keys(S2.tracks).filter(k => !FREE_ONLY.has(k)).length >= front.tracks.filter(t => !t.custom && !FREE_ONLY.has(t.id)).length) achUnlock('turista'); }); }
+      statsAdd(S2 => { S2.tracks = S2.tracks || {}; if (!lvl.custom) S2.tracks[lvl.name] = 1; if (front && front.tracks && Object.keys(S2.tracks).length >= front.tracks.filter(t => !t.custom).length) achUnlock('turista'); }); }
     if (audio) { const v = snd.pickVoice && (pickV('FINISH') || pickV('GAMEOVER')); if (v) audio.voice(v, true); }
     // resultados cuando han llegado todos los jugadores (o 45 s después del primero)
     if (humans.every(x => x.done) && rivals.filter(r => r.remote && !r.isAI).every(r => r.fin != null)) setTimeout(showResults, 1500);
@@ -1951,7 +1949,7 @@
     ['cam', 'Cámara'], ['reset', 'Recolocar'], ['ramp', 'Poner rampa (modo libre)'], ['pipe', 'Poner half pipe (modo libre)'], ['jump', 'Saltar (modo libre y modos extra)'], ['item', 'Usar objeto (kart)'], ['climb', 'Subir (helicóptero)'], ['dive', 'Bajar (helicóptero)'], ['lookL', 'Mirar a la izquierda'], ['lookR', 'Mirar a la derecha'], ['lookB', 'Mirar atrás']];
   const P_ACT = [['throttle', 'Acelerar'], ['brake', 'Frenar / marcha atrás'], ['hb', 'Freno de mano'], ['nitro', 'Nitro'], ['horn', 'Bocina'], ['lookB', 'Mirar atrás'], ['reset', 'Recolocar'], ['cam', 'Cámara'], ['ramp', 'Poner rampa (modo libre)'], ['pipe', 'Poner half pipe (modo libre)'], ['jump', 'Saltar (modo libre y modos extra)'], ['item', 'Usar objeto (kart)'], ['climb', 'Subir (helicóptero)'], ['dive', 'Bajar (helicóptero)']];
   const PAD_N = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menú', 'L3', 'R3', 'Cruceta ↑', 'Cruceta ↓', 'Cruceta ←', 'Cruceta →'];
-  const keyName = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús dcha.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl dcha.', AltLeft: 'Alt', AltRight: 'Alt Gr', Enter: 'Intro', Backspace: 'Retroceso', Backslash: '\\', PageUp: 'Re Pág', PageDown: 'Av Pág', Tab: 'Tab' }[c] || c);
+  const keyName = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espacio', ShiftLeft: 'Mayús izq.', ShiftRight: 'Mayús dcha.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl dcha.', AltLeft: 'Alt', AltRight: 'Alt Gr', Enter: 'Intro', Backspace: 'Retroceso', Backslash: '\\', PageUp: 'Re Pág', PageDown: 'Av Pág', Tab: 'Tab', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<', CapsLock: 'Bloq Mayús', Escape: 'Esc', Delete: 'Supr', Insert: 'Ins', Home: 'Inicio', End: 'Fin' }[c] || c);
   let kWait = null;
   function renderKeys() {
     const L = $('k_layout').value, pad = L === 'pad', acts = pad ? P_ACT : K_ACT, cur = pad ? PAD : KB[L];
@@ -2395,7 +2393,7 @@
   // ---------- lobby online ----------
   // circuitos para el online: cada modo con los suyos (Grand Prix solo los de GP, drift solo los de drift, el resto sin ninguno de esos)
   const kindOfT = t => t ? t.kind || 'normal' : 'normal', kindOfRoom = info => info && info.mx ? 'mx' : info && (info.crazy === 'gp' || info.crazy === 'f1') ? 'gp' : info && info.crazy === 'drift' ? 'drift' : info && info.crazy === 'kartgp' ? 'kart' : info && info.crazy === 'kanjo' ? 'kanjo' : info && info.crazy === 'mx' ? 'mx' : info && info.crazy === 'derby' ? 'derby' : 'normal';
-  function netTracks(k) { const L = front ? front.tracks.filter(t => !FREE_ONLY.has(t.id)) : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
+  function netTracks(k) { const L = front ? front.tracks : []; return k ? L.filter(t => kindOfT(t) === k) : L; }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myLogo = () => myLogoData() || (typeof opt.logo === 'number' ? opt.logo : null);
   const myData = () => ({ gar: garMine($('n_veh').value || opt.vehicle), team: +$('n_team').value, veh: $('n_veh').value, ready: $('n_ready').checked, logo: myLogo(), char: opt.char || 0, head: myHead(), body: myBody(), skin: mySkin() >= 0 ? mySkin() : null, hat: myHat() || null, al: opt.alto || 0, go: opt.gordo || 0, gl: myGl() || null, paint: opt.paint || null, teamName: myTeamName() || null });
@@ -2707,7 +2705,7 @@
     const TT = qmode === 'tt' || qmode === 'split', SP = qmode === 'split', DRT = SP ? front.tracks.filter(t => t.kind === 'drift' && t.builtin) : [], DBT = SP ? front.tracks.filter(t => t.kind === 'derby') : [], F1T = TT ? front.tracks.filter(t => t.kind === 'gp' && t.builtin) : [], FR = qmode === 'free', KT = TT || FR ? front.tracks.filter(t => t.kind === 'kart' && t.builtin) : [], KJT = TT || FR ? front.tracks.filter(t => t.kind === 'kanjo') : [];   // modo libre: también los de karting y del Kanjo Loop   // contrarreloj: también los recuadros de Fórmula 1 (los circuitos del GP con el fórmula) y de karting
     const oneRoute = (t, i, L) => { const g = routeGroup(t.id); return !g || /~brrbaja-/.test(t.id) || L.findIndex(u => routeGroup(u.id) === g) === i; };   // loop de Osaka: una tarjeta (la ruta se elige aparte)
     if (KJT.length) KJT.splice(0, KJT.length, ...KJT.filter(oneRoute));
-    const main = front.tracks.filter(t => M ? t.kind === M && (!t.custom || t.builtin) : !t.custom && (qmode === 'free' || !FREE_ONLY.has(t.id))).filter(oneRoute), QK = qmode === 'quick', GPT = M || QK ? [] : front.tracks.filter(t => t.kind === 'gp' && t.builtin), CUS = QK ? [] : front.tracks.filter(t => t.custom && !t.builtin && (M ? t.kind === M : t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby'));
+    const main = front.tracks.filter(t => M ? t.kind === M && (!t.custom || t.builtin) : !t.custom).filter(oneRoute), QK = qmode === 'quick', GPT = M || QK ? [] : front.tracks.filter(t => t.kind === 'gp' && t.builtin), CUS = QK ? [] : front.tracks.filter(t => t.custom && !t.builtin && (M ? t.kind === M : t.kind !== 'drift' && t.kind !== 'kart' && t.kind !== 'kanjo' && t.kind !== 'mx' && t.kind !== 'derby'));
     const MXB = M === 'mx' ? main.filter(t => t.baja) : FR || TT ? front.tracks.filter(t => t.baja) : [],   /* (modo libre general y contrarreloj: también los mapas de baja) */ bjMap = id => String(id).replace(/-r\d+$/, ''), MXC = MXB.filter((t, i) => MXB.findIndex(u => bjMap(u.id) === bjMap(t.id)) === i);   /* baja: una tarjeta por mapa (la ruta se elige aparte) */ if (M === 'mx') main.splice(0, main.length, ...main.filter(t => !t.baja)); $('tracks_mxh').hidden = M !== 'mx' || !main.length; $('tracks_bj').innerHTML = MXC.map(t => card({ ...t, place: t.place.split(' · ')[0] }, '')).join(''); $('tracks_bjw').hidden = !MXB.length;   /* motocross: los circuitos arriba y la baja en su recuadro */
     $('tracks').innerHTML = main.map(t => card(qmode === 'f1' ? conF1(t) : t, badge(t))).join(''); $('tracks_gp').innerHTML = GPT.map(t => card(t, badge(t))).join(''); $('tracks_gpw').hidden = !GPT.length; $('tracks_f1').innerHTML = F1T.map(t => card(conF1(t), '')).join(''); $('tracks_f1w').hidden = !F1T.length; $('tracks_k').innerHTML = KT.map(t => card(t, '')).join(''); $('tracks_kw').hidden = !KT.length; $('tracks_kj').innerHTML = KJT.map(t => card(t, '')).join(''); $('tracks_kjw').hidden = !KJT.length; $('tracks_dr').innerHTML = DRT.map(t => card(t, '')).join(''); $('tracks_drw').hidden = !DRT.length; $('tracks_db').innerHTML = DBT.map(t => card(t, '')).join(''); $('tracks_dbw').hidden = !DBT.length;   /* pantalla partida: los recuadros de todos los modos */
     $('tracks_c').innerHTML = CUS.map(t => card(t, badge(t))).join(''); $('tracks_cw').hidden = !CUS.length;
@@ -3894,18 +3892,18 @@
     let x = (k * 2654435761) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     // circuitos originales y los del Grand Prix; el vehículo, uno de los permitidos en ese circuito (en el GP, el GT Racer)
     if (!front || !(front.tracks || []).some(t => t.builtin && t.kind === 'gp')) return null;   // la lista aún no está completa: saldría otro circuito
-    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id));   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana) */ if (!T.length) return null;
-    let t = T[Math.floor(rnd() * T.length)]; while (FREE_ONLY.has(t.id)) t = T[Math.floor(rnd() * T.length)];   // (CITY3 solo en el modo libre)
+    const T = front.tracks.filter(t => !t.custom ? files.has(t.id + '.LEV') : t.builtin && t.kind === 'gp' && !/brrgp-monaco$/.test(t.id)).filter(t => !t.nuevo || k >= 156);   /* (Mónaco, fuera: con otro circuito en la lista cambiaría el reto de esta semana; los mapas nuevos entran a partir del 28 de diciembre) */ if (!T.length) return null;
+    const t = T[Math.floor(rnd() * T.length)];
     const all = BRR.VEHICLES.filter(n => files.has(n + '.VHC') && !/HELI|COPTER|UFO/.test(n)), own = t.kind === 'gp' ? GP_CARS.slice() : (t.cars || []).filter(n => all.includes(n));
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const laps = /^(gp|f1|kanjo)$/.test(t.kind) ? 1 : 1 + (k % 2);   // los de Grand Prix, F1 y Kanjo son largos: siempre 1 vuelta; los demás, una semana 1 y la siguiente 2 (igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];
-    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : ''),   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
+    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : '') + (k === 156 ? 'm' : ''),   /* (m: esa semana, quien no haya actualizado corre otro circuito; así no se mezclan los tiempos) */   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
   }
   const HORA_N = { original: 'Original', manana: 'Amanecer', dia: 'Mediodía', tarde: 'Atardecer', noche: 'Noche' }, CLIMA_N = { despejado: 'Despejado', nublado: 'Nublado', niebla: 'Niebla', lluvia: 'Lluvia', nieve: 'Nieve' };
   async function retoPodium() {   // al acabar cada reto: si quedaste entre los tres primeros, logro
     try { const w = retoWeek(); if (!w || !BRR.cloud) return; const done = JSON.parse(ST.get('brr_retopod') || '{}'); let ch = false;
-      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
+      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1m').length ? 'n1m' : lbLocal('RETOL' + k + 'm').length ? 'm' : lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
         const by = new Map(); for (const r of (L.rows || [])) { const kk = r.pid || r.name; const o = by.get(kk); if (!o || r.lap < o.lap) by.set(kk, r); }
         const rank = [...by.values()].sort((a, b) => a.lap - b.lap).findIndex(r => r.pid === BRR.cloud.id); done[id] = rank >= 0 ? rank + 1 : 99; ch = true; if (rank >= 0 && rank < 3) achUnlock('reto_top3'); }
       if (ch) ST.set('brr_retopod', JSON.stringify(done)); } catch (e) { } }

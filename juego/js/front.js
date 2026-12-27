@@ -76,7 +76,10 @@
       for (const t of F.tracks) { if (t.custom) continue; const g = id => S[id] || (strs.SPA || {})[id] || (strs.ENG || {})[id] || '';
         t.place = g(t.glb); { const q = t.place.replace(/[áéíóúñüàèìòùâêîôûäöçß]/g, ''); if (q !== t.place && q === q.toUpperCase()) t.place = t.place.toUpperCase(); }   /* «JAPóN», «áRTICO»: el original no tenía mayúsculas acentuadas */
         t.diff = 2; for (const L of [strs.SPA, strs.ENG]) { const d = L && DIF.find(x => x[0].test(L[t.vie] || '')); if (d) { t.diff = d[1]; break; } }
-        t.desc = g(t.vie).replace(/^[\p{L}]{3,14}(\s*-|:)\s*/u, '').replace(/^\p{Ll}/u, c => c.toUpperCase()); if (t.fijo) t.desc = t.fijo; } };
+        t.desc = g(t.vie).replace(/^[\p{L}]{3,14}(\s*-|:)\s*/u, '').replace(/^\p{Ll}/u, c => c.toUpperCase()); if (t.fijo) { t.desc = t.fijo; t.place = 'San Francisco'; } if (t.nuevo) { const D = t.nuevo; t.place = D.nombre[lg] || D.nombre.en; t.desc = D.texto; t.diff = D.dif; } }
+      /* en portugués el original no tenía textos: se traducen los españoles */ if (lg === 'pt' && strs.SPA && BRR.I18N.pt) for (const t of F.tracks) if (!t.custom && !t.nuevo && !t.fijo && strs.SPA[t.glb]) { const e = strs.SPA[t.glb], PD = BRR.I18N.pt.dict, U = e.toUpperCase(), q = PD[e] || PD[U] || PD[U[0] + U.slice(1).toLowerCase()] || BRR.t(e); if (q) t.place = q; }
+      /* todos con las mismas letras (el original mezclaba «Kenia» y «CHILE»); en la bola del mundo, siempre el país, también en las ciudades */
+      const PA = { CITY3: 'CITY2', CITY5: 'DIRT2', CITY6: 'CITY4', CITY7: 'RUF3' }; for (const t of F.tracks) if (!t.custom) t.place = (t.place || '').toLocaleUpperCase(lg); for (const t of F.tracks) if (!t.custom) { const c = PA[t.id] && F.tracks.find(x => x.id === PA[t.id]); t.pais = c ? c.place : t.place; } };
     const T = W.get('TOURN.TXT') ? BRR.text(W.get('TOURN.TXT')).replace(/;[^\n]*/g, '') : '';
     const num = t => { const n = t[0] === '-'; t = t.replace('-', ''); const v = t[0] === '&' ? parseInt(t.slice(1), 16) : parseInt(t, 10); return n ? -v : v; };
     for (const m of T.matchAll(/^\s*track\s+(\w+)\s+(\w+)\s+(\w+)\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?&?\w+)\s*,\s*(-?&?\w+)\s*,\s*(-?\w+)/gm))
@@ -88,13 +91,16 @@
       const need = +((m[2].match(/need\s+(\d+)/) || [0, 1])[1]), use = [...m[2].matchAll(/use\s+(\w+)/g)].map(x => x[1]).filter(n => files.has(n + '.LEV'));
       if (use.length) F.series.push({ n: +m[1], need, use });
     }
+    /* San Francisco no salía en el campeonato de 1995: se corre al final de la serie 4 (la de dificultad media sin ninguna ciudad) */
+    if (files.has('CITY3.LEV') && F.series[3] && !F.series.some(s => s.use.includes('CITY3'))) F.series[3].use.push('CITY3');
     const pm = T.match(/network[\s\S]*?points\s+([\d,\s]+)/); F.points = pm ? pm[1].split(/[\s,]+/).filter(Boolean).map(Number) : [10, 5, 3, 2, 1, 0];
     // circuitos que no estén en TOURN.TXT (por si acaso)
+    /* mapas nuevos hechos aquí (brasil.js…) */ for (const id in BRR.MAPAS || {}) { const D = BRR.MAPAS[id]; if (!files.has(id + '.LEV')) continue; const M = F.tracks.find(t => t.id === D.musica); F.tracks.push({ id, glb: '', vie: '', intro: D.sinIntro ? 0 : (F.tracks.find(t => t.id === D.voz) || {}).intro || 0, music: M ? M.music : 0, planet: 0, lon: D.globo[0], lat: D.globo[1], nuevo: D }); if (F.series[D.serie]) F.series[D.serie].use.push(id); }
     for (const n of files.list('.LEV').map(n => n.replace('.LEV', ''))) if (!n.startsWith('TEST') && !F.tracks.find(t => t.id === n)) { const US = n === 'CITY3' && F.tracks.find(t => t.id === 'CITY2'); F.tracks.push(US ? { id: n, glb: US.glb, vie: '', intro: US.intro, music: US.music, planet: 0, lon: -122.4, lat: 37.8, fijo: 'San Francisco. El mapa que el juego de 1995 dejó sin terminar: calles en cuesta y dos rampas para saltar la avenida.' } : { id: n, glb: '', vie: '', intro: 0, music: 0 }); }   // CITY3, sin ficha en el original: San Francisco, con la voz y la música de la otra ciudad de EE. UU.
     // imágenes de los circuitos y fondos de pantalla
     F.setLang(BRR.lang ? BRR.lang() : 'es');
     for (const t of F.tracks) {
-      try { const A = await files.archive(t.id + '.LEV'); t.view = t.id === 'CITY3' && BRR.CITY3_COVER || BRR.rawToURL(A.get('VIEW.RAW'));
+      try { const A = await files.archive(t.id + '.LEV'); t.view = t.nuevo ? (BRR.MAPAS_COVER || {})[t.id] : t.id === 'CITY3' && BRR.CITY3_COVER || BRR.rawToURL(A.get('VIEW.RAW'));
         const tx = A.get(t.id + '.TXT'); if (tx) { const s = BRR.text(tx).replace(/;[^\n]*/g, ''); t.cars = [...s.matchAll(/^\s*car\s+(\w+)/gm)].map(x => x[1].toUpperCase()).slice(0, 2).filter(n => n !== 'FEHELI' && files.has(n + '.VHC')); /* Mínimo 50 retirado de momento */   /* también el Mínimo 50 (Mini R50) donde sale el Mini */   // el original deja elegir los 2 primeros (el 3º es el helicóptero de cámara u oculto) if (/^MOON/.test(t.id) && files.has('UFO.VHC') && !t.cars.includes('UFO')) t.cars.push('UFO');   // y el ovni en los planetas
           t.laps = +((s.match(/^\s*laps\s+(\d+)/m) || [0, 3])[1]); }
       } catch (e) { }

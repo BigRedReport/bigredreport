@@ -6,7 +6,7 @@
 // Se publica solo desde GitHub (.github/workflows/servidor.yml).
 
 const VERSION = 1;
-const ORIG = ['RIG1', 'RIG3', 'RIG4', 'CHOPPER1', 'CHOPPER2', 'CHOPPER3', 'DIRT1', 'DIRT2', 'DIRT3', 'RUF1', 'RUF2', 'RUF3', 'WATER1', 'WATER2', 'WATER3', 'CITY1', 'CITY2', 'CITY4', 'SNOW1', 'SNOW2', 'SNOW3', 'MOON1', 'MOON2', 'MOON3'];
+const ORIG = ['RIG1', 'RIG3', 'RIG4', 'CHOPPER1', 'CHOPPER2', 'CHOPPER3', 'DIRT1', 'DIRT2', 'DIRT3', 'RUF1', 'RUF2', 'RUF3', 'WATER1', 'WATER2', 'WATER3', 'CITY1', 'CITY2', 'CITY3', 'CITY4', 'CITY5', 'CITY6', 'CITY7', 'DIRT4', 'RUF4', 'SNOW1', 'SNOW2', 'SNOW3', 'MOON1', 'MOON2', 'MOON3'];
 const OFFICIAL = 'OFICIAL', BOTS = 5, FIRST_WAIT = 25000;
 const pick = a => a[Math.random() * a.length | 0];
 const officialInfo = level => ({ mode: 'vote', maps: [level], idx: 0, level, laps: 3, crazy: 'normal', ai: BOTS, diff: 2, pts: {}, names: {}, race: 1, official: 1, hz: 12 });

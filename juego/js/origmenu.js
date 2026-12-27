@@ -340,11 +340,11 @@
       const gcv = document.createElement('canvas'); gcv.width = gcv.height = 150;
       const globe = F.world ? new BRR.Globe(gcv, F.world) : null, views = new Map();
       if (globe) globe.marks = T.filter(t => !(t.planet > 0)).map(t => ({ id: t.id, lon: t.lon, lat: t.lat, name: '' }));
-      const view = t => { if (!views.has(t.id)) { views.set(t.id, null); this.files.archive(t.id + '.LEV').then(A => { const u = BRR.rawToURL(A.get('VIEW.RAW')); if (u) { const im = new Image(); im.src = u; views.set(t.id, im); } }); } return views.get(t.id); };
+      const view = t => { if (!views.has(t.id)) { views.set(t.id, null); this.files.archive(t.id + '.LEV').then(A => { const u = t.nuevo || t.fijo ? t.view : BRR.rawToURL(A.get('VIEW.RAW')); if (u) { const im = new Image(); im.src = u; views.set(t.id, im); } }); } return views.get(t.id); };
       const sel = () => { const t = list[i]; this.st.track = t.id;
         if (globe) { const pl = t.planet > 0 && F.planets && F.planets[t.planet]; globe.map = pl || F.world; globe.noMarks = !!pl;
           if (pl) { globe.sel = null; globe.focus(globe.lon + 60, 15); } else { globe.sel = globe.marks.find(m => m.id === t.id); globe.focus(t.lon, t.lat); } }
-        const place = (t.place || t.id).toUpperCase(); this.texts = { GLB_SINGLE: tour ? 'SIGUIENTE CARRERA' : 'ELIGE CIRCUITO', GLB_CHOSEN: ' ', GLB_SELECT: ' ' }; this.place = place + ' (' + t.id + ')';
+        const place = ((t.place || t.id) + (t.pais && t.pais !== t.place ? ', ' + t.pais : '')).toUpperCase(); this.texts = { GLB_SINGLE: tour ? 'SIGUIENTE CARRERA' : 'ELIGE CIRCUITO', GLB_CHOSEN: ' ', GLB_SELECT: ' ' }; this.place = place + ' (' + t.id + ')';
         this.h.narrate && this.h.narrate(t); };
       await this.show('GLOBESCN', { hide: [4, 5, 6, 7, 8, 10, 11, 13], onBox: id => {
         if (id === 2) { i = (i + list.length - 1) % list.length; sel(); } else if (id === 3) { i = (i + 1) % list.length; sel(); }
@@ -365,7 +365,7 @@
       const cars = t.cars && t.cars.length ? t.cars : ['JEEP']; if (!cars.includes(this.st.veh)) this.st.veh = cars[0];
       await this.show('TRAKSCN', { bg: view, hide: this.st.players > 1 ? [3] : [3], onBox: id => {
         if (id === 0) this.globe(); else if (id === 1) this.car(t, cars); else if (id === 2) { this.h.narrate && this.h.narrate(t); } else if (id === 3) this.go(t);
-      }, extra: buf => { this.drawBlock(buf, t.vie, 1, 15, false); } });
+      }, extra: buf => { if (t.nuevo || t.fijo) { let l = '', y = 10; const D = (BRR.t ? BRR.t(t.desc || '') : t.desc || '').split(' '); for (const w of D.concat('\n')) { if (w === '\n' || (l + ' ' + w).length > 44) { this.drawString(buf, l, 10, y, 1, 15, false, 0); y += 10; l = w; } else l = l ? l + ' ' + w : w; } } else this.drawBlock(buf, t.vie, 1, 15, false); } });
     }
     async car(t, cars) {
       let k = Math.max(0, cars.indexOf(this.st.veh)), thumb = null, ang = 0, busy = false;
