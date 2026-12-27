@@ -7,6 +7,14 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.8**
+- Cinco circuitos nuevos al estilo de los de 1995: Brasil (DIRT4), Londres (CITY5), Roma (CITY6), Argentina (RUF4) y París (CITY7).
+- San Francisco (CITY3) deja de ser solo del modo libre: ya sale en todos los modos.
+- Los seis están en carrera rápida, campeonato, contrarreloj, modo libre, pantalla partida y online. En el reto semanal, los cinco nuevos entran el 28 de diciembre.
+- Menú de opciones nuevo, a pantalla completa y por grupos, con las traducciones revisadas.
+- La bola del mundo muestra siempre el país.
+- Online: para correr en los circuitos nuevos, todos los jugadores necesitan la 1.8.8.
+
 **Novedades de la 1.8.7**
 - Drift: de lado y con gas el coche mantiene la velocidad (unos 80 km/h en nuestras pruebas, antes 62). Los récords se conservan.
 - Opción nueva «Resolución», de 720p a 4K. La resolución automática actúa antes si bajan los fotogramas.

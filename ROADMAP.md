@@ -4,12 +4,13 @@
 
 What's done and what's left. Found a bug? Report it in [Issues](../../issues) or on the [website](https://bigredreport.github.io/bigredreport/#fallos). What changed in each version is in the [changelog](CHANGELOG.md).
 
-*Updated 26 December 2026 (version 1.8.7).*
+*Updated 27 December 2026 (version 1.8.8).*
 
 ## Done
 - [x] **The whole game:** the 1995 tracks and vehicles, the CD music, the original rivals and the 1995 game in an emulator
 - [x] **New graphics, or like 1995:** ground, water, trees, buildings, vehicles, lights and shadows, all selectable in the options
-- [x] **San Francisco:** the map the 1995 game left unfinished, in free mode
+- [x] **San Francisco:** the map the 1995 game left unfinished, now in every mode
+- [x] **Five new tracks in the 1995 style:** Brazil, London, Rome, Argentina and Paris
 - [x] **New modes:** Grand Prix, Formula 1, Karting, Drift, Kanjo Loop, Motocross and Destruction Derby, plus the crazy modes
 - [x] **More than 45 vehicles** and a garage with rims, paint, neon lights, height and camber
 - [x] **Your own team:** driver, logo, colour and horn
@@ -38,12 +39,13 @@ What's done and what's left. Found a bug? Report it in [Issues](../../issues) or
 
 Qué está hecho y qué falta. ¿Has visto un fallo? Cuéntalo en [Issues](../../issues) o en la [web](https://bigredreport.github.io/bigredreport/es.html#fallos). Los cambios de cada versión están en las [notas](NOTAS.md).
 
-*Actualizada el 26 de diciembre de 2026 (versión 1.8.7).*
+*Actualizada el 27 de diciembre de 2026 (versión 1.8.8).*
 
 ## Hecho
 - [x] **El juego completo:** los circuitos y vehículos de 1995, la música del CD, los rivales originales y el juego de 1995 en un emulador
 - [x] **Gráficos nuevos o como en 1995:** suelos, agua, árboles, edificios, vehículos, luces y sombras, a elegir en las opciones
-- [x] **San Francisco:** el mapa que el juego de 1995 dejó sin terminar, en el modo libre
+- [x] **San Francisco:** el mapa que el juego de 1995 dejó sin terminar, ya en todos los modos
+- [x] **Cinco circuitos nuevos al estilo de 1995:** Brasil, Londres, Roma, Argentina y París
 - [x] **Modos nuevos:** Grand Prix, Fórmula 1, Karting, Drift, Kanjo Loop, Motocross y Destruction Derby, y los modos locos
 - [x] **Más de 45 vehículos** y garaje con llantas, pintura, neones, altura y caída
 - [x] **Tu escudería:** piloto, logo, color y bocina

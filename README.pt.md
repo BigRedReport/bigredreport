@@ -25,6 +25,7 @@ Um port criado por fãs de **Big Red Racing** (Big Red Software, 1995) para comp
 ## Novidades
 
 - **Novo trailer oficial** (26 dez 2026): um voo pelos mapas renovados, a nova água, 1995 e hoje lado a lado, os novos veículos e os modos extra. [Vê-o no YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.8:** mais seis circuitos (San Francisco, Brasil, Londres, Roma, Argentina e Paris) e um novo menu de opções.
 - **1.8.7:** mais força nas derrapagens longas, escolha da resolução e texturas do Kanjo mais nítidas.
 - **1.8.6:** luz de néon a sério, novo aspeto do Destruction Derby, helicópteros pelos túneis, mais detalhe ao longe e novo fundo do menu.
 - **1.8.5:** San Francisco, novo trânsito e nova direção no Kanjo, adversários que usam as rampas e muitas correções nos mapas originais.
@@ -37,7 +38,7 @@ Todas as novidades: [CHANGELOG.md](CHANGELOG.md)
 
 ## Funcionalidades
 
-- **O jogo original de 1995, reconstruído:** os 25 circuitos e os 20 veículos originais, com os adversários gravados do jogo; ou carrega em F2 para jogar o RACING.EXE original num emulador de DOS integrado.
+- **O jogo original de 1995, reconstruído:** os 25 circuitos e os 20 veículos originais, mais cinco circuitos novos no mesmo estilo (Brasil, Londres, Roma, Argentina e Paris), com os adversários gravados do jogo; ou carrega em F2 para jogar o RACING.EXE original num emulador de DOS integrado.
 - **Gráficos:** todos os mapas originais renovados (solos, árvores, rochas, objetos, edifícios e paisagem), iluminação moderna com sol e sombras, água nova com ondas, espuma e esteiras, lava animada, néons que iluminam o chão, fumo, pó e danos visíveis; de 720p a 4K, com ecrãs ultrawide e qualquer frequência.
 - **1995 ou atual:** escolhe em separado o aspeto dos solos, árvores, objetos, edifícios, paisagem, veículos, personagens e luz, ou põe tudo como em 1995 com um botão.
 - **Hora e clima:** amanhecer, meio-dia, pôr do sol ou noite com faróis; chuva, nevoeiro ou neve em todos os circuitos.

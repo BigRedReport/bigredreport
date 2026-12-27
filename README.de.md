@@ -25,6 +25,7 @@ Ein von Fans erstellter Port von **Big Red Racing** (Big Red Software, 1995) fü
 ## Neuigkeiten
 
 - **Neuer offizieller Trailer** (26. Dez. 2026): ein Flug über die erneuerten Karten, das neue Wasser, 1995 und heute im direkten Vergleich, die neuen Fahrzeuge und die Zusatzmodi. [Auf YouTube ansehen](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.8:** sechs weitere Strecken (San Francisco, Brasilien, London, Rom, Argentinien und Paris) und ein neues Optionsmenü.
 - **1.8.7:** mehr Kraft in langen Drifts, wählbare Auflösung und schärfere Kanjo-Texturen.
 - **1.8.6:** echtes Neonlicht, neuer Look für Destruction Derby, Hubschrauber durch die Tunnel, mehr Details in der Ferne und ein neuer Menühintergrund.
 - **1.8.5:** San Francisco, neuer Verkehr und neue Lenkung im Kanjo, Gegner, die die Rampen nutzen, und viele Korrekturen an den Originalkarten.
@@ -37,7 +38,7 @@ Alle Neuigkeiten: [CHANGELOG.md](CHANGELOG.md)
 
 ## Funktionen
 
-- **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
+- **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge, dazu fünf neue Strecken im selben Stil (Brasilien, London, Rom, Argentinien und Paris), mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
 - **Grafik:** alle Originalkarten erneuert (Böden, Bäume, Felsen, Objekte, Gebäude und Landschaft), moderne Beleuchtung mit Sonne und Schatten, neues Wasser mit Wellen, Schaum und Kielwasser, animierte Lava, Neonlicht, das den Boden beleuchtet, Rauch, Staub und sichtbare Schäden; von 720p bis 4K, mit Ultrawide-Bildschirmen und jeder Bildwiederholrate.
 - **1995 oder heute:** wähle einzeln, wie Böden, Bäume, Objekte, Gebäude, Landschaft, Fahrzeuge, Figuren und Licht aussehen, oder stelle mit einem Knopf alles auf 1995.
 - **Tageszeit und Wetter:** Morgengrauen, Mittag, Sonnenuntergang oder Nacht mit Scheinwerfern; Regen, Nebel oder Schnee auf jeder Strecke.

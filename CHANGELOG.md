@@ -8,6 +8,14 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.8**
+- Five new tracks in the style of the 1995 ones: Brazil (DIRT4), London (CITY5), Rome (CITY6), Argentina (RUF4) and Paris (CITY7).
+- San Francisco (CITY3) is no longer limited to free mode: it's now in every mode.
+- All six are in quick race, championship, time trial, free mode, split screen and online. The five new ones join the weekly challenge on 28 December.
+- New options menu, full screen and sorted into groups, with the translations checked.
+- The globe always shows the country.
+- Online: everyone needs 1.8.8 to race on the new tracks.
+
 **What's new in 1.8.7**
 - Drift: going sideways on the throttle, the car keeps its speed (about 80 km/h in our tests, up from 62). Records are kept.
 - New "Resolution" option, from 720p to 4K. Automatic resolution reacts sooner when the frame rate drops.

@@ -25,6 +25,7 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 ## Nouveautés
 
 - **Nouvelle bande-annonce officielle** (26 déc. 2026) : un survol des cartes rénovées, la nouvelle eau, 1995 et aujourd'hui côte à côte, les nouveaux véhicules et les modes supplémentaires. [À voir sur YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.8 :** six circuits de plus (San Francisco, Brésil, Londres, Rome, Argentine et Paris) et un nouveau menu d'options.
 - **1.8.7 :** plus de puissance dans les longs drifts, choix de la résolution et textures du Kanjo plus nettes.
 - **1.8.6 :** vraie lumière de néon, nouveau look pour Destruction Derby, hélicoptères dans les tunnels, plus de détails au loin et nouveau fond de menu.
 - **1.8.5 :** San Francisco, nouvelle circulation et nouvelle direction dans le Kanjo, adversaires qui utilisent les rampes et de nombreuses corrections sur les cartes d'origine.
@@ -37,7 +38,7 @@ Toutes les nouveautés : [CHANGELOG.md](CHANGELOG.md)
 
 ## Fonctionnalités
 
-- **Le jeu original de 1995, reconstruit :** les 25 circuits et les 20 véhicules d'origine, avec les adversaires enregistrés du jeu ; ou appuyez sur F2 pour lancer le RACING.EXE original dans un émulateur DOS intégré.
+- **Le jeu original de 1995, reconstruit :** les 25 circuits et les 20 véhicules d'origine, plus cinq nouveaux circuits dans le même style (Brésil, Londres, Rome, Argentine et Paris), avec les adversaires enregistrés du jeu ; ou appuyez sur F2 pour lancer le RACING.EXE original dans un émulateur DOS intégré.
 - **Graphismes :** toutes les cartes d'origine rénovées (sols, arbres, rochers, objets, bâtiments et paysage), éclairage moderne avec soleil et ombres, nouvelle eau avec vagues, écume et sillages, lave animée, néons qui éclairent le sol, fumée, poussière et dégâts visibles ; de 720p à 4K, avec écrans ultra-larges et toute fréquence.
 - **1995 ou aujourd'hui :** choisissez séparément l'aspect des sols, arbres, objets, bâtiments, paysages, véhicules, personnages et de la lumière, ou passez tout en 1995 avec un bouton.
 - **Heure et météo :** aube, midi, coucher de soleil ou nuit avec phares ; pluie, brouillard ou neige sur tous les circuits.
