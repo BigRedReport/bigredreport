@@ -4,7 +4,7 @@
 
 What's done and what's left. Found a bug? Report it in [Issues](../../issues) or on the [website](https://bigredreport.github.io/bigredreport/#fallos). What changed in each version is in the [changelog](CHANGELOG.md).
 
-*Updated 30 December 2026 (version 1.8.9).*
+*Updated 30 December 2026 (version 1.8.10).*
 
 ## Done
 - [x] **The whole game:** the 1995 tracks and vehicles, the CD music, the original rivals and the 1995 game in an emulator
@@ -39,7 +39,7 @@ What's done and what's left. Found a bug? Report it in [Issues](../../issues) or
 
 Qué está hecho y qué falta. ¿Has visto un fallo? Cuéntalo en [Issues](../../issues) o en la [web](https://bigredreport.github.io/bigredreport/es.html#fallos). Los cambios de cada versión están en las [notas](NOTAS.md).
 
-*Actualizada el 30 de diciembre de 2026 (versión 1.8.9).*
+*Actualizada el 30 de diciembre de 2026 (versión 1.8.10).*
 
 ## Hecho
 - [x] **El juego completo:** los circuitos y vehículos de 1995, la música del CD, los rivales originales y el juego de 1995 en un emulador

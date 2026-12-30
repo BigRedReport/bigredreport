@@ -25,6 +25,7 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 ## Nouveautés
 
 - **Nouvelle bande-annonce officielle** (26 déc. 2026) : un survol des cartes rénovées, la nouvelle eau, 1995 et aujourd'hui côte à côte, les nouveaux véhicules et les modes supplémentaires. [À voir sur YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.10 :** adversaires corrigés à Londres, Rome et Paris, hélicoptères plus stables et messages du chat modifiables ou supprimables.
 - **1.8.9 :** nouveaux tracés plus sinueux à Londres, Rome et Paris, et bosses adoucies au Brésil et en Argentine.
 - **1.8.8 :** six circuits de plus (San Francisco, Brésil, Londres, Rome, Argentine et Paris) et un nouveau menu d'options.
 - **1.8.7 :** plus de puissance dans les longs drifts, choix de la résolution et textures du Kanjo plus nettes.

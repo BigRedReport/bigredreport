@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Nuevo tráiler oficial** (26 dic 2026): un vuelo por los mapas renovados, el agua nueva, 1995 y hoy frente a frente, los vehículos nuevos y los modos extra. [Míralo en YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.10:** rivales arreglados en Londres, Roma y París, helicópteros más suaves y mensajes del chat que se pueden editar o borrar.
 - **1.8.9:** trazados nuevos y con más curvas en Londres, Roma y París, y baches más suaves en Brasil y Argentina.
 - **1.8.8:** seis circuitos más (San Francisco, Brasil, Londres, Roma, Argentina y París) y menú de opciones nuevo.
 - **1.8.7:** más fuerza en los derrapes largos, opción de resolución y texturas del Kanjo más nítidas.

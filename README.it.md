@@ -25,6 +25,7 @@ Un port creato dai fan di **Big Red Racing** (Big Red Software, 1995) per i comp
 ## Novità
 
 - **Nuovo trailer ufficiale** (26 dic 2026): un volo sulle mappe rinnovate, la nuova acqua, il 1995 e oggi a confronto, i nuovi veicoli e le modalità extra. [Guardalo su YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.10:** avversari corretti a Londra, Roma e Parigi, elicotteri più fluidi e messaggi della chat che si possono modificare o eliminare.
 - **1.8.9:** nuovi tracciati più tortuosi a Londra, Roma e Parigi, e dossi più dolci in Brasile e Argentina.
 - **1.8.8:** altri sei circuiti (San Francisco, Brasile, Londra, Roma, Argentina e Parigi) e un nuovo menu delle opzioni.
 - **1.8.7:** più potenza nelle derapate lunghe, scelta della risoluzione e texture del Kanjo più nitide.

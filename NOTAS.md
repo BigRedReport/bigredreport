@@ -7,6 +7,14 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.10**
+- Londres, Roma y París: los rivales ya siguen el trazado nuevo también en los ordenadores donde se había corrido con el antiguo.
+- Roma: los rivales hacen la chicane del arco, que ahora es más ancho.
+- San Francisco: los rivales cogen las dos rampas de salto.
+- Brasil: los rivales van más rápido, sobre todo con el Quad 6x6.
+- Helicópteros y demás naves: la altura cambia de forma suave, sin tirones.
+- Chat general: botón derecho en un mensaje tuyo para editarlo o borrarlo.
+
 **Novedades de la 1.8.9**
 - Londres, Roma y París tienen un trazado nuevo: más corto, más estrecho y con chicanes y curvas seguidas. Siguen todos los monumentos.
 - Los récords, fantasmas y clasificaciones de esas tres ciudades empiezan de cero. Los del resto de circuitos no cambian.
