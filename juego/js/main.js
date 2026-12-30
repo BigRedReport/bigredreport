@@ -180,15 +180,18 @@
     $('pick').onclick = async () => { const d = await NAT.pickDir(); if (!d) return; const L = await nativeFiles(); if (L) useFiles(L); else $('folder_msg').textContent = 'En esa carpeta no hay circuitos (.LEV). Elige la carpeta BIGRED del juego.'; }; }
   // pantalla de inicio (PRESS START): al pulsar, si ya se eligió la carpeta otra vez, se entra directo al menú con su música
   // el grito «Big Red Report» suena una vez al abrir el juego; si el navegador no deja sonar nada sin tocar antes, suena con la primera tecla/clic/mando
-  let cryDone = false; const startCry = () => { if (cryDone) return; try { const a = new Audio('music/start.mp3'); a.volume = Math.min(1, (+opt.sfxVol || 100) / 100 || 1); a.play().then(() => { cryDone = true; }).catch(() => { }); } catch (e) { cryDone = true; } };
-  startCry(); for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, startCry, { once: true, capture: true });
+  // antes de la portada: «Big Roda presents» (unos 3 s; con cualquier tecla, clic o botón del mando se salta). El grito espera a que salga la portada
+  let presenta = !!$('presenta'); const finPresenta = () => { if (!presenta) return; presenta = false; const e = $('presenta'); e.classList.add('fuera'); setTimeout(() => { e.hidden = true; }, 450); startCry(); };
+  let cryDone = false; const startCry = () => { if (cryDone || presenta) return; try { const a = new Audio('music/start.mp3'); a.volume = Math.min(1, (+opt.sfxVol || 100) / 100 || 1); a.play().then(() => { cryDone = true; }).catch(() => { }); } catch (e) { cryDone = true; } };
+  if (presenta) { setTimeout(finPresenta, Math.max(1300, 3200 - performance.now())); $('presenta').addEventListener('click', finPresenta); addEventListener('keydown', e => { if (presenta && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); finPresenta(); } }, true); } else startCry();
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (!presenta) startCry(); }, { capture: true });
   { let gone = false;
     const go1 = async () => { if (gone || $('title').hidden) return; gone = true; $('t_press').style.animation = 'none'; startCry();
       if (NAT) { try { const L = await nativeFiles(); if (L) { await useFiles(L); if (audio) { audio.init && audio.init(); menuMusic(); } return; } } catch (e) { } show('folder'); return; }
       try { if (lastDir && (await lastDir.queryPermission({ mode: 'read' }) === 'granted' || await lastDir.requestPermission({ mode: 'read' }) === 'granted')) { await useFiles(await filesFromHandle(lastDir)); if (audio) { audio.init && audio.init(); menuMusic(); } return; } } catch (e) { }
       if (state === 'folder') show('folder'); };
     $('title').onclick = go1; addEventListener('keydown', e => { if (!$('title').hidden && !e.repeat) go1(); });
-    const padT = () => { if ($('title').hidden) return; if (pads().some(g => g.buttons.some(b => b.pressed))) go1(); else requestAnimationFrame(padT); }; requestAnimationFrame(padT); }
+    let padOn = false; const padT = () => { if ($('title').hidden) { finPresenta(); return; } const on = pads().some(g => g.buttons.some(b => b.pressed)), nuevo = on && !padOn; padOn = on; if (nuevo && !presenta) go1(); else { if (nuevo) finPresenta(); requestAnimationFrame(padT); } }; requestAnimationFrame(padT); }
 
   let ttF1 = false;   // contrarreloj: circuito del GP elegido en el recuadro de Fórmula 1
   const LEVEL_NAMES = { CITY: 'Ciudad', DIRT: 'Tierra', MOON: 'Marte', WATER: 'Río', SNOW: 'Nieve', RUF: 'Desierto', RIG: 'Plataforma', CHOPPER: 'Helicóptero', TEST: 'Prueba' };
