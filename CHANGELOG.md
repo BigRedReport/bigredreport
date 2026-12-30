@@ -8,6 +8,13 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.9**
+- London, Rome and Paris have new layouts: shorter, narrower, with chicanes and back-to-back corners. All the landmarks are still there.
+- Records, ghosts and leaderboards for those three cities start from zero. Every other track keeps its own.
+- Brazil and Argentina: lower bumps, fewer stretches of bumps in a row and slightly smaller jumps. The route is the same.
+- "Big Roda presents" screen before the title. Any key, click or button skips it.
+- Online: everyone needs 1.8.9 to race on these five tracks.
+
 **What's new in 1.8.8**
 - Five new tracks in the style of the 1995 ones: Brazil (DIRT4), London (CITY5), Rome (CITY6), Argentina (RUF4) and Paris (CITY7).
 - San Francisco (CITY3) is no longer limited to free mode: it's now in every mode.
