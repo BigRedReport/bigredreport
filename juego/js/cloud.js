@@ -141,13 +141,17 @@
     // chat general del menú: cada mensaje va en directo (chat/live) y además retenido en una de 100 casillas (chat/g/N): el nuevo pisa
     // siempre la casilla con el mensaje más viejo, así se quedan los últimos 100 y solo se van quitando cuando llegan otros (no caducan).
     // Se publica en todos los buzones y se lee de todos (sin repetidos).
-    async chatSend(name, text, mid) { const m = { mid: mid || Math.random().toString(36).slice(2, 10), pid: ID, name: String(name || 'Piloto').slice(0, 20), text: String(text || '').slice(0, 200), t: Date.now() }; if (!m.text.trim()) return 0;
-      let slot = 0; for (let k = 1; k < CHAT_N; k++) if (chatSlots[k] < chatSlots[slot]) slot = k; chatSlots[slot] = m.t; m.s = slot;
+    async chatSend(name, text, mid, at) { const m = { mid: mid || Math.random().toString(36).slice(2, 10), pid: ID, name: String(name || 'Piloto').slice(0, 20), text: String(text || '').slice(0, 200), t: Date.now() }; if (!m.text.trim()) return 0;
+      let slot = 0; for (let k = 1; k < CHAT_N; k++) if (chatSlots[k] < chatSlots[slot]) slot = k; chatSlots[slot] = m.t; m.s = slot; if (at) at(slot, m.t);
       const j = JSON.stringify(m); pubAll(T + 'chat/g/' + slot, j, true); return pubAll(T + 'chat/live', j, false); },
+    // corregir o borrar un mensaje propio: se vuelve a escribir en su casilla con la misma hora (e = cuándo se cambió; del = borrado) y se avisa en directo
+    async chatEdit(m, text) { if (!m || m.pid !== ID) return 0; const o = { mid: m.mid, pid: ID, name: m.name, t: m.t, e: Math.max(Date.now(), (m.e || 0) + 1) }; if (text == null) { o.del = 1; o.text = ''; } else { o.text = String(text).slice(0, 200); if (!o.text.trim()) return 0; }
+      if (m.s >= 0 && m.s < CHAT_N && chatSlots[m.s] <= m.t) { o.s = m.s; pubAll(T + 'chat/g/' + m.s, JSON.stringify(o), true); } if (m.hs) { o.hs = m.hs; pubAll(T + 'chat/h/' + m.hs, JSON.stringify(o), true); }
+      const n = await pubAll(T + 'chat/live', JSON.stringify(o), false); return n ? o : 0; },
     chatSeen(m) { if (m && m.s >= 0 && m.s < CHAT_N && typeof m.t === 'number') chatSlots[m.s] = Math.max(chatSlots[m.s], m.t); },
     async chatHistory() { const R = await readAll(T + 'chat/g/#', 2500), R0 = await readAll(T + 'chat/h/#', 1500), out = [];
       for (const it of R.items) { const j = parse(it.p), k = +String(it.t).split('/').pop(); if (j) { if (k >= 0 && k < CHAT_N) { j.s = k; chatSlots[k] = Math.max(chatSlots[k], j.t || 0); } out.push(j); } }
-      for (const it of R0.items) { const j = parse(it.p); if (j) out.push(j); }   // los de antes (sistema viejo de 60 casillas) también se ven
+      for (const it of R0.items) { const j = parse(it.p); if (j) { j.hs = String(it.t).split('/').slice(it.t.split('/').lastIndexOf('h') + 1).join('/'); out.push(j); } }   // los de antes (sistema viejo de 60 casillas) también se ven
       return { online: R.any > 0, rows: out }; },
     chatListen(cb, status) {   // en directo, en todos los buzones (y se reconecta solo); status(n) = buzones conectados
       let up = 0; const hook = u => conn(u).then(mq => { const c = pool.get(u); if (c) c.keep = true; up++; status && status(up); mq.sub(T + 'chat/live', (t, p) => { const j = parse(p); if (j) cb(j); });

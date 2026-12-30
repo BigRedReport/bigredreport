@@ -899,15 +899,20 @@
     const BAD = /\b(put[ao]s?|cabr[oó]n(es)?|gilipollas|maric[oó]n(es)?|hijo ?de ?puta|subnormal|mierda|cojones|co[nñ]o|polla|zorra|fuck(ing|er)?|shit|bitch|cunt|nigg(er|a)s?|fag(got)?s?|asshole|dick|whore|retard(ed)?)\b/gi;
     const clean = t => String(t).replace(/[\u0000-\u001f‪-‮]/g, ' ').replace(BAD, w => w[0] + '*'.repeat(Math.max(2, w.length - 1)));
     const ok = m => m && typeof m.mid === 'string' && typeof m.text === 'string' && typeof m.t === 'number' && m.text.trim() && m.text.length <= 200 && m.t > 1.7e12 && m.t - Date.now() < 300000;   // ya no caducan a las 24 h: se quedan hasta que los empujan los nuevos
+    const tr = s => BRR.t ? BRR.t(s) : s; let edita = null, menu = null;
     const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     function render() { const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30; log.textContent = '';
-      const L = msgs.filter(m => !mute.includes(m.pid)).slice(-80); if (!L.length) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = BRR.t ? BRR.t('Todavía no hay mensajes. ¡Saluda!') : 'Todavía no hay mensajes. ¡Saluda!'; log.appendChild(d); }
+      const L = msgs.filter(m => !m.del && !mute.includes(m.pid)).slice(-80); if (!L.length) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = BRR.t ? BRR.t('Todavía no hay mensajes. ¡Saluda!') : 'Todavía no hay mensajes. ¡Saluda!'; log.appendChild(d); }
       for (const m of L) { const d = document.createElement('div'); d.className = 'cm' + (m.pid === BRR.cloud.id ? ' me' : ''); const tm = document.createElement('time'); tm.textContent = hhmm(m.t);
         const b = document.createElement('b'); b.textContent = clean(m.name || 'Piloto').slice(0, 20) + ': '; b.title = m.pid === BRR.cloud.id ? '' : (BRR.t ? BRR.t('Clic: añadir como amigo o silenciar') : 'Clic: añadir como amigo o silenciar');
         if (m.pid !== BRR.cloud.id) { b.style.cursor = 'pointer'; b.onclick = () => playerMenu(m.pid, m.name || 'Piloto', () => { mute.push(m.pid); try { localStorage.setItem(MUTE_K, JSON.stringify(mute.slice(-200))); } catch (e) { } render(); }); }
-        const sp = document.createElement('span'); sp.textContent = clean(m.text); d.append(tm, b, sp); log.appendChild(d); }
+        const sp = document.createElement('span'); sp.textContent = clean(m.text); d.append(tm, b, sp); if (m.e) { const s2 = document.createElement('small'); s2.className = 'ced'; s2.textContent = ' (' + tr('editado') + ')'; d.append(s2); }
+        if (m.mid === (edita && edita.mid)) d.classList.add('edi'); if (m.pid === BRR.cloud.id) { d.title = tr('Clic derecho: editar o borrar'); d.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); menuDe(m, e.clientX, e.clientY); }; } log.appendChild(d); }
       if (atEnd) log.scrollTop = log.scrollHeight; }
-    function add(m) { if (BRR.cloud.chatSeen) BRR.cloud.chatSeen(m); if (!ok(m) || seen.has(m.mid)) return false; seen.add(m.mid); msgs.push(m); msgs.sort((a, b) => a.t - b.t); if (msgs.length > 100) msgs.splice(0, msgs.length - 100); return true; }
+    // el mismo mensaje otra vez: es su autor corrigiéndolo o borrándolo (vale lo último). De los borrados queda la marca, por si otro buzón todavía tiene el texto viejo
+    const cambia = m => { const q = msgs.find(x => x.mid === m.mid); if (!q || q.pid !== m.pid) return false; if (q.s == null && m.s != null) q.s = m.s; if (!q.hs && m.hs) q.hs = m.hs; if (!((m.e || 0) > (q.e || 0))) return false; q.e = m.e; q.del = m.del ? 1 : 0; q.text = m.del ? '' : m.text; return true; };
+    function add(m) { if (BRR.cloud.chatSeen) BRR.cloud.chatSeen(m); if (m && m.del && typeof m.mid === 'string' && typeof m.t === 'number') { if (seen.has(m.mid)) return cambia(m); seen.add(m.mid); msgs.push({ mid: m.mid, pid: m.pid, t: m.t, e: m.e, s: m.s, hs: m.hs, del: 1, text: '' }); msgs.sort((a, b) => a.t - b.t); return true; }
+      if (!ok(m)) return false; if (seen.has(m.mid)) return cambia(m); seen.add(m.mid); msgs.push(m); msgs.sort((a, b) => a.t - b.t); if (msgs.length > 100) msgs.splice(0, msgs.length - 100); return true; }
     const st = n => { $('hc_st').textContent = n ? '' : (BRR.t ? BRR.t('(conectando…)') : '(conectando…)'); };
     let started = false; const start = () => { if (started) return; started = true; st(0);
       BRR.cloud.chatHistory().then(r => { r.rows.forEach(add); render(); }).catch(() => render());
@@ -916,12 +921,22 @@
     try { if (localStorage.getItem('brr_chatmin') === '1') box.classList.add('min'); } catch (e) { }
     $('hc_min').onclick = () => { box.classList.toggle('min'); try { localStorage.setItem('brr_chatmin', box.classList.contains('min') ? '1' : '0'); } catch (e) { } };
     for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, e => e.stopPropagation());   // escribir no mueve el menú ni toca la bocina
+    // clic derecho (o pulsación larga) en un mensaje propio: editarlo o borrarlo
+    const fuera = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !(menu && menu.contains(e.target))) { if (e.type === 'keydown') e.stopImmediatePropagation(); cierra(); } }, cierra = () => { if (menu) menu.remove(); menu = null; for (const ev of ['pointerdown', 'wheel', 'keydown']) removeEventListener(ev, fuera, true); };
+    const noVa = () => { const d = document.createElement('div'); d.className = 'sys'; d.textContent = tr('Sin conexión: no se ha podido enviar.'); log.appendChild(d); log.scrollTop = log.scrollHeight; };
+    const manda = (m, t) => BRR.cloud.chatEdit(m, t).then(o => { if (o) { cambia(o); render(); } else noVa(); }, noVa);
+    function editar(m) { edita = m; inp.value = m ? m.text : ''; $('hc_ed').hidden = !m; render(); if (m) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
+    function menuDe(m, x, y) { cierra(); menu = document.createElement('div'); menu.className = 'hcmenu'; menu.setAttribute('data-notr', ''); const bt = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => f(b); menu.appendChild(b); };
+      bt('✏️ ' + tr('Editar'), () => { cierra(); editar(m); }); bt('🗑 ' + tr('Borrar'), b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '🗑 ' + tr('¿Seguro?'); return; } cierra(); if (edita === m) editar(null); manda(m, null); });
+      document.body.appendChild(menu); const r = menu.getBoundingClientRect(); menu.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px'; for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, fuera, true); }
+    $('hc_edx').onclick = () => editar(null); inp.addEventListener('keydown', e => { if (e.key === 'Escape' && edita) { e.preventDefault(); editar(null); } });
     let last = 0, lastTxt = '';
     $('hc_form').onsubmit = e => { e.preventDefault(); const t = inp.value.trim().slice(0, 200); if (!t) return;
+      if (edita) { const m = edita; if (m.del || t === m.text) { editar(null); return; } editar(null); manda(m, t); return; }
       if (Date.now() - last < 3000 || t === lastTxt) { inp.classList.add('err'); setTimeout(() => inp.classList.remove('err'), 400); return; }
       last = Date.now(); lastTxt = t; inp.value = ''; const name = (opt.netName || '').trim() || ('Piloto ' + BRR.cloud.id.slice(0, 4)), mid = Math.random().toString(36).slice(2, 10);
-      BRR.cloud.chatSend(name, t, mid).then(n => { if (!n) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = BRR.t ? BRR.t('Sin conexión: no se ha podido enviar.') : 'Sin conexión: no se ha podido enviar.'; log.appendChild(d); } });
-      add({ mid, pid: BRR.cloud.id, name, text: t, t: last }); render(); };
+      const mio = { mid, pid: BRR.cloud.id, name, text: t, t: last }; BRR.cloud.chatSend(name, t, mid, (s, t2) => { mio.s = s; mio.t = t2; }).then(n => { if (!n) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = BRR.t ? BRR.t('Sin conexión: no se ha podido enviar.') : 'Sin conexión: no se ha podido enviar.'; log.appendChild(d); } });
+      add(mio); render(); };
   })();
   const achIco = i => i && i.img ? `<img src="${i.img}" alt="">` : i;
   const achGet = () => { try { return JSON.parse(ST.get('brr_ach')) || {}; } catch (e) { return {}; } };

@@ -421,13 +421,14 @@
     forward() { return mv(this.R, [0, 0, -1]); }
     // el jugador que vuela por el recorrido lleva la misma altura que los rivales (la de la grabación del original: baja antes de cada túnel y pasa por dentro). Subir y bajar sigue mandando;
     // si se aparta del recorrido, si sube mucho o si por donde va no cabe, vuelve a volar por encima de todo, como siempre
-    guiaFly() { const L = this.lvl.guiaFly; if (!L || this.altOff > 10) return this._gui = null; const p = this.p, G = this._gui; let li, i, best = 1e9; const cd = (l, k) => { const q = l.pts[k].p; return (q[0] - p[0]) ** 2 + (q[2] - p[2]) ** 2; };
+    guiaFly() { const L = this.lvl.guiaFly; let L0 = L; if (!L || this.altOff > 10) return this._gui = null; const p = this.p, G = this._gui; let li, i, best = 1e9; const cd = (l, k) => { const q = l.pts[k].p; return (q[0] - p[0]) ** 2 + (q[2] - p[2]) ** 2; };
       const mira = (l, ks) => { for (const k of ks) { const d = cd(l, k) + (l.pts[k].techo != null && p[1] > l.pts[k].techo + 6 ? 900 : 0) + Math.min(400, (l.pts[k].y - p[1]) ** 2 * .3); if (d < best) { best = d; li = l; i = k; } } };
-      if (G && G.n++ < 40) { const N = G.li.N || G.li.pts.length; mira(G.li, Array.from({ length: 13 }, (_, k) => (((G.i + k - 6) % N) + N) % N)); if (best > 700) best = 1e9; } let n = G ? G.n : 0; if (best > 1e8) { n = 0; for (const l of L) mira(l, l.pts.keys()); }
+      if (G && L[0] !== G.li && L.includes(G.li)) L0 = [G.li, ...L.filter(l => l !== G.li)];   /* primero la trazada que ya lleva: solo cambia a otra si está claramente más cerca */
+      if (G && G.n++ < 40) { const N = G.li.N || G.li.pts.length; mira(G.li, Array.from({ length: 13 }, (_, k) => (((G.i + k - 6) % N) + N) % N)); if (best > 700) best = 1e9; } let n = G ? G.n : 0; if (best > 1e8) { n = 0; for (const l of L0) { const b0 = best, i0 = i, l0 = li; mira(l, l.pts.keys()); if (G && l0 && l0 === G.li && l !== l0 && best > b0 - 120) { best = b0; i = i0; li = l0; } } }
       const P = li.pts, N = P.length, q = P[i], st = li.step || 3, lat = (p[0] - q.p[0]) * -q.t[2] + (p[2] - q.p[2]) * q.t[0], al = Math.abs(lat), vt = this.v[0] * q.t[0] + this.v[2] * q.t[2], s = vt < -1 ? -1 : 1, at = k => P[(((i + s * k) % N) + N) % N], a = at(Math.round(Math.abs(vt) * .25 / st)), b = at(Math.round(Math.abs(vt) * .25 / st) + 3);
       const den = a.techo != null || q.techo != null, dentro = q.techo != null && p[1] < q.techo + 2.5 && al < 20; let w = dentro ? 1 : Math.max(0, Math.min(1, (24 - al) / 10));
       if (w && !dentro) { let e = 0; const M = Math.ceil(45 / st); while (e < M && at(e).techo == null) e++; if (e < M) { const E = at(e + 1), k = Math.max(-1, Math.min(1, al ? 1 : 0)) * lat, o = [p[0], Math.max(q.y, Math.min(p[1], q.y + 1)), p[2]], f = [E.p[0] - E.t[2] * k, E.y, E.p[2] + E.t[0] * k], d = BRR.V.sub(f, o), l = BRR.V.len(d); if (l > 2) { const h = BRR.raycast(this.lvl, o, BRR.V.mul(d, 1 / l), l); if (h && h.t < l - .5) w = 0; } } }
-      this._gui = { li, i, n }; if (!w) return null; let y = a.y + this.altOff; if (den) y = Math.min(Math.max(y, a.y - 1.2), Math.max(a.y, Math.min(a.techo ?? 1e9, q.techo ?? 1e9))); return { y, v: (b.y - a.y) / (3 * st) * Math.abs(vt), w }; }
+      this._gui = { li, i, n }; if (!w) return null; let y = a.y + this.altOff; if (den) y = Math.min(Math.max(y, a.y - 1.2), Math.max(a.y, Math.min(a.techo ?? 1e9, q.techo ?? 1e9))); return { y, v: (b.y - a.y) / (3 * st) * Math.abs(vt), w, den: den && al < 20 }; }
     step(dt, inp) {
       const R = this.R, up = mv(R, [0, 1, 0]), fwd = mv(R, [0, 0, -1]), right = mv(R, [1, 0, 0]);
       const GP = this.gpMode, F1 = GP && this.def.name === 'F1', CIV = !this.driftMode && /^(CIVICO|CIVICO4|CIVICO9|SUPREMO|HORIZONTE|ROTATIVO|VILSIA13)$/.test(this.def.name), vf = V.dot(this.v, fwd), spdScript = Math.abs(vf) / SPEED_K / (GP ? GPV : 1) / (this.vmul || 1), def = this.def;   // vmul: más velocidad punta (p. ej. el que lleva la bomba)   // en GP las tablas del coche se leen a escala (misma respuesta, más velocidad)
@@ -446,6 +447,7 @@
       // marcha: adelante, freno o atrás
       let drive = 0;
       if (throttle > 0.01) drive = throttle * curve(def.gearF, vf > 0 ? spdScript : 0) / 600 * 7.5 * this.m * (GP ? GPF : 1) * (this.kartMode ? 1.3 : 1);   // karting: sale más fuerte de las curvas
+      if (this.aiK > 1) drive *= this.aiK;   // empujón de los rivales en algún mapa (MAPAS.ritmo)
       if (def.hillAssist && throttle > 0.01 && vf > -0.5) { const fy = this.forward()[1]; if (fy > 0) drive += throttle * def.hillAssist * 9.81 * this.m * fy; }   // motos de cross: suben las cuestas sin perder fuerza (compensa casi toda la pendiente)
       // F1: tracción y empuje de un monoplaza (0-100 en unos 2,5 s; adaptado a la escala del juego, punta ~260 km/h)
       // nitro: empuje extra y supera la velocidad máxima
@@ -641,8 +643,12 @@
           const libre = (x, y, z) => { const o = [this.p[0], this.p[1] - .4, this.p[2]], d = V.sub([x, y, z], o), L = V.len(d); if (L < 1) return true; const h = BRR.raycast(this.lvl, o, V.mul(d, 1 / L), L + 2); return !h || h.t > L + 1; };
           this.flyG = Math.max(...Q.map(([x, z, , solo]) => { const no = solo ? -1e9 : null, alto = gy(x, z); if (alto < this.p[1] + .5) return no ?? alto; const h = BRR.raycast(this.lvl, [x, this.p[1], z], [0, -1, 0], 140); if (!h) return no ?? alto; const y0 = this.p[1] - h.t, u = BRR.raycast(this.lvl, [x, this.p[1], z], [0, 1, 0], 14), y1 = u ? this.p[1] + u.t : null; if (y1 != null && y1 - y0 < 4.5) return no ?? alto;
             if (!libre(x, y1 != null ? Math.min(this.p[1] - .4, (y0 + y1) / 2) : this.p[1] - .4, z)) return no ?? alto; if (y1 != null) this.techoY = Math.min(this.techoY == null ? 1e9 : this.techoY, y1); return no ?? y0; })); }
-        const ia = this.flyY != null, gui = ia ? null : this.guiaFly(), tgt0 = ia ? this.flyY : Math.min(this.flyG + 6 + this.altOff, this.techoY != null ? Math.max(this.flyG + 1.8, this.techoY - 2.4) : 1e9), tgt = gui ? tgt0 + (gui.y - tgt0) * gui.w : tgt0, vyT = ia || gui ? Math.max(-14, Math.min(18, (ia ? this.flyV || 0 : gui.v * gui.w) + (tgt - this.p[1]) * (ia ? 3 : 1.5 + 1.5 * gui.w))) : Math.max(-6, Math.min(8, (tgt - this.p[1]) * 1.5));   /* los rivales llevan la altura de su trazada */
-        F[1] += this.m * 9.81 + (vyT - this.v[1]) * this.m * (ia ? 7 : gui ? 3 + 4 * gui.w : 3);
+        // altura natural: el suelo de debajo se sigue como una ola larga (sube con tiempo, baja despacio) y la fuerza vertical entra y sale suave; solo es brusca si hay que librar algo o entrar en un túnel
+        if (this.flyE == null || Math.abs(this.flyE - this.flyG) > 60) this.flyE = this.flyG; this.flyE += Math.max(-4.5 * dt, Math.min(14 * dt, this.flyG - this.flyE));
+        const ia = this.flyY != null, gui = ia ? null : this.guiaFly(), wq = gui ? gui.w : 0, prisa = !!(gui && gui.den) || this.techoY != null; this.flyW = ia ? 0 : (this.flyW ?? wq) + (wq - (this.flyW ?? wq)) * Math.min(1, dt * (prisa ? 8 : 1.6)); if (gui) this.flyU = gui.y; const w = this.flyW;
+        const tgt0 = Math.min(this.flyE + 6 + this.altOff, this.techoY != null ? Math.max(this.flyG + 1.8, this.techoY - 2.4) : 1e9), tgt = ia ? this.flyY : tgt0 + ((this.flyU ?? tgt0) - tgt0) * w, libra = this.p[1] < this.flyG + 2.2;
+        const vyT = ia ? Math.max(-14, Math.min(18, (this.flyV || 0) + (tgt - this.p[1]) * 3)) : Math.max(-6 - 8 * w, Math.min(9 + 7 * w, (gui ? gui.v * w : 0) + (tgt - this.p[1]) * (prisa ? 3 : 1.3)));
+        { const lim = ia ? 30 : prisa ? 28 : 8, a0 = Math.max(-lim, Math.min(libra ? 28 : lim * 1.3, (vyT - this.v[1]) * (ia || prisa ? 7 : 2.6))); this.flyA = ia ? a0 : (this.flyA || 0) + (a0 - (this.flyA || 0)) * Math.min(1, dt * (prisa || libra ? 25 : 7)); F[1] += this.m * (9.81 + this.flyA); }
         const thrust = (inp.throttle - inp.brake * 0.6) * 13 * this.m + (this.nitroT > 0 ? 7 * this.m : 0);
         F = V.madd(F, fh, thrust); F = V.madd(F, rh, -V.dot(this.v, rh) * this.m * 1.5);
         F = V.madd(F, [this.v[0], 0, this.v[2]], -0.26 * this.m);

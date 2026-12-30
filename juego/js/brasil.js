@@ -36,7 +36,7 @@
     if (mar < 0 && pena <= 0) { h = 1.5; m = 'w'; } else if (mar < 30 && pena <= 0 && !pt) h = mez(1.6, h, suave(mar, 0, 34)); if (pena > 0 && mar < 0) { h = 1.5 + pena; m = pena > 26 && r2(x / 21, n / 21) > .42 ? 'r' : 'g'; if (pena < 3) m = 's'; }
     return { h, m }; };
 
-  BRR.MAPAS.DIRT4 = { base: 'DIRT2', nombre: { es: 'Brasil', en: 'Brazil', fr: 'Brésil', de: 'Brasilien', it: 'Brasile', pt: 'Brasil' }, dif: 2, globo: [-43.2, -22.9], musica: 'DIRT3', serie: 1, coches: ['JEEP', 'ATV', 'FEHELI'], vueltas: 3, parrilla: 18, roca: 1.15,
+  BRR.MAPAS.DIRT4 = { base: 'DIRT2', nombre: { es: 'Brasil', en: 'Brazil', fr: 'Brésil', de: 'Brasilien', it: 'Brasile', pt: 'Brasil' }, dif: 2, ritmo: { ATV: 2.6, JEEP: 1.14 }, globo: [-43.2, -22.9], musica: 'DIRT3', serie: 1, coches: ['JEEP', 'ATV', 'FEHELI'], vueltas: 3, parrilla: 18, roca: 1.15,
     texto: 'De la playa a las casas de la ladera, un salto a la selva y un chapuzón bajo las cataratas.',
     luz: 'light &2800,-&2400', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS|BAY_ROOF|BAY_POLE|HAYBALE|TELEPOLE)$/, controles: [0, .17, .34, .50, .68, .86], relieve,
     trae: [['CHOPPER3', ['PALM_0', 'PALM_1', 'PALM_2', 'PLANT', 'PLANT2']], ['DIRT3', ['TYRES', 'CONE2']]],

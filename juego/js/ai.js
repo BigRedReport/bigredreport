@@ -180,11 +180,13 @@
     }
     let cells = [], fails = 0;
     if (recWay) { way.length = 0; for (const w of recWay) { const c = cell(w.p[0], w.p[2]); if (c >= 0 && dist[c] >= 3) way.push(w); } }
-    let wc = way.map(w => w.rec ? cell(w.p[0], w.p[2]) : snap(w.p));
+    const MN = mode !== 'fly' && (BRR.MAPAS || {})[lvl.name];   // mapas nuevos: los puntos del recorrido ya van por el centro de la pista (buscarles el centro de la explanada los sacaba de ella)
+    let wc = MN ? P.map(p => { const a = cell(p[0], p[2]), b = snap(p); return b >= 0 && Math.hypot(a % W - b % W, ((a / W) | 0) - ((b / W) | 0)) < 5 ? b : snapF(a); }) : way.map(w => w.rec ? cell(w.p[0], w.p[2]) : snap(w.p));
     // mapas de drift (terreno propio): la carretera se conoce entera, así que se va por ella punto a punto (en las horquillas juntas la búsqueda daba media vuelta)
     const HD = mode !== 'fly' && lvl.custom && lvl.custom.hd && lvl.roadSS; if (HD) { const S = lvl.roadSS, k = lvl.size / 256, st = Math.max(1, Math.round(16 / (S.total / S.length))); wc = []; for (let i = 0; i + st / 2 < S.length; i += st) { const c = snapF(cell(S[i].x * k, -S[i].z * k)); if (c >= 0 && c !== wc[wc.length - 1]) wc.push(c); } }
     // fuera los puntos de paso en callejones sin salida: si para seguir hay que volver por donde se ha venido, ese punto sobra (los rivales se metían, tenían que dar la vuelta y se atascaban)
-    if (mode !== 'fly' && !HD) { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
+    // (en los mapas nuevos no: sus puntos van todos por el centro de la pista, y quitándolos los rivales atajaban por el foro de Roma)
+    if (mode !== 'fly' && !HD && !MN) { const memo = new Map(), go = (a, b) => { const k = a + '_' + b; if (!memo.has(k)) memo.set(k, a === b ? [a] : astar(a, b)); return memo.get(k); };
       wc = wc.filter(c => c >= 0); const near = (a, b) => Math.abs(a % W - b % W) < 5 && Math.abs(((a / W) | 0) - ((b / W) | 0)) < 5;
       for (let round = 0; round < 12; round++) { let cut = 0;
         for (let k = 0; k < wc.length && wc.length > 4; k++) { const n = wc.length, a = wc[(k - 1 + n) % n], c = wc[k], b = wc[(k + 1) % n], i1 = go(a, c), o1 = go(c, b);
@@ -258,6 +260,11 @@
     for (let i = 0; i < n; i++) Y[i] = Math.min(Math.max(Y[i], F2[i]), Math.max(C2[i], F2[i]));
     for (let v = 0; v < 2; v++) { for (let i = 2 * n - 1; i >= 0; i--) { const a = at(i); Y[a] = Math.min(Math.max(Y[a], Y[at(i + 1)] - pend), Math.max(C2[a], F2[a])); } for (let i = 0; i < 2 * n; i++) { const a = at(i); Y[a] = Math.min(Math.max(Y[a], Y[at(i - 1)] - pend), Math.max(C2[a], F2[a])); } }   // subir antes de la cuesta; no caer a plomo después
     for (let i = 2 * n - 1; i >= 0; i--) { const a = at(i); Y[a] = Math.max(Math.min(Y[a], Y[at(i + 1)] + pend * 1.4), F2[a]); }   // bajar antes del túnel
+    // vuelo natural: no se copia cada bache del suelo ni cada meneo de la grabación. Se pasa por encima de los huecos cortos y se redondea todo (unos 50 m), sin tocar nunca ni el suelo ni los techos
+    { const lo = F2.map((f, i) => Math.min(f + 1, Math.max(C2[i], f))), hi = C2.map((c, i) => Math.max(c, F2[i])), W = Math.round(21 / st); let A = Y.map((_, i) => { let m = -1e9; for (let k = -W; k <= W; k++) m = Math.max(m, Y[at(i + k)]); return Math.min(m, hi[i]); });
+      for (let v = 0; v < 2; v++) for (let i = 2 * n - 1; i >= 0; i--) { const a = at(i); A[a] = Math.max(Math.min(A[a], A[at(i + 1)] + pend), lo[a]); }
+      for (let it = 0; it < 160; it++) { const B = A.slice(); for (let i = 0; i < n; i++) A[i] = Math.min(Math.max((B[at(i - 1)] + 2 * B[i] + B[at(i + 1)]) / 4, lo[i]), hi[i]); }
+      Y.set(A); }
     // sitio a los lados a esa altura
     const rm = [-1, 1].map(s => P.map((q, i) => { const o = [q.p[0], Y[i], q.p[2]], h = BRR.raycast(lvl, o, [-q.t[2] * s, 0, q.t[0] * s], 7); return Math.max(0, Math.min(3, (h ? h.t : 7) - 3)); }));
     P.forEach((q, i) => { const w = k => Math.min(...[-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(j => rm[k][at(i + j)])); q.y = Y[i]; q.techo = C2[i] < 1e8 ? C2[i] : null; q.roomL = w(0); q.roomR = w(1); }); line.alt = true; return line; };
@@ -294,8 +301,11 @@
   const rle = a => { const o = []; let v = a[0], n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { o.push(n); v = a[i]; n = 1; } } o.push(n); return { first: a[0], runs: o }; };
   const unrle = (r, len) => { const a = new Uint8Array(len); let v = r.first, i = 0; for (const n of r.runs) { if (v) a.fill(1, i, i + n); i += n; v ^= 1; } return a; };
   const attach = L => { const { x0, z0, W, H, cmask } = L.cache; L.corridorAt = (x, z) => { const ix = Math.floor(x - x0), iz = Math.floor(z - z0); return ix >= 0 && iz >= 0 && ix < W && iz < H && cmask[iz * W + ix] === 1; }; return L; };
+  // los mapas nuevos se retocan de una versión a otra: su trazada se guarda con una huella del recorrido, el relieve y los obstáculos (con solo el nombre, los rivales seguían el recorrido viejo guardado en cada ordenador)
+  const aiKey = (lvl, mode) => { let k = AIV + ':' + (lvl.aiKey || lvl.name); if ((BRR.MAPAS || {})[lvl.name]) { let h = 2166136261; const m = v => { h = Math.imul(h ^ Math.round(v * 10), 16777619); };
+      for (const p of lvl.course) { m(p[0]); m(p[2]); m(lvl.terrain(p[0], p[2])); } m(lvl.collider.T.length); k += '#' + (h >>> 0).toString(36); } return k + ':' + mode; };
   BRR.loadAILine = async function (lvl, mode) { if (lvl.kanjo) return false;   /* Kanjo Loop: la línea se calcula al momento (es el centro de la autopista) */
-    try { const db = await aidb(), key = AIV + ':' + (lvl.aiKey || lvl.name) + ':' + mode;
+    try { const db = await aidb(), key = aiKey(lvl, mode);
       const v = await new Promise(ok => { const r = db.transaction('l').objectStore('l').get(key); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
       if (!v) return false;
       const L = { ...v, cache: { ...v.cache, cmask: unrle(v.cache.cmask, v.cache.W * v.cache.H) } }; attach(L);
@@ -304,7 +314,7 @@
   };
   BRR.saveAILine = async function (lvl, mode) {
     const L = (lvl.aiLines || {})[mode]; if (!L) return;
-    try { const db = await aidb(), key = AIV + ':' + (lvl.aiKey || lvl.name) + ':' + mode;
+    try { const db = await aidb(), key = aiKey(lvl, mode);
       const v = { mode, pts: L.pts, step: L.step, N: L.N, total: L.total, cache: { ...L.cache, cmask: rle(L.cache.cmask) } };
       db.transaction('l', 'readwrite').objectStore('l').put(v, key);
     } catch (e) { }
@@ -314,7 +324,7 @@
   BRR.aiProfile = function (line, car, P) {
     const N = line.N, st = line.step, vtop = (car.def.agile ? Math.min(car.topSpeed, 34) : car.topSpeed) * P.pace * (car.K.fly ? 1.1 : 1);   /* (la moto de cross pasa poco de 120 km/h en la tierra: el ritmo de cada dificultad se cuenta desde ahí) */
    
-    const mu = (car.K.fly ? 2.5 : car.K.boat ? 1.0 : car.K.thrust ? 0.95 : 1.0) * P.corner * (car.gpMode ? (car.def.name === 'F1' ? 1.6 : 1.32) : car.kartMode ? 1.45 : 1), out = new Float32Array(N);   // karting: al límite del agarre (derrapa un poco al entrar)   // GP: gomas de carreras y apoyo aerodinámico
+    const mu = (car.K.fly ? 2.5 : car.K.boat ? 1.0 : car.K.thrust ? 0.95 : 1.0) * P.corner * (car.aiK > 1 ? 1.12 : 1) * (car.gpMode ? (car.def.name === 'F1' ? 1.6 : 1.32) : car.kartMode ? 1.45 : 1), out = new Float32Array(N);   // karting: al límite del agarre (derrapa un poco al entrar)   // GP: gomas de carreras y apoyo aerodinámico
     for (let i = 0; i < N; i++) {
       const kw = car.fina ? 2 : 5, a = line.pts[(i - kw + N) % N].t, b = line.pts[(i + kw) % N].t, ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[2] * b[2])));
       // agarre del suelo en ese punto (arena, nieve... agarran menos que el asfalto): la curva se toma más despacio
@@ -390,6 +400,7 @@
       if (race.phase === 'countdown') { inp.handbrake = true; this.startLane = null; this.startM = null; return inp; }
       if (race.phase === 'finished') { const sp = car.speed(); inp.brake = sp > 1.2 ? 0.5 : 0; inp.throttle = 0; inp.handbrake = sp <= 1.2; return inp; }   // al acabar: frena hasta pararse (el freno con el coche parado era marcha atrás)
       const line = this.line || (this.line = BRR.buildAILine(car.lvl, race, BRR.aiMode(car)));
+      if (this.ritmo === undefined) { this.ritmo = ((BRR.MAPAS || {})[car.lvl.name] || {}).ritmo || null; car.aiK = this.ritmo && this.ritmo[car.def.name] || 1; }   // mapas donde los rivales se quedaban cortos (Brasil: el Quad 6x6 no pasaba de 65 km/h): algo más de motor, solo para ellos
       let pj = BRR.aiProject(line, car.p, this.li); if (pj.d > 900) { const hd = this.li != null && car.lvl.custom && car.lvl.custom.hd; pj = null; if (hd) { const N = line.N, w = Math.min(80, N >> 2); for (let k = -w; k <= w; k++) { const i = (this.li + k + N) % N, q = line.pts[i].p, d = (car.p[0] - q[0]) ** 2 + (car.p[2] - q[2]) ** 2; if (!pj || d < pj.d) pj = { d, i }; } if (pj.d > 14400) pj = null; }   // salido de pista: se vuelve al mismo tramo, no a otro que pase cerca
         if (!pj) pj = BRR.aiProject(line, car.p, null); } this.li = pj.i;
       const v = Math.max(0, car.speed()), s = pj.i * line.step;
