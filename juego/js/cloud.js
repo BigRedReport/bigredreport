@@ -49,11 +49,13 @@
     return snap || {};
   }
   const cache = {};
+  // mapas con el trazado rehecho (rec en su ficha): sus tiempos y fantasmas van a otra tabla, para no mezclarlos con los del recorrido de antes
+  const recId = id => { const D = BRR.MAPAS && BRR.MAPAS[id]; return D && D.rec || id; };
   BRR.cloud = {
-    id: ID,
+    id: ID, recId,
     // devuelve { rows, online } — si no hay conexión, rows es lo último que se vio (no se vacía la tabla por un fallo)
     async lbGet(level) {
-      level = String(level || '').toUpperCase(); const [live, sn] = await Promise.all([readAll(T + 'lb/' + level + '/#'), snapshot()]);
+      level = recId(String(level || '').toUpperCase()); const [live, sn] = await Promise.all([readAll(T + 'lb/' + level + '/#'), snapshot()]);
       // lb/CIRCUITO/# incluye también lb/CIRCUITO (el formato antiguo: la tabla entera en un solo mensaje)
       const rows = []; for (const it of live.items) { const r = parse(it.p); if (Array.isArray(r)) rows.push(...r); else if (okRow(r)) rows.push(r); }
       if (Array.isArray(sn[level])) rows.push(...sn[level]);
@@ -62,7 +64,7 @@
       return { rows: cache[level] || [], online };
     },
     async lbPut(level, row) {
-      level = String(level || '').toUpperCase(); const R = { ...row, pid: ID, t: Date.now() }; if (!okRow(R)) return 0;
+      level = recId(String(level || '').toUpperCase()); const R = { ...row, pid: ID, t: Date.now() }; if (!okRow(R)) return 0;
       const k = 'brr_lbmine_' + level + '_' + (R.veh || ''); let prev = null; try { prev = JSON.parse(localStorage.getItem(k)); } catch (e) { }
       if (prev && prev.lap <= R.lap) R.lap = prev.lap, R.total = prev.total || R.total;   // siempre se guarda tu mejor tiempo
       try { localStorage.setItem(k, JSON.stringify({ lap: R.lap, total: R.total })); } catch (e) { }
@@ -72,7 +74,7 @@
     // fantasmas de contrarreloj: el de tu mejor vuelta (uno por circuito y vehículo), para que otros corran contra el récord
     // formato compacto: 10 muestras por segundo, posición cada 5 cm (int16, relativa a la primera) y giro en 4 bytes
     async ghostPut(level, veh, g) {
-      level = String(level || '').toUpperCase(); if (!g || !g.f || !g.t) return 0;
+      level = recId(String(level || '').toUpperCase()); if (!g || !g.f || !g.t) return 0;
       const F = g.f, n0 = F.length / 8, N = Math.min(6000, Math.floor(g.t * 10) + 1), b = new DataView(new ArrayBuffer(12 + N * 10));
       const x0 = F[1], y0 = F[2], z0 = F[3]; b.setFloat32(0, x0, true); b.setFloat32(4, y0, true); b.setFloat32(8, z0, true);
       let i = 0; for (let k = 0; k < N; k++) { const t = Math.min(g.t, k / 10); while (i < n0 - 2 && F[(i + 1) * 8] < t) i++;
@@ -83,7 +85,7 @@
       return pubAll(T + 'gh/' + level + '/' + ID + '_' + veh, JSON.stringify({ v: 1, lap: g.t, veh, name: g.name || 'Piloto', n: N, d: btoa(bin), t: Date.now() }), true);
     },
     async ghostGet(level, veh, pid) {
-      level = String(level || '').toUpperCase(); const R = await readAll(T + 'gh/' + level + '/' + pid + '_' + veh, 3000); let best = null;
+      level = recId(String(level || '').toUpperCase()); const R = await readAll(T + 'gh/' + level + '/' + pid + '_' + veh, 3000); let best = null;
       for (const it of R.items) { const j = parse(it.p); if (j && j.v === 1 && typeof j.d === 'string' && j.n > 1 && (!best || j.t > best.t)) best = j; }
       if (!best) return null;
       try { const bin = atob(best.d), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); const b = new DataView(u8.buffer), N = Math.min(best.n, (u8.length - 12) / 10 | 0);

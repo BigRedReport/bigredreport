@@ -606,7 +606,7 @@
     $('d_img').src = (qmode === 'f1' || ((qmode === 'tt' || qmode === 'split') && ttF1) ? conF1(t).view : t.view) || ''; $('d_place').textContent = ''; $('d_name').textContent = (t.place || t.id) + (t.pais && t.pais !== t.place ? ' · ' + t.pais : ''); if (t.custom && !t.builtin) $('d_name').setAttribute('data-notr', ''); else $('d_name').removeAttribute('data-notr');   // solo el país (sin el nombre interno del mapa)
     $('d_diff').textContent = DIFF[t.diff] || ''; $('d_diff').className = 'diff d' + t.diff;
     $('d_desc').textContent = (t.comment ? t.comment + '\n' : '') + (t.desc || '') + (t.laps ? `\n${t.laps} vueltas.` : '');
-    let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + id + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
+    let rec = null; try { for (const k of ST.keys()) if (k.startsWith('brr_rec_' + recId(id) + '_')) { const r = JSON.parse(ST.get(k)); if (r.lap && (!rec || r.lap < rec)) rec = r.lap; } } catch (e) { }
     $('d_rec').textContent = rec ? 'Tu mejor vuelta aquí: ' + fmt(rec) : '';
     showTTBest();
     if (narrate && audio && audio.ctx && t.intro) audio.narrate(t.intro);
@@ -619,7 +619,7 @@
   function showTTBest() {
     const el = $('d_ttbest'); if (!el) return; if (qmode !== 'tt') { el.hidden = true; return; }
     const id = $('m_level').value, laps = +$('m_laps').value || 3; let best = null, lap = null;
-    try { for (const k of ST.keys()) { const m = k.match(/^brr_rec_(.+)_([A-Z0-9]+)_(\d+)$/); if (!m || m[1] !== id) continue; if (isGPLevel(id) && (m[2] === 'F1') !== ($('m_veh').value === 'F1')) continue; const r = JSON.parse(ST.get(k));
+    try { for (const k of ST.keys()) { const m = k.match(/^brr_rec_(.+)_([A-Z0-9]+)_(\d+)$/); if (!m || m[1] !== recId(id)) continue; if (isGPLevel(id) && (m[2] === 'F1') !== ($('m_veh').value === 'F1')) continue; const r = JSON.parse(ST.get(k));
       if (+m[3] === laps && r.total && (!best || r.total < best.t)) best = { t: r.total, v: m[2] }; if (r.lap && (!lap || r.lap < lap.t)) lap = { t: r.lap, v: m[2] }; } } catch (e) { }
     el.hidden = false;
     const vn = v => '<span>' + esc(VEH_NAMES[v] || v) + '</span>';
@@ -949,7 +949,7 @@
     const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
     $('pf_stats').innerHTML = cell(S.races || 0, 'carreras') + cell(S.wins || 0, 'victorias') + cell(S.podiums || 0, 'podios') + cell(S.recLaps || 0, 'récords de vuelta') +
       cell(((S.km || 0)).toFixed(1), 'km recorridos') + cell(hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(hrs * 60) + ' min', 'conduciendo') + cell(S.champs || 0, 'campeonatos ganados') + cell(fav ? (VEH_NAMES[fav[0]] || fav[0]) : '–', 'vehículo favorito');
-    const R0 = []; for (const k of ST.keys()) { const m = k.match(/^brr_rec_(.+)_([A-Z0-9]+)_(\d+)$/); if (!m) continue;   /* (también los circuitos de GP, F1, karting y Kanjo Loop: su nombre lleva «~») */ try { const r = JSON.parse(ST.get(k)); if (r.lap) R0.push([m[1], m[2], r.lap, r.total, +m[3]]); } catch (e) { } }
+    const R0 = []; for (const k of ST.keys()) { const m = k.match(/^brr_rec_(.+)_([A-Z0-9]+)_(\d+)$/); if (!m || recId(m[1]) !== m[1]) continue; m[1] = Object.keys(BRR.MAPAS || {}).find(q => BRR.MAPAS[q].rec === m[1]) || m[1];   /* (también los circuitos de GP, F1, karting y Kanjo Loop: su nombre lleva «~») */ try { const r = JSON.parse(ST.get(k)); if (r.lap) R0.push([m[1], m[2], r.lap, r.total, +m[3]]); } catch (e) { } }
     R0.sort((a, b) => a[0].localeCompare(b[0]) || a[2] - b[2]);
     { const kindOf = r => isKanjoLevel(r[0]) ? 'Kanjo Loop' : isKartLevel(r[0]) ? 'Karting' : isGPLevel(r[0]) ? (r[1] === 'F1' ? 'Fórmula 1' : 'Grand Prix') : r[0].includes('~') ? 'Circuitos propios' : 'Juego original';   // récords por modo
       const by = {}; for (const r of R0) { const key = kindOf(r) + '|' + r[0], b = by[key] || (by[key] = { lap: r, tot: null }); if (r[2] < b.lap[2]) b.lap = r; if (r[3] && (!b.tot || r[3] < b.tot[3])) b.tot = r; }
@@ -1005,7 +1005,8 @@
     const M = await modsGet(); M.push(mod); await modsSet(M); $('mod_msg').textContent = 'Mod "' + mod.name + '" instalado y activado (' + mod.files.length + ' archivos).'; $('mod_name').value = ''; e.target.value = ''; renderMods();
   };
   // ---------- contrareloj: clasificación local y online por circuito ----------
-  const lbKey = id => 'brr_lb_' + id;
+  const recId = id => BRR.cloud ? BRR.cloud.recId(id) : id;   // los mapas con el trazado rehecho guardan sus marcas con otro nombre (empiezan de cero)
+  const lbKey = id => 'brr_lb_' + recId(id);
   const lbLocal = id => { try { return JSON.parse(ST.get(lbKey(id))) || []; } catch (e) { return []; } };
   function lbAddLocal(id, row) { const L = lbLocal(id), o = L.find(r => r.veh === row.veh && r.name === row.name); if (o) { if (row.lap < o.lap) Object.assign(o, row); } else L.push(row); L.sort((a, b) => a.lap - b.lap); ST.set(lbKey(id), JSON.stringify(L.slice(0, 10))); }
   let lbOnline = null;
@@ -1658,7 +1659,7 @@
     if (msg != null && opt.hmsg) { const s = S[msg], sc = 1.1; put(msg, (W - s.width * k * sc) / 2, H * 0.3, sc); }
   }
   function flash(h, text, secs = 2, cls = '') { const e = h.q('msg'); e.textContent = text; e.className = 'msg ' + cls; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.hidden = false; h.msgT = secs; }
-  const recKey = h => 'brr_rec_' + lvl.name + '_' + h.car.def.name + '_' + h.race.laps;
+  const recKey = h => 'brr_rec_' + recId(lvl.name) + '_' + h.car.def.name + '_' + h.race.laps;
   function getRec(h) { try { return JSON.parse(ST.get(recKey(h)) || '{}'); } catch (e) { return {}; } }
   function handleEvents(h) {
     const first = h === humans[0];   // los sonidos comunes (cuenta atrás) solo una vez
@@ -2252,7 +2253,7 @@
         const what = [flips && (flips > 1 ? flips + ' mortales' : 'Mortal'), rolls && (rolls > 1 ? rolls + ' vueltas de campana' : 'Vuelta de campana'), spins && (spins > 1 ? spins + ' trompos en el aire' : 'Trompo en el aire')].filter(Boolean);
         S.pts += pts; flash(h, (what.length ? what.join(' + ') : 'Salto ' + S.air.toFixed(1) + ' s') + '  +' + pts + (S.combo > 1 ? '  ×' + S.combo : ''), 2, 'stunt');
         if (h.i === 0 && flips + rolls >= 1) achUnlock('vuelco');
-        const k = 'brr_stunt_' + lvl.name, best = +(ST.get(k) || 0); if (S.pts > best && h.i === 0) { ST.set(k, String(S.pts)); S.rec = true; }
+        const k = 'brr_stunt_' + recId(lvl.name), best = +(ST.get(k) || 0); if (S.pts > best && h.i === 0) { ST.set(k, String(S.pts)); S.rec = true; }
       } else { S.combo = 0; flash(h, '¡Aterrizaje fallido!', 1.5, 'stunt warn'); }
     } else if (S.air < 0.05 && Math.abs(c.speed()) < 2) S.combo = 0;
     S.air = 0; S.pitch = S.roll = S.yaw = 0;
@@ -3662,12 +3663,12 @@
   // ---------- fantasmas en contrarreloj: tu mejor vuelta (azul) y la del récord online (dorado) ----------
   // tu vuelta se graba (20 muestras por segundo) y, si mejora la guardada, se queda como tu fantasma (y se sube a la nube para los demás)
   let ghosts = [];   // [{ t, veh, f: Float32Array [t, x,y,z, qx,qy,qz,qw]..., car, draw, dd, mine, name }]
-  const ghostKey = (lv, veh) => 'ghost_' + lv + '_' + veh;
+  const ghostKey = (lv, veh) => 'ghost_' + recId(lv) + '_' + veh;
   const ghostMine = () => ghosts.find(g => g.mine);
   // el fantasma es del circuito, no del coche: sale tu mejor vuelta con el coche que fuera. (En los circuitos que comparten el GP y la F1, primero los de tu modo; si no hay, el del otro)
   const ghostVeh = v => !!v && files.has((((BRR.CUSTOM_CARS || {})[v] || {}).base || v) + '.VHC');   /* también los vehículos añadidos (van sobre uno del original) */
   const ghostSame = (id, a, b) => !isGPLevel(id) || (a === 'F1') === (b === 'F1');
-  async function ghostBest(id, veh) { const pre = 'ghost_' + id + '_', db = await idb();
+  async function ghostBest(id, veh) { const pre = 'ghost_' + recId(id) + '_', db = await idb();
     const L = await new Promise(ok => { const r = db.transaction('h').objectStore('h').getAll(IDBKeyRange.bound(pre, pre + '\uffff')); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
     return L.filter(g => g && g.f && g.f.length >= 16 && g.t && (!g.lvl || g.lvl === id) && ghostVeh(g.veh) && ghostFits(g)).sort((a, b) => ghostSame(id, b.veh, veh) - ghostSame(id, a.veh, veh) || a.t - b.t)[0] || null; }
   async function ghostCar(veh) {   // coche del fantasma: el tuyo o, si es otro vehículo, cargado aparte
@@ -3898,12 +3899,12 @@
     const veh = own.length ? own[Math.floor(rnd() * own.length)] : 'JEEP'; rnd();
     const laps = /^(gp|f1|kanjo)$/.test(t.kind) ? 1 : 1 + (k % 2);   // los de Grand Prix, F1 y Kanjo son largos: siempre 1 vuelta; los demás, una semana 1 y la siguiente 2 (igual para todos)
     const H = ['dia', 'manana', 'tarde', 'noche', 'original'], C = ['despejado', 'despejado', 'nublado', 'niebla', 'lluvia', 'nieve'];
-    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : '') + (k === 156 ? 'm' : ''),   /* (m: esa semana, quien no haya actualizado corre otro circuito; así no se mezclan los tiempos) */   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
+    return { k, id: 'RETOL' + k + (t.kind === 'gp' ? 'n1' : '') + (k === 156 ? 'm' : '') + (recId(t.id) !== t.id ? 'v2' : ''),   /* (m: esa semana, quien no haya actualizado corre otro circuito; así no se mezclan los tiempos) */   /* (n: circuitos del Grand Prix rehechos; n1: además, a 1 vuelta, sin mezclarse con los tiempos a 2) */   /* clasificación nueva desde que son a 1-2 vueltas (no se mezclan con las de 3) */ level: t.id, track: t, veh, hora: H[Math.floor(rnd() * H.length)], clima: /SNOW/.test(t.id) ? 'nieve' : C[Math.floor(rnd() * C.length)], laps, ends: MON + (k + 1) * W };   // cuenta el tiempo total de la carrera
   }
   const HORA_N = { original: 'Original', manana: 'Amanecer', dia: 'Mediodía', tarde: 'Atardecer', noche: 'Noche' }, CLIMA_N = { despejado: 'Despejado', nublado: 'Nublado', niebla: 'Niebla', lluvia: 'Lluvia', nieve: 'Nieve' };
   async function retoPodium() {   // al acabar cada reto: si quedaste entre los tres primeros, logro
     try { const w = retoWeek(); if (!w || !BRR.cloud) return; const done = JSON.parse(ST.get('brr_retopod') || '{}'); let ch = false;
-      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'n1m').length ? 'n1m' : lbLocal('RETOL' + k + 'm').length ? 'm' : lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
+      for (let k = w.k - 1; k >= w.k - 4; k--) { const id = 'RETOL' + k + (lbLocal('RETOL' + k + 'v2').length ? 'v2' : lbLocal('RETOL' + k + 'n1m').length ? 'n1m' : lbLocal('RETOL' + k + 'm').length ? 'm' : lbLocal('RETOL' + k + 'n1').length ? 'n1' : lbLocal('RETOL' + k + 'n').length ? 'n' : ''); if (done[id] || !lbLocal(id).length) continue; const L = await BRR.cloud.lbGet(id); if (!L || !L.online) continue;
         const by = new Map(); for (const r of (L.rows || [])) { const kk = r.pid || r.name; const o = by.get(kk); if (!o || r.lap < o.lap) by.set(kk, r); }
         const rank = [...by.values()].sort((a, b) => a.lap - b.lap).findIndex(r => r.pid === BRR.cloud.id); done[id] = rank >= 0 ? rank + 1 : 99; ch = true; if (rank >= 0 && rank < 3) achUnlock('reto_top3'); }
       if (ch) ST.set('brr_retopod', JSON.stringify(done)); } catch (e) { } }
@@ -4403,7 +4404,7 @@
       h.q('h_lap').textContent = rc.phase === 'finished' ? 'META' : driftMode ? 'DRIFT' : freeMode || kjLibre ? 'LIBRE' : crazyR() ? crazyHud(h) : `${Math.min(rc.lap + 1, rc.laps)}/${rc.laps}`;
       const lblK = driftMode ? (driftNet ? 'dn' : 'd') : kjLibre ? 'kj' : lvl.derby ? 'db' : freeMode; if (h.freeLbl !== lblK) { h.freeLbl = lblK; const rows = h.hud.querySelectorAll('.race .row'); rows.forEach((r, i) => { r.style.display = lvl.derby && i ? 'none' : ''; }); const L = driftMode ? ['Puntos ', 'Combo ', driftNet ? 'Líder ' : 'Récord '] : freeMode || kjLibre ? ['Puntos ', 'Combo ', 'Récord '] : ['Tiempo ', 'Esta vuelta ', 'Mejor vuelta ']; rows.forEach((r, i) => { r.firstChild.nodeValue = L[i]; }); }
       if (driftMode) driftHud(h); else if (kjLibre) { h.q('h_time').textContent = (h.kjPts || 0) + ' pts'; h.q('h_cur').textContent = '×' + Math.min(8, 1 + Math.floor((h.kjChain || 0) / 3)); h.q('h_best').textContent = (+(ST.get('brr_kjlibre') || 0)) + ' pts'; }
-      else if (freeMode) { const S = h.stunt || {}, best = +(ST.get('brr_stunt_' + lvl.name) || 0); h.q('h_time').textContent = (S.pts || 0) + ' pts'; h.q('h_cur').textContent = S.combo > 1 ? '×' + S.combo : '–'; h.q('h_best').textContent = best + ' pts'; }
+      else if (freeMode) { const S = h.stunt || {}, best = +(ST.get('brr_stunt_' + recId(lvl.name)) || 0); h.q('h_time').textContent = (S.pts || 0) + ' pts'; h.q('h_cur').textContent = S.combo > 1 ? '×' + S.combo : '–'; h.q('h_best').textContent = best + ' pts'; }
       else { h.q('h_time').textContent = fmt(rc.t); h.q('h_cur').textContent = fmt(rc.t - rc.lapStart); }
       const rec = getRec(h), bl = rc.lapTimes.length ? Math.min(...rc.lapTimes) : null;
       if (!freeMode && !driftMode && !kjLibre) h.q('h_best').textContent = fmt(bl != null && (!rec.lap || bl < rec.lap) ? bl : rec.lap);
