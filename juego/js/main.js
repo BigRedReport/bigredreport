@@ -2203,7 +2203,7 @@
     if (h === 'noche') Object.assign(A, { L: el(38), zen: [0.012, 0.02, 0.06], hor: [0.05, 0.065, 0.12], skyC: [0.15, 0.17, 0.27], sunC: [0.24, 0.28, 0.42], gndC: [0.05, 0.05, 0.07], sunCol: [0.6, 0.65, 0.8], cloudC: [0.12, 0.13, 0.18], night: 1, lights: true });
     if (MA) Object.assign(A, { ...MA, L: el(MA.sol) });   // mapas con su propia luz (la noche polar de Suecia)
     if (isDerbyLevel(level)) Object.assign(A, { skyC: [0.30, 0.33, 0.46], sunC: [0.52, 0.56, 0.74], gndC: [0.10, 0.10, 0.14] });   /* derbi: luna llena, para ver por dónde van las vigas */
-    const dark = h === 'noche' ? 0.35 : MA ? 0.5 : 1;
+    const dark = h === 'noche' ? 0.35 : MA && MA.night ? 0.5 : 1;
     if (c === 'nublado') Object.assign(A, { cloudK: 0.82, sunC: mul(A.sunC, 0.55), skyC: mix(A.skyC, [0.7, 0.72, 0.75].map(x => x * dark), 0.5), zen: mix(A.zen, [0.55, 0.58, 0.62].map(x => x * dark), 0.65), hor: mix(A.hor, [0.72, 0.74, 0.77].map(x => x * dark), 0.6), cloudC: mix(A.cloudC, [0.78, 0.8, 0.83].map(x => x * dark), 0.6) });
     if (c === 'niebla') { const g = [0.74, 0.76, 0.78].map(x => x * dark); Object.assign(A, { cloudK: 0, fogK: 11, sunC: mul(A.sunC, 0.6), hor: mix(A.hor, g, 0.92), zen: mix(A.zen, g, 0.85), skyC: mix(A.skyC, g, 0.5), lights: true }); }
     if (c === 'lluvia') Object.assign(A, { cloudK: 0.95, fogK: 2.4, wet: 0.7, sunC: mul(A.sunC, 0.42), skyC: mix(A.skyC, [0.55, 0.58, 0.62].map(x => x * dark), 0.6), zen: mix(A.zen, [0.4, 0.42, 0.46].map(x => x * dark), 0.75), hor: mix(A.hor, [0.56, 0.58, 0.62].map(x => x * dark), 0.7), cloudC: [0.5, 0.52, 0.56].map(x => x * dark), rain: 1, lights: true });

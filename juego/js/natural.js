@@ -31,6 +31,7 @@
   }
 
   // ---------- taller: junta triángulos lisos (C) y con textura teñida (X) ----------
+  const DE_CIU = /^(vclas|vmod|vital|escap|ladrillo|enlucido|sillar|tejas|cortina|puerta|toldo|garaje|tablas|hormigon|pizarra|adobe)$/;
   const taller = () => { const C = { pos: [], nrm: [], col: [] }, X = { pos: [], nrm: [], col: [], uv: [] }, T = { pos: [], nrm: [], col: [], uv: [] };   // T: la textura de ciudad (edificios.js)
     const cp = () => ({ pos: [], nrm: [], col: [], uv: [] }), E = [null, [cp(), cp(), cp()], [cp(), cp(), cp()]];   // capas: 1 detalles que solo se dibujan de cerca · 2 lo que no da sombra
     const K = { C, X, T, E, add, sub, cross, norm, mix, mul, azar,
@@ -45,7 +46,7 @@
         for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < n; k++) { const a = pt(i, k), b = pt(i, k + 1), c = pt(i + 1, k + 1), d = pt(i + 1, k), f = (x, y) => [U + W * (.02 + .96 * x), V + H * (.98 - .96 * y)], y0 = i % 2, y1 = 1 - y0; K.quad([a[0], b[0], c[0], d[0]], [a[1], b[1], c[1], d[1]], [cc(i), cc(i), cc(i + 1), cc(i + 1)], tex && [f(k / n, y0), f((k + 1) / n, y0), f((k + 1) / n, y1), f(k / n, y1)]); }
         if (tapa) for (const i of [0, P.length - 1]) { if (rr(i) < .012) continue; const nn = mul(F[i][0], i ? 1 : -1); for (let k = 0; k < n; k++) { const a = pt(i, k)[0], b = pt(i, k + 1)[0]; K.tri(i ? [P[i], a, b] : [P[i], b, a], nn, mul(cc(i), .92), tex && [[U + W / 2, V + H / 2], [U + W * .7, V + H / 2], [U + W * .6, V + H * .7]]); } } },
       // caja con cantos biselados (b)
-      caja(x0, y0, z0, x1, y1, z1, col, tex, b = 0) { const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]; b = min(b, ...h.map(v => v * .6));
+      caja(x0, y0, z0, x1, y1, z1, col, tex, b = 0) { if (tex && !K.ciu && DE_CIU.test(tex)) { K.ciu = 1; K.caja(x0, y0, z0, x1, y1, z1, col, tex, b); K.ciu = 0; return; }   /* las texturas de edificios.js van en otra lámina */ const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]; b = min(b, ...h.map(v => v * .6));
         const Q = (n, u, v) => { const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => { const p = c.slice(); p[n[0]] += n[1] * h[n[0]]; p[u] += s * (h[u] - b); p[v] += t * (h[v] - b); return p; }); return P; };
         for (const a of [0, 1, 2]) for (const s of [-1, 1]) { const u = (a + 1) % 3, v = (a + 2) % 3; let P = Q([a, s], u, v); if (s < 0) P = [P[1], P[0], P[3], P[2]]; const n = [0, 0, 0]; n[a] = s; const lar = h[u] >= h[v]; K.quad(P, n, col, tex && K.rect(tex, lar ? 0 : 1)); 
           if (b) for (const [e, o] of [[u, v]]) for (const t of [-1, 1]) { const p = c.slice(), q = c.slice(); const mk = (sa, su, sv, dA, dU) => { const w = c.slice(); w[a] += sa * (h[a] - dA); w[u] += su * (h[u] - dU); w[v] += sv * (h[v] - b); return w; }; let R = [mk(s, t, -1, 0, b), mk(s, t, 1, 0, b), mk(s, t, 1, b, 0), mk(s, t, -1, b, 0)]; const nn = [0, 0, 0]; nn[a] = s * .707; nn[u] = t * .707; const g = cross(sub(R[1], R[0]), sub(R[2], R[0])); if (g[0] * nn[0] + g[1] * nn[1] + g[2] * nn[2] < 0) R = [R[1], R[0], R[3], R[2]]; K.quad(R, nn, col, tex && K.rect(tex)); } }
