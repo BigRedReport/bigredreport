@@ -25,6 +25,7 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 ## Nouveautés
 
 - **Nouvelle bande-annonce officielle** (26 déc. 2026) : un survol des cartes rénovées, la nouvelle eau, 1995 et aujourd'hui côte à côte, les nouveaux véhicules et les modes supplémentaires. [À voir sur YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.12 :** cinq nouveaux circuits : Viêt Nam, Osaka, Suède, Maroc et Pérou.
 - **1.8.11 :** nouveau circuit sur l'eau, Venise, et points de contrôle plus larges à Rome, Londres et Paris.
 - **1.8.10 :** adversaires corrigés à Londres, Rome et Paris, hélicoptères plus stables et messages du chat modifiables ou supprimables.
 - **1.8.9 :** nouveaux tracés plus sinueux à Londres, Rome et Paris, et bosses adoucies au Brésil et en Argentine.
@@ -41,7 +42,7 @@ Toutes les nouveautés : [CHANGELOG.md](CHANGELOG.md)
 
 ## Fonctionnalités
 
-- **Le jeu original de 1995, reconstruit :** les 25 circuits et les 20 véhicules d'origine, plus six nouveaux circuits dans le même style (Brésil, Londres, Rome, Argentine, Paris et Venise), avec les adversaires enregistrés du jeu ; ou appuyez sur F2 pour lancer le RACING.EXE original dans un émulateur DOS intégré.
+- **Le jeu original de 1995, reconstruit :** les 25 circuits et les 20 véhicules d'origine, plus onze nouveaux circuits dans le même style (Brésil, Londres, Rome, Argentine, Paris, Venise, Viêt Nam, Osaka, Suède, Maroc et Pérou), avec les adversaires enregistrés du jeu ; ou appuyez sur F2 pour lancer le RACING.EXE original dans un émulateur DOS intégré.
 - **Graphismes :** toutes les cartes d'origine rénovées (sols, arbres, rochers, objets, bâtiments et paysage), éclairage moderne avec soleil et ombres, nouvelle eau avec vagues, écume et sillages, lave animée, néons qui éclairent le sol, fumée, poussière et dégâts visibles ; de 720p à 4K, avec écrans ultra-larges et toute fréquence.
 - **1995 ou aujourd'hui :** choisissez séparément l'aspect des sols, arbres, objets, bâtiments, paysages, véhicules, personnages et de la lumière, ou passez tout en 1995 avec un bouton.
 - **Heure et météo :** aube, midi, coucher de soleil ou nuit avec phares ; pluie, brouillard ou neige sur tous les circuits.

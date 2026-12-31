@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **New official trailer** (26 Dec 2026): a flight over the rebuilt maps, the new water, 1995 and today side by side, the new vehicles and the extra modes. [Watch it on YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.12:** five new tracks: Vietnam, Osaka, Sweden, Morocco and Peru.
 - **1.8.11:** new water track, Venice, and wider checkpoints in Rome, London and Paris.
 - **1.8.10:** rivals fixed in London, Rome and Paris, smoother helicopters, and chat messages you can edit or delete.
 - **1.8.9:** new, twistier layouts for London, Rome and Paris, and gentler bumps in Brazil and Argentina.
@@ -48,7 +49,7 @@ All release notes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 
-- **The original 1995 game, rebuilt:** all 25 tracks and the 20 original vehicles, plus six new tracks in the same style (Brazil, London, Rome, Argentina, Paris and Venice), with the original recorded AI rivals; or press F2 to run the original RACING.EXE in a built-in DOS emulator.
+- **The original 1995 game, rebuilt:** all 25 tracks and the 20 original vehicles, plus eleven new tracks in the same style (Brazil, London, Rome, Argentina, Paris, Venice, Vietnam, Osaka, Sweden, Morocco and Peru), with the original recorded AI rivals; or press F2 to run the original RACING.EXE in a built-in DOS emulator.
 - **Graphics:** every original map renewed (ground, trees, rocks, objects, buildings and scenery), modern lighting with sun and shadows, new water with waves, foam and wakes, animated lava, neon that lights up the ground, smoke, dust and visible damage; from 720p to 4K, with ultrawide support and any refresh rate.
 - **1995 or today:** choose separately how the ground, trees, objects, buildings, scenery, vehicles, characters and lighting look, or set everything to 1995 with one button.
 - **Time and weather:** dawn, midday, sunset or night with headlights; rain, fog or snow on every track.

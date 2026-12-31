@@ -25,6 +25,7 @@ Un port creato dai fan di **Big Red Racing** (Big Red Software, 1995) per i comp
 ## Novità
 
 - **Nuovo trailer ufficiale** (26 dic 2026): un volo sulle mappe rinnovate, la nuova acqua, il 1995 e oggi a confronto, i nuovi veicoli e le modalità extra. [Guardalo su YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.12:** cinque nuovi circuiti: Vietnam, Osaka, Svezia, Marocco e Perù.
 - **1.8.11:** nuovo circuito sull'acqua, Venezia, e checkpoint più larghi a Roma, Londra e Parigi.
 - **1.8.10:** avversari corretti a Londra, Roma e Parigi, elicotteri più fluidi e messaggi della chat che si possono modificare o eliminare.
 - **1.8.9:** nuovi tracciati più tortuosi a Londra, Roma e Parigi, e dossi più dolci in Brasile e Argentina.
@@ -41,7 +42,7 @@ Tutte le novità: [CHANGELOG.md](CHANGELOG.md)
 
 ## Caratteristiche
 
-- **Il gioco originale del 1995, ricostruito:** tutti i 25 circuiti e i 20 veicoli originali, più sei circuiti nuovi nello stesso stile (Brasile, Londra, Roma, Argentina, Parigi e Venezia), con gli avversari registrati del gioco; oppure premi F2 per avviare il RACING.EXE originale in un emulatore DOS integrato.
+- **Il gioco originale del 1995, ricostruito:** tutti i 25 circuiti e i 20 veicoli originali, più undici circuiti nuovi nello stesso stile (Brasile, Londra, Roma, Argentina, Parigi, Venezia, Vietnam, Osaka, Svezia, Marocco e Perù), con gli avversari registrati del gioco; oppure premi F2 per avviare il RACING.EXE originale in un emulatore DOS integrato.
 - **Grafica:** tutte le mappe originali rinnovate (terreni, alberi, rocce, oggetti, edifici e paesaggio), illuminazione moderna con sole e ombre, nuova acqua con onde, schiuma e scie, lava animata, neon che illuminano il terreno, fumo, polvere e danni visibili; da 720p a 4K, con schermi ultrawide e qualsiasi frequenza.
 - **1995 o oggi:** scegli separatamente l'aspetto di terreni, alberi, oggetti, edifici, paesaggio, veicoli, personaggi e luce, oppure porta tutto al 1995 con un pulsante.
 - **Ora e meteo:** alba, mezzogiorno, tramonto o notte con i fari; pioggia, nebbia o neve su ogni circuito.

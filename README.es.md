@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Nuevo tráiler oficial** (26 dic 2026): un vuelo por los mapas renovados, el agua nueva, 1995 y hoy frente a frente, los vehículos nuevos y los modos extra. [Míralo en YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.12:** cinco circuitos nuevos: Vietnam, Osaka, Suecia, Marruecos y Perú.
 - **1.8.11:** nuevo circuito de agua, Venecia, y controles más anchos en Roma, Londres y París.
 - **1.8.10:** rivales arreglados en Londres, Roma y París, helicópteros más suaves y mensajes del chat que se pueden editar o borrar.
 - **1.8.9:** trazados nuevos y con más curvas en Londres, Roma y París, y baches más suaves en Brasil y Argentina.
@@ -48,7 +49,7 @@ Todas las novedades: [NOTAS.md](NOTAS.md)
 
 ## Qué tiene
 
-- **El juego original de 1995, reconstruido:** los 25 circuitos y los 20 vehículos originales, más seis circuitos nuevos con el mismo estilo (Brasil, Londres, Roma, Argentina, París y Venecia), con los rivales grabados del juego; o pulsa F2 para jugar el RACING.EXE original en un emulador de DOS integrado.
+- **El juego original de 1995, reconstruido:** los 25 circuitos y los 20 vehículos originales, más once circuitos nuevos con el mismo estilo (Brasil, Londres, Roma, Argentina, París, Venecia, Vietnam, Osaka, Suecia, Marruecos y Perú), con los rivales grabados del juego; o pulsa F2 para jugar el RACING.EXE original en un emulador de DOS integrado.
 - **Gráficos:** todos los mapas originales renovados (suelos, árboles, rocas, objetos, edificios y paisaje), iluminación moderna con sol y sombras, agua nueva con olas, espuma y estelas, lava animada, neones que iluminan el suelo, humo, polvo y daños visibles; de 720p a 4K, con pantallas ultrapanorámicas y cualquier frecuencia.
 - **1995 o actual:** eliges por separado cómo se ven suelos, árboles, objetos, edificios, paisaje, vehículos, personajes y luz, o todo como en 1995 con un botón.
 - **Hora y clima:** amanecer, mediodía, atardecer o noche con faros; lluvia, niebla o nieve en todos los circuitos.

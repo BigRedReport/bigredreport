@@ -25,6 +25,7 @@ Ein von Fans erstellter Port von **Big Red Racing** (Big Red Software, 1995) fü
 ## Neuigkeiten
 
 - **Neuer offizieller Trailer** (26. Dez. 2026): ein Flug über die erneuerten Karten, das neue Wasser, 1995 und heute im direkten Vergleich, die neuen Fahrzeuge und die Zusatzmodi. [Auf YouTube ansehen](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.12:** fünf neue Strecken: Vietnam, Osaka, Schweden, Marokko und Peru.
 - **1.8.11:** neue Wasserstrecke Venedig und breitere Kontrollpunkte in Rom, London und Paris.
 - **1.8.10:** Gegner in London, Rom und Paris repariert, ruhigere Hubschrauber und Chatnachrichten, die man bearbeiten oder löschen kann.
 - **1.8.9:** neue, kurvenreichere Strecken in London, Rom und Paris sowie sanftere Bodenwellen in Brasilien und Argentinien.
@@ -41,7 +42,7 @@ Alle Neuigkeiten: [CHANGELOG.md](CHANGELOG.md)
 
 ## Funktionen
 
-- **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge, dazu sechs neue Strecken im selben Stil (Brasilien, London, Rom, Argentinien, Paris und Venedig), mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
+- **Das Originalspiel von 1995, neu gebaut:** alle 25 Strecken und die 20 Originalfahrzeuge, dazu elf neue Strecken im selben Stil (Brasilien, London, Rom, Argentinien, Paris, Venedig, Vietnam, Osaka, Schweden, Marokko und Peru), mit den aufgezeichneten Gegnern des Spiels; oder drücke F2, um die originale RACING.EXE in einem eingebauten DOS-Emulator zu starten.
 - **Grafik:** alle Originalkarten erneuert (Böden, Bäume, Felsen, Objekte, Gebäude und Landschaft), moderne Beleuchtung mit Sonne und Schatten, neues Wasser mit Wellen, Schaum und Kielwasser, animierte Lava, Neonlicht, das den Boden beleuchtet, Rauch, Staub und sichtbare Schäden; von 720p bis 4K, mit Ultrawide-Bildschirmen und jeder Bildwiederholrate.
 - **1995 oder heute:** wähle einzeln, wie Böden, Bäume, Objekte, Gebäude, Landschaft, Fahrzeuge, Figuren und Licht aussehen, oder stelle mit einem Knopf alles auf 1995.
 - **Tageszeit und Wetter:** Morgengrauen, Mittag, Sonnenuntergang oder Nacht mit Scheinwerfern; Regen, Nebel oder Schnee auf jeder Strecke.

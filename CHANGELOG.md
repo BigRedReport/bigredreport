@@ -8,6 +8,18 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.12**
+- Five new tracks:
+  - Vietnam (WATER6): floating market, palm-lined channel, rice fields, cave, lagoon, waterfall and gorge.
+  - Osaka (WATER5): the castle river, canals between buildings and the neon canal.
+  - Sweden (SNOW4): a polar night with northern lights, a village, a bridge over the icy river, forest and ski slopes.
+  - Morocco (DIRT5): esplanade, souk, Atlas village, dunes, palm grove and a ford below the kasbah.
+  - Peru (RUF5): main square, brick-house district, Inca citadel, rainbow mountain and jungle.
+- Sweden, Morocco and Peru have their own lighting. You see it with the time of day set to "Original"; any other choice overrides it.
+- Argentina: the start-line banner now appears.
+- Fixed some brick, adobe and concrete textures that looked wrong on the new tracks.
+- Online: everyone needs 1.8.12 to race on the new tracks.
+
 **What's new in 1.8.11**
 - New track: Venice (WATER4). Grand Canal, open basin and narrow canals with right-angle corners, eleven bridges, gondolas and a jump ramp. For the inflatable boat, the hovercraft and the jet ski.
 - Rome, London and Paris: wider checkpoints, most of them moved to straighter stretches. Rome's now have flags too.

@@ -7,6 +7,18 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.12**
+- Cinco circuitos nuevos:
+  - Vietnam (WATER6): mercado flotante, canal de palmeras, arrozales, cueva, laguna, cascada y desfiladero.
+  - Osaka (WATER5): río del castillo, canales entre edificios y el canal de los neones.
+  - Suecia (SNOW4): noche polar con aurora boreal, pueblo, puente sobre el río helado, bosque y pistas de esquí.
+  - Marruecos (DIRT5): explanada, zoco, pueblo del Atlas, dunas, palmeral y vado al pie de la kasbah.
+  - Perú (RUF5): plaza de armas, barrio de ladrillo, ciudadela inca, montaña de colores y selva.
+- Suecia, Marruecos y Perú tienen su propia luz. Se ve con la hora «Original»; si eliges otra hora, manda la tuya.
+- Argentina: ya sale la pancarta de la línea de salida.
+- Corregidas algunas texturas de ladrillo, adobe y hormigón que salían mal en los circuitos nuevos.
+- Online: para correr en los circuitos nuevos, todos los jugadores necesitan la 1.8.12.
+
 **Novedades de la 1.8.11**
 - Circuito nuevo: Venecia (WATER4). Gran Canal, dársena y canales estrechos con esquinas en ángulo recto, once puentes, góndolas y una rampa de salto. Para lancha, aerodeslizador y moto de agua.
 - Roma, Londres y París: controles más anchos y, casi todos, en tramos más rectos. En Roma, además, con banderas.
