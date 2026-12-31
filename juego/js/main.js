@@ -225,7 +225,7 @@
       if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('QUAD')) { const m = L.indexOf('ATV'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'QUAD'); }   // en los circuitos de tierra, también el quad (pequeño, con la física del jeep)
       if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');
       /* la moto de cross ya no sale en DIRT1-3: es del modo Motocross */   // y el Montés 4x4 (utilitario 4x4, con la física del jeep)
-      if (/^SNOW[123]$/i.test(id) && files.has('PLOUGH.VHC') && !L.includes('SNOWBIKE')) { const m = L.indexOf('PLOUGH'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'SNOWBIKE'); }   // en la nieve, también la moto de nieve (corre y reacciona como el quitanieves)
+      if (/^SNOW[1-4]$/i.test(id) && files.has('PLOUGH.VHC') && !L.includes('SNOWBIKE')) { const m = L.indexOf('PLOUGH'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'SNOWBIKE'); }   // en la nieve, también la moto de nieve (corre y reacciona como el quitanieves)
       if (/^RIG\d$/i.test(id) && files.has('JEEP.VHC') && !L.includes('DEFENSOR')) L.push('DEFENSOR');   // en las plataformas, también el Defensor (todoterreno clásico, con la física del jeep)
       if (/^WATER[1-6]$/i.test(id) && files.has('INFLATE.VHC') && !L.includes('JETSKI')) { const m = L.indexOf('INFLATE'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'JETSKI'); }   // en los ríos, también la moto de agua (con la física de la lancha) como otro principal
       { const m = L.findIndex(n => n === 'MINI' || n === 'CABMINI'); if (m >= 0 && !L.includes('MINIMO') && files.has('MINI.VHC')) L.splice(m + 1, 0, 'MINIMO'); }   // donde sale el Mini del juego, también el Mínimo 50 (Mini R50) como otro principal
@@ -2190,7 +2190,7 @@
     return { h, c, env };
   }
   function makeAtmos(level, sun, sky, grad) {
-    const { h, c, env } = pickAtmos(level); if (h === 'original' && c === 'despejado') return { h, c, A: { cloudK: env === 'MOON' ? 0 : 0.22, cloudC: [0.97, 0.97, 0.99], sunCol: [1, 0.9, 0.7] } };
+    const { h, c, env } = pickAtmos(level); const MA = h === 'original' && BRR.MAPAS && BRR.MAPAS[level] && BRR.MAPAS[level].ambiente; if (h === 'original' && c === 'despejado' && !MA) return { h, c, A: { cloudK: env === 'MOON' ? 0 : 0.22, cloudC: [0.97, 0.97, 0.99], sunCol: [1, 0.9, 0.7] } };
     const az = Math.atan2(sun[2], sun[0]), el = d => { const e = d * Math.PI / 180; return [Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e)]; };
     const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), mul = (a, k) => a.map(x => x * k);
     let A = { cloudK: 0.22, cloudC: [0.97, 0.97, 0.99], sunCol: [1, 0.9, 0.7], fogK: 1, wet: 0, night: 0, lights: false };
@@ -2201,8 +2201,9 @@
     if (h === 'dia') Object.assign(A, { L: el(58), zen: [0.24, 0.45, 0.82], hor: [0.7, 0.8, 0.93], skyC: [0.76, 0.83, 0.96], sunC: [1.12, 1.04, 0.94] });
     if (h === 'tarde') Object.assign(A, { L: el(7).map((x, i) => i === 1 ? x : -x), zen: [0.3, 0.3, 0.52], hor: [1, 0.56, 0.36], skyC: [0.68, 0.52, 0.56], sunC: [1.25, 0.62, 0.34], sunCol: [1, 0.52, 0.28], cloudC: [1, 0.66, 0.55] });
     if (h === 'noche') Object.assign(A, { L: el(38), zen: [0.012, 0.02, 0.06], hor: [0.05, 0.065, 0.12], skyC: [0.15, 0.17, 0.27], sunC: [0.24, 0.28, 0.42], gndC: [0.05, 0.05, 0.07], sunCol: [0.6, 0.65, 0.8], cloudC: [0.12, 0.13, 0.18], night: 1, lights: true });
+    if (MA) Object.assign(A, { ...MA, L: el(MA.sol) });   // mapas con su propia luz (la noche polar de Suecia)
     if (isDerbyLevel(level)) Object.assign(A, { skyC: [0.30, 0.33, 0.46], sunC: [0.52, 0.56, 0.74], gndC: [0.10, 0.10, 0.14] });   /* derbi: luna llena, para ver por dónde van las vigas */
-    const dark = h === 'noche' ? 0.35 : 1;
+    const dark = h === 'noche' ? 0.35 : MA ? 0.5 : 1;
     if (c === 'nublado') Object.assign(A, { cloudK: 0.82, sunC: mul(A.sunC, 0.55), skyC: mix(A.skyC, [0.7, 0.72, 0.75].map(x => x * dark), 0.5), zen: mix(A.zen, [0.55, 0.58, 0.62].map(x => x * dark), 0.65), hor: mix(A.hor, [0.72, 0.74, 0.77].map(x => x * dark), 0.6), cloudC: mix(A.cloudC, [0.78, 0.8, 0.83].map(x => x * dark), 0.6) });
     if (c === 'niebla') { const g = [0.74, 0.76, 0.78].map(x => x * dark); Object.assign(A, { cloudK: 0, fogK: 11, sunC: mul(A.sunC, 0.6), hor: mix(A.hor, g, 0.92), zen: mix(A.zen, g, 0.85), skyC: mix(A.skyC, g, 0.5), lights: true }); }
     if (c === 'lluvia') Object.assign(A, { cloudK: 0.95, fogK: 2.4, wet: 0.7, sunC: mul(A.sunC, 0.42), skyC: mix(A.skyC, [0.55, 0.58, 0.62].map(x => x * dark), 0.6), zen: mix(A.zen, [0.4, 0.42, 0.46].map(x => x * dark), 0.75), hor: mix(A.hor, [0.56, 0.58, 0.62].map(x => x * dark), 0.7), cloudC: [0.5, 0.52, 0.56].map(x => x * dark), rain: 1, lights: true });
