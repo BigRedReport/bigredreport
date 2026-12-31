@@ -48,7 +48,7 @@ Todas las novedades: [NOTAS.md](NOTAS.md)
 
 ## Qué tiene
 
-- **El juego original de 1995, reconstruido:** los 25 circuitos y los 20 vehículos originales, más cinco circuitos nuevos con el mismo estilo (Brasil, Londres, Roma, Argentina y París), con los rivales grabados del juego; o pulsa F2 para jugar el RACING.EXE original en un emulador de DOS integrado.
+- **El juego original de 1995, reconstruido:** los 25 circuitos y los 20 vehículos originales, más seis circuitos nuevos con el mismo estilo (Brasil, Londres, Roma, Argentina, París y Venecia), con los rivales grabados del juego; o pulsa F2 para jugar el RACING.EXE original en un emulador de DOS integrado.
 - **Gráficos:** todos los mapas originales renovados (suelos, árboles, rocas, objetos, edificios y paisaje), iluminación moderna con sol y sombras, agua nueva con olas, espuma y estelas, lava animada, neones que iluminan el suelo, humo, polvo y daños visibles; de 720p a 4K, con pantallas ultrapanorámicas y cualquier frecuencia.
 - **1995 o actual:** eliges por separado cómo se ven suelos, árboles, objetos, edificios, paisaje, vehículos, personajes y luz, o todo como en 1995 con un botón.
 - **Hora y clima:** amanecer, mediodía, atardecer o noche con faros; lluvia, niebla o nieve en todos los circuitos.

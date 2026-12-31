@@ -41,7 +41,7 @@ Tutte le novità: [CHANGELOG.md](CHANGELOG.md)
 
 ## Caratteristiche
 
-- **Il gioco originale del 1995, ricostruito:** tutti i 25 circuiti e i 20 veicoli originali, più cinque circuiti nuovi nello stesso stile (Brasile, Londra, Roma, Argentina e Parigi), con gli avversari registrati del gioco; oppure premi F2 per avviare il RACING.EXE originale in un emulatore DOS integrato.
+- **Il gioco originale del 1995, ricostruito:** tutti i 25 circuiti e i 20 veicoli originali, più sei circuiti nuovi nello stesso stile (Brasile, Londra, Roma, Argentina, Parigi e Venezia), con gli avversari registrati del gioco; oppure premi F2 per avviare il RACING.EXE originale in un emulatore DOS integrato.
 - **Grafica:** tutte le mappe originali rinnovate (terreni, alberi, rocce, oggetti, edifici e paesaggio), illuminazione moderna con sole e ombre, nuova acqua con onde, schiuma e scie, lava animata, neon che illuminano il terreno, fumo, polvere e danni visibili; da 720p a 4K, con schermi ultrawide e qualsiasi frequenza.
 - **1995 o oggi:** scegli separatamente l'aspetto di terreni, alberi, oggetti, edifici, paesaggio, veicoli, personaggi e luce, oppure porta tutto al 1995 con un pulsante.
 - **Ora e meteo:** alba, mezzogiorno, tramonto o notte con i fari; pioggia, nebbia o neve su ogni circuito.

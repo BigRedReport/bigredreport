@@ -48,7 +48,7 @@ All release notes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 
-- **The original 1995 game, rebuilt:** all 25 tracks and the 20 original vehicles, plus five new tracks in the same style (Brazil, London, Rome, Argentina and Paris), with the original recorded AI rivals; or press F2 to run the original RACING.EXE in a built-in DOS emulator.
+- **The original 1995 game, rebuilt:** all 25 tracks and the 20 original vehicles, plus six new tracks in the same style (Brazil, London, Rome, Argentina, Paris and Venice), with the original recorded AI rivals; or press F2 to run the original RACING.EXE in a built-in DOS emulator.
 - **Graphics:** every original map renewed (ground, trees, rocks, objects, buildings and scenery), modern lighting with sun and shadows, new water with waves, foam and wakes, animated lava, neon that lights up the ground, smoke, dust and visible damage; from 720p to 4K, with ultrawide support and any refresh rate.
 - **1995 or today:** choose separately how the ground, trees, objects, buildings, scenery, vehicles, characters and lighting look, or set everything to 1995 with one button.
 - **Time and weather:** dawn, midday, sunset or night with headlights; rain, fog or snow on every track.
