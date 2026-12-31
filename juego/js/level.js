@@ -350,7 +350,7 @@
       const name = names[dat[i]]; if (!name) continue;
       if (name === 'CHECKP') {   // puerta de control: byte19 = número (+0x80 último), byte21 = índice del recorrido hacia el siguiente
         const ox = dv.getInt32(i + 1, true), oy = dv.getInt32(i + 5, true), oz = dv.getInt32(i + 9, true), a = dv.getUint16(i + 15, true) * 2 * Math.PI / 65536;
-        checkpoints.push({ num: dat[i + 19] & 0x7f, last: !!(dat[i + 19] & 0x80), c: BRR.toGL(ox, oy, oz), ax: [Math.cos(a), 0, Math.sin(a)], az: [Math.sin(a), 0, -Math.cos(a)], hw: 2048 * S });
+        checkpoints.push({ num: dat[i + 19] & 0x7f, last: !!(dat[i + 19] & 0x80), c: BRR.toGL(ox, oy, oz), ax: [Math.cos(a), 0, Math.sin(a)], az: [Math.sin(a), 0, -Math.cos(a)], hw: ((BRR.MAPAS || {})[level] || {}).anchoControl || 2048 * S });   // (Londres, Roma y París: más anchos, 48 m a cada lado; era fácil saltárselos al abrirse en una curva)
       }
       // byte 20 = clase del objeto: 0 sólido · 4 planta aplastable · 5 cono/señal derribable · 8 marcas de salida (se atraviesan)
       //          10 bandera · 40 baliza · 50 punto de control invisible · resto: sólido
@@ -387,12 +387,13 @@
       const decal = cls === 3 || cls === 7 || cls === 8, solid = !(decal || cls === 40);
       let xfm = xf;
       // pancarta de salida/control: se estira o encoge para llegar justo a sus dos postes
-      if (name === 'START' && !window.BRR_NOFIT) { const hm = Math.max(...m.verts.filter(Boolean).map(v => Math.abs(v[0]))); let xl = null, xr = null, lightL = false, lightR = false;
-        for (const q of posts) { const dx = q[0] - ox, dy = q[1] - oy, dz = q[2] - oz, lx = R[0][0] * dx + R[1][0] * dy + R[2][0] * dz, lz = R[0][2] * dx + R[1][2] * dy + R[2][2] * dz;
+      if (name === 'START' && !window.BRR_NOFIT) { const hm = Math.max(...m.verts.filter(Boolean).map(v => Math.abs(v[0]))); let xl = null, xr = null, zl = 0, zr = 0, lightL = false, lightR = false;
+        const soloP = [-1, 1].every(e => posts.some(q => { if (q[3]) return false; const dx = q[0] - ox, dy = q[1] - oy, dz = q[2] - oz, lx = (R[0][0] * dx + R[1][0] * dy + R[2][0] * dz) * e; return lx > 300 && lx < 1300 && Math.abs(R[0][2] * dx + R[1][2] * dy + R[2][2] * dz) < 100; }));   // si tiene sus propios postes, va a ellos y no a las torres de los semáforos que haya cerca (España)
+        for (const q of posts) { if (soloP && q[3]) continue; const dx = q[0] - ox, dy = q[1] - oy, dz = q[2] - oz, lx = R[0][0] * dx + R[1][0] * dy + R[2][0] * dz, lz = R[0][2] * dx + R[1][2] * dy + R[2][2] * dz;
           if (Math.abs(lz) > 300 || Math.abs(lx) < (files.brrCustom ? 100 : 300) || Math.abs(lx) > 2600) continue;
-          if (lx < 0 && (xl === null || lx > xl)) { xl = lx; lightL = q[3]; } if (lx > 0 && (xr === null || lx < xr)) { xr = lx; lightR = q[3]; } }
+          if (lx < 0 && (xl === null || lx > xl)) { xl = lx; zl = lz; lightL = q[3]; } if (lx > 0 && (xr === null || lx < xr)) { xr = lx; zr = lz; lightR = q[3]; } }
         if (window.BRR_FITDBG) window.BRR_FITDBG.push({ xl, xr, hm, lightL, lightR, ox, oz, P: posts.map(q => { const dx = q[0] - ox, dy = q[1] - oy, dz = q[2] - oz; return [R[0][0] * dx + R[1][0] * dy + R[2][0] * dz | 0, R[0][2] * dx + R[1][2] * dy + R[2][2] * dz | 0, q[3]]; }).filter(q => Math.abs(q[1]) < 1500 && Math.abs(q[0]) < 5000) });
-        if (xl !== null && xr !== null && hm > 0) { const cx = (xl + xr) / 2, sx0 = ((xr - xl) / 2 - (lightL && lightR ? -130 : 4)) / hm, own = files.brrCustom && sx0 < 1, sx = own ? sx0 : Math.max(1, sx0), yT = own ? Math.min(...m.verts.filter(Boolean).map(v => v[1])) : 0, sy = own ? Math.max(0.6, Math.min(1.2, sx0 * 2)) : 1;   /* entre semáforos: hasta dentro de las torres */ /* se estira hasta los postes, pero nunca se encoge (RIG3) */ /* en los circuitos propios sí se encoge: pistas estrechas (karts), la pancarta justa entre sus palos y colgada de arriba */ xfm = v => xf([cx + v[0] * sx, yT + (v[1] - yT) * sy, v[2]]); } }
+        if (xl !== null && xr !== null && hm > 0) { const cx = (xl + xr) / 2, zc = lightL && lightR ? (zl + zr) / 2 : 0, sx0 = ((xr - xl) / 2 - 4) / hm, own = files.brrCustom && sx0 < 1, sx = own ? sx0 : Math.max(1, sx0), yT = own ? Math.min(...m.verts.filter(Boolean).map(v => v[1])) : 0, sy = own ? Math.max(0.6, Math.min(1.2, sx0 * 2)) : 1;   /* entre semáforos: acaba en el centro de cada torre (antes se pasaba y asomaba por el otro lado) y en su misma línea (en Italia quedaba 4 m por delante) */ /* se estira hasta los postes, pero nunca se encoge (RIG3) */ /* en los circuitos propios sí se encoge: pistas estrechas (karts), la pancarta justa entre sus palos y colgada de arriba */ xfm = v => xf([cx + v[0] * sx, yT + (v[1] - yT) * sy, v[2] + zc]); } }
       if (decal) { const ys = m.verts.filter(Boolean).map(v => v[1]), flat = ys.length && Math.max(...ys) - Math.min(...ys) < 24;
         decalN++; const lift = 0.02;   // pegadas al suelo (antes flotaban hasta 25 cm); el orden de pintado del original va por capas de profundidad (decLay)
         const g0 = groundAt(ox, oz); if (flat && Math.abs(-oy * S - g0) < 2.5) xfm = v => { const g = xf(v), wx = ox + R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], wz = oz + R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2];

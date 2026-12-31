@@ -28,7 +28,7 @@
   const cotas = { b0: 8, b1: 12.5 };
   BRR.MAPAS.CITY5 = { rec: 'CITY5B', base: 'CITY2', ciudad: 1, nombre: { es: 'Londres', en: 'London', fr: 'Londres', de: 'London', it: 'Londra', pt: 'Londres' }, dif: 2, globo: [-.12, 51.5], musica: 'CITY1', voz: 'DIRT2', serie: 0, coches: ['MINI', 'CABMINI', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 4600,
     texto: 'Del puente del reloj a la plaza de las luces, banderas en la calle curva y un salto sobre el puente levadizo.',
-    luz: 'light &5800,-&1C00', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .17, .34, .50, .66, .86], relieve, roca: 9,
+    luz: 'light &5800,-&1C00', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .188, .384, .538, .711, .825], anchoControl: 48, relieve, roca: 9,
     trae: [['CITY1', ['LAMPOST', 'ST_POSTS']], ['DIRT2', ['FONEBOX', 'FLAG']], ['CITY4', ['MSIGN3', 'PLANT']], ['DIRT3', ['TYRES']]],
     tono: { g: [[92, 128, 30], [78, 112, 20], [108, 146, 44], [64, 98, 14]], d: [[60, 60, 60], [54, 54, 54], [68, 68, 68], [47, 47, 47]], s: [[196, 172, 124], [182, 158, 110], [210, 188, 142], [160, 136, 92]], w: [[44, 78, 92], [34, 64, 78], [66, 104, 116], [130, 160, 166]], r: [[118, 110, 98], [98, 92, 82], [138, 130, 116], [68, 62, 56]], b: [[148, 142, 132], [134, 128, 120], [160, 154, 144], [98, 92, 86]] },
     suelo: { g: [.15, .25, .075], d: [.105, .105, .112], s: [.62, .50, .33], w: [.045, .13, .16], r: [.34, .31, .27], b: [.42, .395, .36] },

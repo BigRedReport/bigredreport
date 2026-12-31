@@ -18,7 +18,7 @@
   BRR.MAPAS.CITY7 = { rec: 'CITY7B', base: 'CITY2', ciudad: 1, nombre: { es: 'París', en: 'Paris', fr: 'Paris', de: 'Paris', it: 'Parigi', pt: 'Paris' }, dif: 2, globo: [2.35, 48.86], musica: 'CITY1', voz: 'RUF3', sinIntro: 1, serie: 3, coches: ['MINI', 'BEETLE', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 5200,
     pares: ['gd', 'gs', 'gw', 'gr', 'gb', 'ds', 'dw', 'dr', 'db', 'rw', 'rb', 'sb'],
     texto: 'Por dentro del arco, bajo la torre y de un salto sobre el Sena, hasta la colina de los pintores.',
-    luz: 'light &3200,-&2000', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .17, .34, .50, .68, .85], relieve, roca: .9,
+    luz: 'light &3200,-&2000', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .21, .307, .514, .68, .845], anchoControl: 48, relieve, roca: .9,
     trae: [['CITY1', ['LAMPOST', 'ST_POSTS']], ['CITY4', ['PLANT']], ['DIRT2', ['FLAG']]],
     tono: { g: [[82, 124, 54], [66, 106, 42], [100, 142, 68], [50, 84, 32]], d: [[62, 62, 64], [56, 56, 58], [70, 70, 72], [49, 49, 51]], s: [[204, 180, 140], [190, 164, 124], [218, 196, 158], [168, 142, 104]], w: [[52, 86, 92], [42, 72, 80], [82, 118, 120], [150, 172, 168]], r: [[150, 142, 128], [130, 122, 108], [172, 164, 148], [96, 90, 80]], b: [[166, 160, 150], [152, 146, 136], [182, 176, 166], [110, 104, 96]] },
     suelo: { g: [.16, .25, .075], d: [.105, .105, .11], s: [.60, .49, .335], w: [.075, .165, .18], r: [.44, .41, .35], b: [.44, .42, .38] },
