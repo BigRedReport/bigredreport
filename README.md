@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **New official trailer** (26 Dec 2026): a flight over the rebuilt maps, the new water, 1995 and today side by side, the new vehicles and the extra modes. [Watch it on YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.11:** new water track, Venice, and wider checkpoints in Rome, London and Paris.
 - **1.8.10:** rivals fixed in London, Rome and Paris, smoother helicopters, and chat messages you can edit or delete.
 - **1.8.9:** new, twistier layouts for London, Rome and Paris, and gentler bumps in Brazil and Argentina.
 - **1.8.8:** six more tracks (San Francisco, Brazil, London, Rome, Argentina and Paris) and a new options menu.

@@ -8,6 +8,12 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.11**
+- New track: Venice (WATER4). Grand Canal, open basin and narrow canals with right-angle corners, eleven bridges, gondolas and a jump ramp. For the inflatable boat, the hovercraft and the jet ski.
+- Rome, London and Paris: wider checkpoints, most of them moved to straighter stretches. Rome's now have flags too.
+- Finish-line banners now hang properly from their towers or posts on the tracks where they stuck out, floated or fell short.
+- Online: everyone needs 1.8.11 to race in Venice, London, Rome or Paris.
+
 **What's new in 1.8.10**
 - London, Rome and Paris: rivals now follow the new layout on computers that had already raced the old one.
 - Rome: rivals take the chicane at the arch, which is now wider.

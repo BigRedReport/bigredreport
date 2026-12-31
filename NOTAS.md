@@ -7,6 +7,12 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.11**
+- Circuito nuevo: Venecia (WATER4). Gran Canal, dársena y canales estrechos con esquinas en ángulo recto, once puentes, góndolas y una rampa de salto. Para lancha, aerodeslizador y moto de agua.
+- Roma, Londres y París: controles más anchos y, casi todos, en tramos más rectos. En Roma, además, con banderas.
+- Pancartas de meta bien colgadas de sus torres o postes en los circuitos donde sobresalían, flotaban o no llegaban.
+- Online: para correr en Venecia, Londres, Roma o París, todos los jugadores necesitan la 1.8.11.
+
 **Novedades de la 1.8.10**
 - Londres, Roma y París: los rivales ya siguen el trazado nuevo también en los ordenadores donde se había corrido con el antiguo.
 - Roma: los rivales hacen la chicane del arco, que ahora es más ancho.

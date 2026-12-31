@@ -25,6 +25,7 @@ Um port criado por fãs de **Big Red Racing** (Big Red Software, 1995) para comp
 ## Novidades
 
 - **Novo trailer oficial** (26 dez 2026): um voo pelos mapas renovados, a nova água, 1995 e hoje lado a lado, os novos veículos e os modos extra. [Vê-o no YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.11:** novo circuito de água, Veneza, e pontos de controlo mais largos em Roma, Londres e Paris.
 - **1.8.10:** rivais corrigidos em Londres, Roma e Paris, helicópteros mais suaves e mensagens do chat que se podem editar ou apagar.
 - **1.8.9:** novos traçados com mais curvas em Londres, Roma e Paris, e lombas mais suaves no Brasil e na Argentina.
 - **1.8.8:** mais seis circuitos (San Francisco, Brasil, Londres, Roma, Argentina e Paris) e um novo menu de opções.
