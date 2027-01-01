@@ -27,7 +27,7 @@
     if (abs(x - CAT.x - 8 * sin(n / 60)) < 64 - (n - B) * .15 && n >= B + 7 && n < B + 260) { h = 43.5; m = 'w'; }
     return { h, m }; };
 
-  BRR.MAPAS.RUF4 = { base: 'RUF2', nombre: { es: 'Argentina', en: 'Argentina', fr: 'Argentine', de: 'Argentinien', it: 'Argentina', pt: 'Argentina' }, dif: 3, globo: [-68.5, -38], musica: 'RUF1', voz: 'RUF1', serie: 2, coches: ['JCB', 'CAT', 'FEHELI'], vueltas: 3, parrilla: 18, roca: .8,
+  BRR.MAPAS.RUF4 = { base: 'RUF2', nombre: { es: 'Argentina', en: 'Argentina', fr: 'Argentine', de: 'Argentinien', it: 'Argentina', pt: 'Argentina' }, dif: 3, globo: [-68.5, -38], musica: 'RUF1', voz: 'RUF1', serie: 2, coches: ['JCB', 'CAT', 'FEHELI'], vueltas: 2, parrilla: 18, roca: .8,
     texto: 'De la estepa a lo alto de los Andes, junto al glaciar y bajo las cataratas del Iguazú.',
     luz: 'light &3000,-&2200', salida: /^(S_LINES|S_GRID|S_LIGHTS|START2?|ST_POSTS|HAYBALE)$/, controles: [0, .17, .34, .50, .68, .86], anchoControl: 34, relieve,
     trae: [['CHOPPER3', ['PALM_0', 'PALM_1', 'PLANT', 'PLANT2']], ['CITY4', ['SHEEP']], ['DIRT3', ['TYRES', 'FENCE']], ['DIRT2', ['FLAG']]],
