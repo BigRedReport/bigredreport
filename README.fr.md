@@ -25,6 +25,7 @@ Un portage créé par des fans de **Big Red Racing** (Big Red Software, 1995) po
 ## Nouveautés
 
 - **Nouvelle bande-annonce officielle** (26 déc. 2026) : un survol des cartes rénovées, la nouvelle eau, 1995 et aujourd'hui côte à côte, les nouveaux véhicules et les modes supplémentaires. [À voir sur YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.14 :** le contre-la-montre compte de nouveau le premier tour sur les nouvelles cartes, et les courses du championnat sont réparties équitablement entre les séries.
 - **1.8.13 :** départs refaits, adversaires qui passent le pont en Suède, polonais et néerlandais, nouvelles couvertures et un petit sondage.
 - **1.8.12 :** cinq nouveaux circuits : Viêt Nam, Osaka, Suède, Maroc et Pérou.
 - **1.8.11 :** nouveau circuit sur l'eau, Venise, et points de contrôle plus larges à Rome, Londres et Paris.

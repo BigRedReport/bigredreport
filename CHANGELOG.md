@@ -8,6 +8,11 @@ Playable port of Big Red Racing (1995). You need your original copy of the game 
 - **Android:** `BigRedReport-Android.apk` → open it on your phone and install it (Android will ask you to allow apps from this source).
 - **Browser:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html or `BigRedRacing_port.zip`.
 
+**What's new in 1.8.14**
+- Time trial: on the new maps the first lap did not count, because you started already past the finish line. You now always start before it and every checkpoint counts.
+- Championship: races are spread evenly, five per series and six in the last one, which still ends on the Moon.
+- Moon: the arrow boards now point the way the corner goes.
+
 **What's new in 1.8.13**
 - Starts redone on every track with a painted finish line:
   - Crisp grid boxes on the ground, one for each car in the race.

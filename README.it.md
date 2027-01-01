@@ -25,6 +25,7 @@ Un port creato dai fan di **Big Red Racing** (Big Red Software, 1995) per i comp
 ## Novità
 
 - **Nuovo trailer ufficiale** (26 dic 2026): un volo sulle mappe rinnovate, la nuova acqua, il 1995 e oggi a confronto, i nuovi veicoli e le modalità extra. [Guardalo su YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.14:** la prova a tempo conta di nuovo il primo giro nelle mappe nuove e le gare del campionato sono distribuite in modo uniforme tra le serie.
 - **1.8.13:** partenze rifatte, avversari che attraversano il ponte in Svezia, polacco e olandese, nuove copertine e un breve sondaggio.
 - **1.8.12:** cinque nuovi circuiti: Vietnam, Osaka, Svezia, Marocco e Perù.
 - **1.8.11:** nuovo circuito sull'acqua, Venezia, e checkpoint più larghi a Roma, Londra e Parigi.

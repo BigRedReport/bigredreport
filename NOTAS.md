@@ -7,6 +7,11 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.14**
+- Contrarreloj: en los mapas nuevos la primera vuelta no contaba, porque se salía ya pasada la meta. Ahora se sale siempre antes de la meta y cuentan todos los controles.
+- Campeonato: las carreras están repartidas por igual, cinco por serie y seis en la última, que sigue acabando en la Luna.
+- Luna: los paneles de flecha ya apuntan hacia el lado de la curva.
+
 **Novedades de la 1.8.13**
 - Salidas rehechas en todos los circuitos con línea de meta pintada:
   - Cajones nítidos en el suelo, uno por cada coche que corre.

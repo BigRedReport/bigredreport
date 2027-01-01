@@ -25,6 +25,7 @@ Ein von Fans erstellter Port von **Big Red Racing** (Big Red Software, 1995) fü
 ## Neuigkeiten
 
 - **Neuer offizieller Trailer** (26. Dez. 2026): ein Flug über die erneuerten Karten, das neue Wasser, 1995 und heute im direkten Vergleich, die neuen Fahrzeuge und die Zusatzmodi. [Auf YouTube ansehen](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.14:** Im Zeitfahren zählt die erste Runde auf den neuen Karten wieder, und die Rennen der Meisterschaft sind gleichmäßig auf die Serien verteilt.
 - **1.8.13:** überarbeitete Starts, Gegner fahren in Schweden über die Brücke, Polnisch und Niederländisch, neue Titelbilder und eine kurze Umfrage.
 - **1.8.12:** fünf neue Strecken: Vietnam, Osaka, Schweden, Marokko und Peru.
 - **1.8.11:** neue Wasserstrecke Venedig und breitere Kontrollpunkte in Rom, London und Paris.

@@ -25,6 +25,7 @@ Port de fans de **Big Red Racing** (Big Red Software, 1995) para ordenadores mod
 ## Novedades
 
 - **Nuevo tráiler oficial** (26 dic 2026): un vuelo por los mapas renovados, el agua nueva, 1995 y hoy frente a frente, los vehículos nuevos y los modos extra. [Míralo en YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.14:** la contrarreloj vuelve a contar la primera vuelta en los mapas nuevos y el campeonato reparte por igual las carreras entre las series.
 - **1.8.13:** salidas rehechas, rivales que cruzan el puente de Suecia, polaco y neerlandés, portadas nuevas y una encuesta corta.
 - **1.8.12:** cinco circuitos nuevos: Vietnam, Osaka, Suecia, Marruecos y Perú.
 - **1.8.11:** nuevo circuito de agua, Venecia, y controles más anchos en Roma, Londres y París.

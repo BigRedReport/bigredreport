@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **New official trailer** (26 Dec 2026): a flight over the rebuilt maps, the new water, 1995 and today side by side, the new vehicles and the extra modes. [Watch it on YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.14:** time trial counts the first lap again on the new maps, and the championship has the same number of races in every series.
 - **1.8.13:** redone starts, rivals that cross the bridge in Sweden, Polish and Dutch, new covers and a short survey.
 - **1.8.12:** five new tracks: Vietnam, Osaka, Sweden, Morocco and Peru.
 - **1.8.11:** new water track, Venice, and wider checkpoints in Rome, London and Paris.
