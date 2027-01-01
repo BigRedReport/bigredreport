@@ -134,6 +134,8 @@
       for (const it of R.items) { const m = /vote\/([^/]+)\/([^/]+)$/.exec(it.t), j = parse(it.p); if (!m || !j || typeof j.v !== 'number') continue; const k = m[1] + '|' + m[2], o = last.get(k); if (!o || (j.t || 0) > (o.t || 0)) last.set(k, { id: m[1], pid: m[2], v: Math.sign(j.v), t: j.t || 0 }); }
       const out = new Map(); for (const r of last.values()) { let o = out.get(r.id); if (!o) out.set(r.id, o = { up: 0, down: 0, mine: 0 }); if (r.v > 0) o.up++; else if (r.v < 0) o.down++; if (r.pid === ID) o.mine = r.v; }
       return out; },
+    // encuesta (encuesta.js): anónima, en enc/NÚMERO/CLAVE; la clave es un número al azar solo para esto (no es el ID del piloto)
+    async encPut(n, rid, A) { return /^[a-z0-9]{10}$/.test(rid) ? pubAll(T + 'enc/' + (n | 0) + '/' + rid, JSON.stringify({ a: A, t: Date.now() }), true) : 0; },
     async trackGet(id) { if (!/^[a-z0-9\-_]{3,40}$/i.test(id)) return null; const R = await readAll(T + 'trk/' + id, 5000); let best = null;
       for (const it of R.items) { const j = parse(it.p); if (j && j.brr === 'track' && (!best || (j.rev | 0) > (best.rev | 0))) best = j; }
       if (!best) try { const r = await fetch(SITE + 'datos/circuitos/' + id + '.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && j.brr === 'track') best = j; } } catch (e) { }

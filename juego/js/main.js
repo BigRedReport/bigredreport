@@ -675,14 +675,17 @@
   let view = 'home', qmode = 'quick', ttMode = false, freeMode = false, kjLibre = false, driftMode = false, driftNet = null;
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
+  let nuevoHoy = false, encPend = false; const navRoot0 = () => ['askdlg', 'padkb', 'namedlg', 'bienv'].some(i => document.getElementById(i)) || !$('optpanel').hidden;
+  if ($('o_encu')) $('o_encu').onclick = () => { sfx('BEEP4'); BRR.encuesta.abrir(navFocus); };
   function askName() {
-    if (opt.netName && opt.bienv !== BIENV) welcome();   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
+    if (opt.netName && opt.bienv === BIENV && !nuevoHoy && BRR.encuesta) { if (!BRR.encuesta.vista()) { if (state === 'menu' && !navRoot0()) BRR.encuesta.abrir(navFocus); } else if (!encPend) { encPend = true; BRR.encuesta.pendiente(); } }   // después de actualizar: la encuesta, una sola vez (a quien juega por primera vez, otro día)
+    if (opt.netName && opt.bienv !== BIENV) { nuevoHoy = true; welcome(); }   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
     const d = document.createElement('div'); d.id = 'namedlg'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     d.innerHTML = '<div style="background:#16181d;border:1px solid #3a3f4a;border-radius:12px;padding:22px;max-width:380px;width:100%;color:#eee;font-family:inherit"><h3 style="margin:0 0 8px">¿Cómo te llamas?</h3><p class="small" style="margin:0 0 14px;opacity:.8">Tu nombre de piloto sale en el chat, en las partidas online y en las clasificaciones. Lo puedes cambiar luego en tu perfil.</p><input id="namedlg_i" class="inp" maxlength="20" style="width:100%;box-sizing:border-box;font-size:18px"><div style="text-align:right;margin-top:14px"><button id="namedlg_ok" class="hbtn small2" style="width:auto">Aceptar</button></div></div>';
     document.body.appendChild(d); const i = $('namedlg_i'), ok = $('namedlg_ok'); i.value = sug; setTimeout(() => { i.focus(); i.select(); }, 50);
-    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
+    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; nuevoHoy = true; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
     ok.onclick = done; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); };
   }
   // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
@@ -1056,7 +1059,7 @@
   const NAV_CLOSE = { picker: 'pk_cancel', gpm: 'gp_close', comm: 'cm_close', rplist: 'rpl_close', friends: 'fr_close', garage: 'gr_close', reto: 'rt_close', donate: 'dn_close' };   // ventanas encima del menú y el botón que las cierra
   const navOver = () => Object.keys(NAV_CLOSE).find(id => $(id) && !$(id).hidden);
   function navRoot() {
-    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv']) if (document.getElementById(id)) return document.getElementById(id);
+    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv', 'encu']) if (document.getElementById(id)) return document.getElementById(id);
     if (photo && !$('photo').hidden) return null;
     if (!$('optpanel').hidden) return $('optpanel');
     { const id = navOver(); if (id) return $(id); }
@@ -1106,7 +1109,7 @@
   function ask(q) { return new Promise(ok => { const d = document.createElement('div'); d.id = 'askdlg'; d.innerHTML = '<div class="card"><p style="margin:0 0 16px;font-size:17px"></p><div class="grid2"><button class="main" data-r="1">Sí</button><button data-r="0">No</button></div></div>'; d.querySelector('p').textContent = q;
     const back = document.activeElement; d.end = r => { d.remove(); if (back && back.isConnected) navFocus(back); ok(r); }; d.onclick = e => { const b = e.target.closest('button'); if (b) d.end(b.dataset.r === '1'); }; document.body.appendChild(d); navFocus(d.querySelector('[data-r="0"]')); }); }
   function navBack() {
-    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } }
+    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } if ($('encu')) { $('encu').atras(); return; } }
     if (!$('optpanel').hidden) { $('optpanel').hidden = true; sfx('BEEP2'); navFocusFirst(navRoot()); return; }
     { const id = navOver(); if (id) { $(NAV_CLOSE[id]).click(); return; } }
     if (!$('vehpick').hidden) { $('vp_back').click(); return; }
@@ -1982,7 +1985,7 @@
     store[w.a] = list.filter(x => x != null); save(); applyBindings(); kWait = null; renderKeys();
   }
   /* menú: Esc hace lo mismo que el botón «Volver» (o «Cerrar») visible de la ventana que esté por encima */
-  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || state !== 'menu' || kWait) return;
+  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || state !== 'menu' || kWait) return; if ($('encu')) { e.preventDefault(); $('encu').atras(); return; }
     const vis = el => el && !el.hidden && !el.disabled && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
     const B = [...document.querySelectorAll('button')].filter(b => vis(b) && (/^◀/.test(b.textContent.trim()) || /_(back|close)$/.test(b.id) || b.dataset.go === 'back' || b.textContent.trim() === 'Cerrar' || (b.classList.contains('optbtn') && b.classList.contains('main'))));
     if (B.length) { e.preventDefault(); B[B.length - 1].click(); } });
