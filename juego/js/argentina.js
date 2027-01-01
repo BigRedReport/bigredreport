@@ -29,7 +29,7 @@
 
   BRR.MAPAS.RUF4 = { base: 'RUF2', nombre: { es: 'Argentina', en: 'Argentina', fr: 'Argentine', de: 'Argentinien', it: 'Argentina', pt: 'Argentina' }, dif: 3, globo: [-68.5, -38], musica: 'RUF1', voz: 'RUF1', serie: 2, coches: ['JCB', 'CAT', 'FEHELI'], vueltas: 3, parrilla: 18, roca: .8,
     texto: 'De la estepa a lo alto de los Andes, junto al glaciar y bajo las cataratas del Iguazú.',
-    luz: 'light &3000,-&2200', salida: /^(S_LINES|S_GRID|S_LIGHTS|START2?|ST_POSTS|HAYBALE)$/, controles: [0, .17, .34, .50, .68, .86], relieve,
+    luz: 'light &3000,-&2200', salida: /^(S_LINES|S_GRID|S_LIGHTS|START2?|ST_POSTS|HAYBALE)$/, controles: [0, .17, .34, .50, .68, .86], anchoControl: 34, relieve,
     trae: [['CHOPPER3', ['PALM_0', 'PALM_1', 'PLANT', 'PLANT2']], ['CITY4', ['SHEEP']], ['DIRT3', ['TYRES', 'FENCE']], ['DIRT2', ['FLAG']]],
     tono: { g: [[140, 124, 56], [122, 106, 44], [160, 144, 74], [96, 82, 34]], d: [[128, 86, 54], [112, 72, 44], [146, 102, 68], [90, 56, 34]], s: [[196, 172, 134], [180, 154, 116], [212, 190, 154], [154, 130, 96]], w: [[36, 124, 140], [26, 104, 122], [70, 154, 166], [170, 214, 218]], r: [[152, 116, 84], [130, 96, 68], [174, 138, 104], [92, 66, 48]], b: [[236, 240, 246], [224, 232, 242], [248, 250, 252], [204, 216, 232]] },
     suelo: { g: [.225, .215, .068], d: [.31, .165, .085], s: [.52, .41, .275], w: [.05, .32, .36], r: [.40, .25, .155], b: [.84, .89, .95] },

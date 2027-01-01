@@ -633,6 +633,7 @@
       }
       // seguro: si en 7 s (12 si lo está viendo alguien) no ha salido de un círculo de 6 m, se recoloca (a veces iba adelante y atrás en el mismo agujero sin contar como atascado)
       if (race.phase === 'race') { if (!this.pinP || Math.hypot(car.p[0] - this.pinP[0], car.p[2] - this.pinP[2]) > 6) { this.pinP = car.p.slice(); this.pinT = 0; } else if ((this.pinT += dt) > (hidden ? 7 : 12)) { this.pinP = null; this.recover(s); this.fails = 0; this.revT = 0; } }
+      if (car.lvl.tablero && race.phase === 'race') { const y = car.lvl.tablero(car.p[0], car.p[2], 30); if (y != null && car.p[1] < y - 2.5) { if ((this.caido = (this.caido || 0) + dt) > 1.2) { this.caido = 0; this.recover(s); this.fails = 0; this.revT = 0; } } else this.caido = 0; }   // se ha caído del puente: otra vez arriba
       const lat = Math.hypot(car.p[0] - here.p[0], car.p[2] - here.p[2]);
       this.offT = lat > here.w * 0.75 + 12 ? this.offT + dt : 0;
       if (this.offT > (hidden ? 4 : 14)) { this.recover(s); this.offT = 0; }

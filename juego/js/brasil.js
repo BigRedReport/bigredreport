@@ -38,7 +38,7 @@
 
   BRR.MAPAS.DIRT4 = { base: 'DIRT2', nombre: { es: 'Brasil', en: 'Brazil', fr: 'Brésil', de: 'Brasilien', it: 'Brasile', pt: 'Brasil' }, dif: 2, ritmo: { ATV: 2.6, JEEP: 1.14 }, globo: [-43.2, -22.9], musica: 'DIRT3', serie: 1, coches: ['JEEP', 'ATV', 'FEHELI'], vueltas: 3, parrilla: 18, roca: 1.15,
     texto: 'De la playa a las casas de la ladera, un salto a la selva y un chapuzón bajo las cataratas.',
-    luz: 'light &2800,-&2400', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS|BAY_ROOF|BAY_POLE|HAYBALE|TELEPOLE)$/, controles: [0, .17, .34, .50, .68, .86], relieve,
+    luz: 'light &2800,-&2400', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS|BAY_ROOF|BAY_POLE|HAYBALE|TELEPOLE)$/, controles: [0, .17, .34, .50, .68, .86], anchoControl: 34, relieve,
     trae: [['CHOPPER3', ['PALM_0', 'PALM_1', 'PALM_2', 'PLANT', 'PLANT2']], ['DIRT3', ['TYRES', 'CONE2']]],
     // colores del suelo (los de la paleta que más se parezcan): claro, medio, oscuro… de cada tipo
     tono: { g: [[74, 118, 24], [58, 98, 14], [92, 138, 34], [42, 76, 10]], d: [[160, 84, 56], [142, 72, 46], [176, 98, 68], [118, 58, 34]], s: [[238, 208, 150], [226, 192, 130], [250, 226, 176], [206, 168, 108]], w: [[18, 122, 160], [12, 100, 140], [48, 150, 184], [150, 214, 224]], r: [[126, 112, 98], [104, 92, 80], [150, 136, 120], [70, 62, 54]], b: [[150, 140, 128], [130, 120, 110], [168, 158, 144], [84, 76, 70]] },
