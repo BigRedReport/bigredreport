@@ -26,7 +26,7 @@
     return { h, m }; };
 
   const cotas = { b0: 8, b1: 12.5 };
-  BRR.MAPAS.CITY5 = { rec: 'CITY5B', base: 'CITY2', ciudad: 1, nombre: { es: 'Londres', en: 'London', fr: 'Londres', de: 'London', it: 'Londra', pt: 'Londres', nl: 'Londen', pl: 'Londyn' }, dif: 2, globo: [-.12, 51.5], musica: 'CITY1', voz: 'DIRT2', serie: 0, coches: ['MINI', 'CABMINI', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 4600,
+  BRR.MAPAS.CITY5 = { rec: 'CITY5B', base: 'CITY2', ciudad: 1, nombre: { es: 'Londres', en: 'London', fr: 'Londres', de: 'London', it: 'Londra', pt: 'Londres', nl: 'Londen', pl: 'Londyn' }, dif: 2, globo: [-.12, 51.5], musica: 'CITY1', voz: 'DIRT2', coches: ['MINI', 'CABMINI', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 4600,
     texto: 'Del puente del reloj a la plaza de las luces, banderas en la calle curva y un salto sobre el puente levadizo.',
     luz: 'light &5800,-&1C00', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .188, .384, .538, .711, .825], anchoControl: 48, relieve, roca: 9,
     trae: [['CITY1', ['LAMPOST', 'ST_POSTS']], ['DIRT2', ['FONEBOX', 'FLAG']], ['CITY4', ['MSIGN3', 'PLANT']], ['DIRT3', ['TYRES']]],

@@ -22,7 +22,7 @@
     if (!pt) { if (dr < 0) return { h: hr, m: 'w' }; if (dr < 20) { h = mez(hr + .9, h, suave(dr, enPu ? 2 : 0, enPu ? 11 : 20)); if (dr < 5) m = 's'; } }
     return { h, m }; };
 
-  BRR.MAPAS.SNOW4 = { base: 'SNOW1', nombre: { es: 'Suecia', en: 'Sweden', fr: 'Suède', de: 'Schweden', it: 'Svezia', pt: 'Suécia', nl: 'Zweden', pl: 'Szwecja' }, dif: 3, reto: 158, ritmo: { SNOWCAT: 1.5, PLOUGH: 1.5, SNOWBIKE: 1.5 }, globo: [18.5, 65.5], musica: 'SNOW3', voz: 'SNOW1', serie: 2, coches: ['SNOWCAT', 'PLOUGH'], vueltas: 3, parrilla: 18, roca: 1.15,
+  BRR.MAPAS.SNOW4 = { base: 'SNOW1', nombre: { es: 'Suecia', en: 'Sweden', fr: 'Suède', de: 'Schweden', it: 'Svezia', pt: 'Suécia', nl: 'Zweden', pl: 'Szwecja' }, dif: 3, reto: 158, ritmo: { SNOWCAT: 1.5, PLOUGH: 1.5, SNOWBIKE: 1.5 }, globo: [18.5, 65.5], musica: 'SNOW3', voz: 'SNOW1', coches: ['SNOWCAT', 'PLOUGH'], vueltas: 3, parrilla: 18, roca: 1.15,
     texto: 'Noche de aurora boreal: del lago helado al pueblo, por el bosque hasta las pistas de esquí y vuelta por la iglesia.',
     ambiente: { sol: 32, zen: [.014, .035, .11], hor: [.10, .25, .32], skyC: [.40, .50, .74], sunC: [.44, .50, .70], gndC: [.22, .26, .36], sunCol: [.75, .85, 1], cloudC: [.16, .24, .32], cloudK: .12, night: .85, lights: true },
     luz: 'light &2400,-&2000', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .17, .33, .50, .67, .84], anchoControl: 34, relieve,

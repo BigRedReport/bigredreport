@@ -91,11 +91,11 @@
       const need = +((m[2].match(/need\s+(\d+)/) || [0, 1])[1]), use = [...m[2].matchAll(/use\s+(\w+)/g)].map(x => x[1]).filter(n => files.has(n + '.LEV'));
       if (use.length) F.series.push({ n: +m[1], need, use });
     }
-    /* San Francisco no salía en el campeonato de 1995: se corre al final de la serie 4 (la de dificultad media sin ninguna ciudad) */
-    if (files.has('CITY3.LEV') && F.series[3] && !F.series.some(s => s.use.includes('CITY3'))) F.series[3].use.push('CITY3');
     const pm = T.match(/network[\s\S]*?points\s+([\d,\s]+)/); F.points = pm ? pm[1].split(/[\s,]+/).filter(Boolean).map(Number) : [10, 5, 3, 2, 1, 0];
     // circuitos que no estén en TOURN.TXT (por si acaso)
-    /* mapas nuevos hechos aquí (brasil.js…) */ for (const id in BRR.MAPAS || {}) { const D = BRR.MAPAS[id]; if (!files.has(id + '.LEV')) continue; const M = F.tracks.find(t => t.id === D.musica); F.tracks.push({ id, glb: '', vie: '', intro: D.sinIntro ? 0 : (F.tracks.find(t => t.id === D.voz) || {}).intro || 0, music: M ? M.music : 0, planet: 0, lon: D.globo[0], lat: D.globo[1], nuevo: D }); if (F.series[D.serie]) F.series[D.serie].use.push(id); }
+    /* mapas nuevos hechos aquí (brasil.js…) */ for (const id in BRR.MAPAS || {}) { const D = BRR.MAPAS[id]; if (!files.has(id + '.LEV')) continue; const M = F.tracks.find(t => t.id === D.musica); F.tracks.push({ id, glb: '', vie: '', intro: D.sinIntro ? 0 : (F.tracks.find(t => t.id === D.voz) || {}).intro || 0, music: M ? M.music : 0, planet: 0, lon: D.globo[0], lat: D.globo[1], nuevo: D }); }
+    /* campeonato: los de 1995 siguen en su serie y los añadidos (con San Francisco, que entonces no salía) rellenan hasta 5 por serie; los más difíciles, en la última, que acaba en la Luna como siempre */
+    [['DIRT4', 'WATER4'], ['CITY5', 'DIRT5'], ['CITY6'], ['CITY7'], ['WATER5'], [], ['CITY3', 'SNOW4', 'RUF4', 'RUF5', 'WATER6']].forEach((M, i) => { const s = F.series[i]; if (!s) return; M = M.filter(n => files.has(n + '.LEV') && !F.series.some(q => q.use.includes(n))); if (i === 6) s.use.unshift(...M); else s.use.push(...M); });
     for (const n of files.list('.LEV').map(n => n.replace('.LEV', ''))) if (!n.startsWith('TEST') && !F.tracks.find(t => t.id === n)) { const US = n === 'CITY3' && F.tracks.find(t => t.id === 'CITY2'); F.tracks.push(US ? { id: n, glb: US.glb, vie: '', intro: US.intro, music: US.music, planet: 0, lon: -122.4, lat: 37.8, fijo: 'San Francisco. El mapa que el juego de 1995 dejó sin terminar: calles en cuesta y dos rampas para saltar la avenida.' } : { id: n, glb: '', vie: '', intro: 0, music: 0 }); }   // CITY3, sin ficha en el original: San Francisco, con la voz y la música de la otra ciudad de EE. UU.
     // imágenes de los circuitos y fondos de pantalla
     F.setLang(BRR.lang ? BRR.lang() : 'es');
