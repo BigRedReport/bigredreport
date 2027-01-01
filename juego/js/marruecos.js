@@ -22,7 +22,7 @@
     { const d = rio(x, n), v = pt && hypot(x - VADO[0], n - VADO[1]) > 34; if (d < 0 && !v) return { h: RH, m: 'w' }; if (d < 22 && !pt) { h = mez(RH + .6, h, suave(d, 0, 22)); if (d < 6) m = 's'; } }
     return { h, m }; };
 
-  BRR.MAPAS.DIRT5 = { base: 'DIRT2', nombre: { es: 'Marruecos', en: 'Morocco', fr: 'Maroc', de: 'Marokko', it: 'Marocco', pt: 'Marrocos' }, dif: 2, reto: 158, ritmo: { ATV: 2.6, JEEP: 1.14 }, globo: [-6.8, 31.6], musica: 'DIRT3', voz: 'RUF2', serie: 1, coches: ['JEEP', 'ATV', 'FEHELI'], vueltas: 3, parrilla: 18, roca: 1.35,
+  BRR.MAPAS.DIRT5 = { base: 'DIRT2', nombre: { es: 'Marruecos', en: 'Morocco', fr: 'Maroc', de: 'Marokko', it: 'Marocco', pt: 'Marrocos', nl: 'Marokko', pl: 'Maroko' }, dif: 2, reto: 158, ritmo: { ATV: 2.6, JEEP: 1.14 }, globo: [-6.8, 31.6], musica: 'DIRT3', voz: 'RUF2', serie: 1, coches: ['JEEP', 'ATV', 'FEHELI'], vueltas: 3, parrilla: 18, roca: 1.35,
     texto: 'De la gran explanada al laberinto del zoco, subida a un pueblo del Atlas, saltos en las dunas y un vado al pie de la kasbah.',
     ambiente: { sol: 21, zen: [.20, .36, .66], hor: [1, .72, .46], skyC: [.72, .64, .66], sunC: [1.24, .92, .62], gndC: [.46, .32, .22], sunCol: [1, .74, .42], cloudC: [1, .80, .66], cloudK: .26 },
     luz: 'light &A600,-&2600', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS|HAYBALE)$/, controles: [0, .175, .34, .50, .665, .86], anchoControl: 34, relieve,

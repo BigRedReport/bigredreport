@@ -24,7 +24,7 @@
     if (d < 7.9 && e > 2) m = 'r';
     return { h, m }; };
 
-  BRR.MAPAS.CITY6 = { rec: 'CITY6B', base: 'CITY4', ciudad: 1, pancarta: 1, pares: ['gd', 'gs', 'gw', 'gr', 'gb', 'ds', 'dw', 'dr', 'db', 'rw', 'rb', 'sb'], nombre: { es: 'Roma', en: 'Rome', fr: 'Rome', de: 'Rom', it: 'Roma', pt: 'Roma' }, dif: 2, globo: [12.5, 41.9], musica: 'CITY4', voz: 'CITY4', serie: 2, coches: ['MINI', 'BEETLE', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 5200,
+  BRR.MAPAS.CITY6 = { rec: 'CITY6B', base: 'CITY4', ciudad: 1, pancarta: 1, pares: ['gd', 'gs', 'gw', 'gr', 'gb', 'ds', 'dw', 'dr', 'db', 'rw', 'rb', 'sb'], nombre: { es: 'Roma', en: 'Rome', fr: 'Rome', de: 'Rom', it: 'Roma', pt: 'Roma', nl: 'Rome', pl: 'Rzym' }, dif: 2, globo: [12.5, 41.9], musica: 'CITY4', voz: 'CITY4', serie: 2, coches: ['MINI', 'BEETLE', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 5200,
     texto: 'Del Palatino al Coliseo, entre callejuelas y fuentes, y un puente roto sobre el Tíber.',
     trae: [['DIRT2', ['FLAG']]],
     luz: 'light &3400,-&2200', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .16, .287, .545, .69, .865], anchoControl: 48, relieve, roca: .72,

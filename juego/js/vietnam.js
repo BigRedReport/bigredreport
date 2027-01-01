@@ -17,7 +17,7 @@
     if (q < 2.6 || q > 31.6) { if (e < 14 + r2(x / 19, n / 19) * 10) m = 'd'; } else if (q < 7.4 && e < 9) m = 'd'; if (hypot(x - ruina[0], n - ruina[1]) < 30 && e > 5) { m = 'b'; h = mez(h, H + 3, 1 - suave(hypot(x - ruina[0], n - ruina[1]), 22, 34)); }
     return { h, m }; };
 
-  BRR.MAPAS.WATER6 = { base: 'WATER1', nombre: { es: 'Vietnam', en: 'Vietnam', fr: 'Viêt Nam', de: 'Vietnam', it: 'Vietnam', pt: 'Vietname' }, dif: 3, reto: 158, globo: [106.2, 17.5], musica: 'WATER3', voz: 'WATER3', serie: 2, coches: ['INFLATE', 'HOVCAR'], vueltas: 3, parrilla: 20, ritmo: 4600, roca: 1.05,
+  BRR.MAPAS.WATER6 = { base: 'WATER1', nombre: { es: 'Vietnam', en: 'Vietnam', fr: 'Viêt Nam', de: 'Vietnam', it: 'Vietnam', pt: 'Vietname', nl: 'Vietnam', pl: 'Wietnam' }, dif: 3, reto: 158, globo: [106.2, 17.5], musica: 'WATER3', voz: 'WATER3', serie: 2, coches: ['INFLATE', 'HOVCAR'], vueltas: 3, parrilla: 20, ritmo: 4600, roca: 1.05,
     texto: 'Del mercado flotante a los arrozales, por dentro de una cueva y una cascada abajo hasta el desfiladero.',
     luz: 'light &2C00,-&2600', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .15, .31, .47, .64, .82], anchoControl: 48, relieve,
     tono: { g: [[62, 122, 40], [48, 102, 30], [82, 142, 52], [34, 78, 22]], d: [[134, 96, 62], [120, 84, 52], [150, 110, 74], [94, 64, 40]], s: [[188, 182, 74], [172, 166, 60], [206, 198, 92], [146, 146, 50]], w: [[36, 118, 92], [26, 100, 78], [58, 140, 112], [120, 174, 146]], r: [[136, 132, 122], [116, 112, 104], [156, 152, 140], [82, 82, 76]], b: [[166, 128, 100], [150, 114, 88], [182, 144, 114], [112, 84, 64]] },

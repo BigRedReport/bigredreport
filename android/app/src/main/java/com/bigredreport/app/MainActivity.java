@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
+        // Android 8+ pinta un velo gris encima de toda la vista que tiene el foco al usar los botones del mando (aviso #71): fuera
+        if (Build.VERSION.SDK_INT >= 26) { web.setDefaultFocusHighlightEnabled(false); getWindow().getDecorView().setDefaultFocusHighlightEnabled(false); }
         setContentView(web);
         immersive();
         WebSettings s = web.getSettings();

@@ -21,7 +21,7 @@
     { const d = rio(x, n), v = pt && hypot(x - VA[0], n - VA[1]) > 32; if (d < 0 && !v) return { h: RH, m: 'w' }; if (d < 22 && !pt) { h = mez(RH + .6, h, suave(d, 0, 22)); if (d < 5) m = 's'; } }
     return { h, m }; };
 
-  BRR.MAPAS.RUF5 = { base: 'RUF2', nombre: { es: 'Perú', en: 'Peru', fr: 'Pérou', de: 'Peru', it: 'Perù', pt: 'Peru' }, dif: 3, reto: 158, ritmo: { JCB: 1.3, CAT: 1.3 }, globo: [-73.5, -11.5], musica: 'RUF3', voz: 'RUF1', serie: 2, coches: ['JCB', 'CAT', 'FEHELI'], vueltas: 3, parrilla: 18, roca: .82,
+  BRR.MAPAS.RUF5 = { base: 'RUF2', nombre: { es: 'Perú', en: 'Peru', fr: 'Pérou', de: 'Peru', it: 'Perù', pt: 'Peru', nl: 'Peru', pl: 'Peru' }, dif: 3, reto: 158, ritmo: { JCB: 1.3, CAT: 1.3 }, globo: [-73.5, -11.5], musica: 'RUF3', voz: 'RUF1', serie: 2, coches: ['JCB', 'CAT', 'FEHELI'], vueltas: 3, parrilla: 18, roca: .82,
     texto: 'De la plaza de armas a la ciudadela inca, un salto bajo el puente de cuerda, la montaña de colores y la selva.',
     ambiente: { sol: 38, zen: [.09, .25, .56], hor: [.66, .78, .88], skyC: [.50, .57, .70], sunC: [1.0, .87, .68], gndC: [.34, .30, .22], sunCol: [1, .92, .74], cloudC: [.97, .96, .95], cloudK: .34 },
     luz: 'light &AA00,-&2600', salida: /^(S_LINES|S_GRID|S_LIGHTS|START2?|ST_POSTS|HAYBALE)$/, controles: [0, .17, .34, .50, .67, .84], anchoControl: 34, relieve,

@@ -117,7 +117,7 @@
 
   // carpeta: File System Access API (recordable) o input webkitdirectory
   const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
-  const idbSet = async (k, v) => { const db = await idb(); return new Promise(ok => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = ok; }); };
+  const idbSet = async (k, v) => { const db = await idb(); return new Promise(ok => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); }); };   // (disco lleno o bloqueado: devuelve false; antes se quedaba esperando para siempre)
   const idbGet = async k => { const db = await idb(); return new Promise(ok => { const r = db.transaction('h').objectStore('h').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); };
   async function filesFromHandle(dir) {
     const out = [];
@@ -678,7 +678,7 @@
   let nuevoHoy = false, encPend = false; const navRoot0 = () => ['askdlg', 'padkb', 'namedlg', 'bienv'].some(i => document.getElementById(i)) || !$('optpanel').hidden;
   if ($('o_encu')) $('o_encu').onclick = () => { sfx('BEEP4'); BRR.encuesta.abrir(navFocus); };
   function askName() {
-    if (opt.netName && opt.bienv === BIENV && !nuevoHoy && BRR.encuesta) { if (!BRR.encuesta.vista()) { if (state === 'menu' && !navRoot0()) BRR.encuesta.abrir(navFocus); } else if (!encPend) { encPend = true; BRR.encuesta.pendiente(); } }   // después de actualizar: la encuesta, una sola vez (a quien juega por primera vez, otro día)
+    if (opt.netName && opt.bienv === BIENV && !nuevoHoy && BRR.encuesta) { if (!BRR.encuesta.vista()) { if (state === 'menu' && view === 'home' && !$('menu').hidden && $('loading').hidden && !navRoot0()) BRR.encuesta.abrir(navFocus); } else if (!encPend) { encPend = true; BRR.encuesta.pendiente(); } }   // después de actualizar: la encuesta, una sola vez (a quien juega por primera vez, otro día)
     if (opt.netName && opt.bienv !== BIENV) { nuevoHoy = true; welcome(); }   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
@@ -3794,7 +3794,7 @@
     if (!rpRec || rpRec.frames.length < 10 || rpRec.savedId) return rpRec && rpRec.savedId; const F = rpRec.frames, st = F[0].length, all = new Float32Array(F.length * st); F.forEach((f, i) => all.set(f, i * st));
     const id = Date.now().toString(36), info = rpRec.info || rpInfo(), h0 = humans[0], pos = h0 ? Math.max(1, order.findIndex(o => o.h === h0) + 1) : 0;
     const rec = { v: 1, id, date: Date.now(), ...info, stride: st, n: F.length, frames: all, dur: F[F.length - 1][0] - F[0][0], pos, time: h0 && h0.race.finishT != null ? h0.race.finishT : null };
-    await idbSet('rp_' + id, rec); let L = await rpList(); L.unshift({ id, date: rec.date, level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: all.byteLength });
+    if (!await idbSet('rp_' + id, rec)) throw new Error('disco'); let L = await rpList(); L.unshift({ id, date: rec.date, level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: all.byteLength });
     while (L.length > 40) { const old = L.pop(); try { await idbSet('rp_' + old.id, null); } catch (e) { } }
     await idbSet('rp_list', L); rpRec.savedId = id; return id;
   }
@@ -3815,7 +3815,7 @@
     const b = atob(j.frames), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     const rec = { ...j, frames: new Float32Array(u.buffer), id: Date.now().toString(36) }; delete rec.brr; if (rec.frames.length < rec.stride * rec.n) throw new Error('Repetición incompleta');
     rec.cars = rec.cars.slice(0, 16).map(c => ({ veh: String(c.veh || '').replace(/[^A-Z0-9_]/gi, '').slice(0, 12), team: Math.max(1, Math.min(6, c.team | 0)), paint: /^#[0-9a-f]{6}$/i.test(c.paint || '') ? c.paint : null, gar: c.gar && typeof c.gar === 'object' ? c.gar : null, logo: typeof c.logo === 'number' || typeof c.logo === 'string' ? c.logo : null, name: String(c.name || '').slice(0, 24), tname: c.tname ? String(c.tname).slice(0, 24) : null }));
-    await idbSet('rp_' + rec.id, rec); const L = await rpList(); L.unshift({ id: rec.id, date: rec.date || Date.now(), level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos: rec.pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: rec.frames.byteLength, imported: 1 }); await idbSet('rp_list', L.slice(0, 60));
+    if (!await idbSet('rp_' + rec.id, rec)) throw new Error('disco'); const L = await rpList(); L.unshift({ id: rec.id, date: rec.date || Date.now(), level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos: rec.pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: rec.frames.byteLength, imported: 1 }); await idbSet('rp_list', L.slice(0, 60));
   }
   async function rpRenderList() {
     const L = await rpList(), el = $('rpl_body');
@@ -4477,7 +4477,7 @@
     // la física de un coche se rompió y se recuperó sola: no se molesta al jugador, pero se manda el dato (una vez) para encontrar la causa
     { let once = false; BRR.onPhysBreak = info => { if (once) return; once = true; try { if (BRR.cloud) BRR.cloud.report({ msg: 'Física recuperada: ' + info.car + ' (' + info.bad + ')', stack: JSON.stringify(info), ver: BRR.VERSION || '?', where: netRace ? 'Online' : humans.length > 1 ? 'Pantalla partida' : 'En carrera', track: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '', ua: navigator.userAgent.slice(0, 160), lang: BRR.lang ? BRR.lang() : '' }); } catch (x) { } }; }
     const netErr = m => /Failed to fetch|NetworkError|Load failed|network error|ERR_INTERNET|aborted|play method is not allowed|play\(\) failed because the user|play\(\) request was interrupted/i.test(String(m || ''));   /* sin conexión: no es un fallo del juego (aviso #17) */
-    addEventListener('unhandledrejection', e => { if (typeof Event !== 'undefined' && e.reason instanceof Event) return; if (e.reason && (e.reason.name === 'NotAllowedError' || e.reason.name === 'AbortError')) return;   /* el navegador no deja reproducir sonido o vídeo hasta que se toca la pantalla: no es un fallo (#44) */   /* fallo de conexión o de carga (chat, nube…): no es un fallo del juego (#23) */ const m = e.reason && (e.reason.message || e.reason.name || e.reason); if (netErr(m)) return; report(typeof m === 'string' ? m : 'Promesa rechazada: ' + String(m), (e.reason && e.reason.stack) || 'sin pila · ' + what(e.reason)); }); }
+    addEventListener('unhandledrejection', e => { if (typeof Event !== 'undefined' && e.reason instanceof Event) return; if (e.reason && (e.reason.name === 'NotAllowedError' || e.reason.name === 'AbortError' || e.reason.name === 'UnknownError' && !/\n/.test(e.reason.stack || ''))) return;   /* UnknownError sin pila («Internal error.»): fallo pasajero del propio navegador o del disco, no del juego (#72) */   /* el navegador no deja reproducir sonido o vídeo hasta que se toca la pantalla: no es un fallo (#44) */   /* fallo de conexión o de carga (chat, nube…): no es un fallo del juego (#23) */ const m = e.reason && (e.reason.message || e.reason.name || e.reason); if (netErr(m)) return; report(typeof m === 'string' ? m : 'Promesa rechazada: ' + String(m), (e.reason && e.reason.stack) || 'sin pila · ' + what(e.reason)); }); }
   // instalable como app (solo en la versión web; abriendo el archivo directamente no se puede)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = $('o_install'); if (b) b.hidden = false; });
