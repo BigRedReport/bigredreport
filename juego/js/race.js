@@ -15,7 +15,7 @@
         // (CITY3: el original no le puso controles.) La meta va en la línea de salida, cruzada en el sentido de la parrilla; las demás, repartidas desde ahí
         // y anchas, porque el recorrido del mapa va hasta a 40 m de la calle: la puerta del punto 0 caía detrás de una manzana y nadie podía completar una vuelta
         const k = 4, sy = lvl.start.yaw, sf = [-Math.sin(sy), 0, -Math.cos(sy)], sp = lvl.startPos, s0 = this.project(sp, { dir: sf }).s;
-        gates.push({ num: 0, last: false, c: V.add(sp, V.mul(sf, 6)), ax: [-sf[2], 0, sf[0]], az: sf, hw: 26 });
+        gates.push({ num: 0, last: false, c: V.add(sp, V.mul(sf, 16)), ax: [-sf[2], 0, sf[0]], az: sf, hw: 26 });
         for (let j = 1; j < k; j++) {
           const s = (s0 + this.total * j / k) % this.total; let i = 0; while (i < n - 1 && this.cum[i + 1] <= s) i++; const a = P[i], b = P[(i + 1) % n], t = V.norm([b[0] - a[0], 0, b[2] - a[2]]), u = (s - this.cum[i]) / Math.max(1e-6, this.cum[i + 1] - this.cum[i]);
           gates.push({ num: j, last: j === k - 1, c: V.add(a, V.mul(V.sub(b, a), u)), ax: [-t[2], 0, t[0]], az: t, hw: 46 });
