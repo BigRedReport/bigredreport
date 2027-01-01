@@ -7,6 +7,22 @@ Port jugable de Big Red Racing (1995). Necesitas tu copia original del juego (la
 - **Android:** `BigRedReport-Android.apk` → ábrelo en el móvil e instálalo (Android pedirá permitir instalar apps de esta fuente).
 - **Navegador:** https://bigredreport.github.io/bigredreport/juego/BigRedRacing.html o `BigRedRacing_port.zip`.
 
+**Novedades de la 1.8.13**
+- Salidas rehechas en todos los circuitos con línea de meta pintada:
+  - Cajones nítidos en el suelo, uno por cada coche que corre.
+  - La misma línea de meta a cuadros en todos, de poste a poste. En San Francisco y España era enorme.
+  - Las pancartas de START van más altas y ya no tapan el semáforo.
+  - En San Francisco, Marte, Venus y la Luna, los coches salen de tres en tres.
+- Suecia: los rivales cruzan el puente en vez de caer al río. El puente es más ancho y tiene vallas que guían hasta él.
+- Vietnam: sin la rampa de salto.
+- Circuitos nuevos: sin espectadores, con portadas nuevas y con algunas vallas de Big Red Report entre las del juego.
+- Vehículos añadidos en todos los circuitos de su tipo: Avispa y Bambino, quad y Montes, ciberpickup y aerodeslizador.
+- Brasil y Argentina: 2 vueltas, controles más anchos y el paseo de la playa de Brasil, despejado.
+- Idiomas nuevos: polaco y neerlandés.
+- Encuesta corta y anónima al abrir el juego. También está en Opciones, en la pestaña Juego. Las respuestas son públicas.
+- Android: quitado el velo gris que podía salir al usar el mando.
+- Si no se puede guardar una repetición, el juego avisa en vez de quedarse esperando.
+
 **Novedades de la 1.8.12**
 - Cinco circuitos nuevos:
   - Vietnam (WATER6): mercado flotante, canal de palmeras, arrozales, cueva, laguna, cascada y desfiladero.

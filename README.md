@@ -25,6 +25,7 @@ A fan-made port of **Big Red Racing** (Big Red Software, 1995) for modern comput
 ## What's new
 
 - **New official trailer** (26 Dec 2026): a flight over the rebuilt maps, the new water, 1995 and today side by side, the new vehicles and the extra modes. [Watch it on YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.13:** redone starts, rivals that cross the bridge in Sweden, Polish and Dutch, new covers and a short survey.
 - **1.8.12:** five new tracks: Vietnam, Osaka, Sweden, Morocco and Peru.
 - **1.8.11:** new water track, Venice, and wider checkpoints in Rome, London and Paris.
 - **1.8.10:** rivals fixed in London, Rome and Paris, smoother helicopters, and chat messages you can edit or delete.
@@ -61,7 +62,7 @@ All release notes: [CHANGELOG.md](CHANGELOG.md)
 - **3D map editor:** terrain, road, objects and shapes, for normal tracks, Grand Prix, Drift, Karting, Motocross, Kanjo and Destruction Derby arenas; publish your maps and play the community's.
 - **Your team:** driver head and body, team name, more than 40 logos or your own, RGB colours and more than 35 horns.
 - **Cameras and controls:** chase, top-down, TV and cockpit cameras, with an interior and the driver's arms in every vehicle; keyboard, any gamepad, or steering wheel and pedals.
-- **More:** 102 achievements, replays, TV cameras, photo mode, 6 languages, colour-blind modes, driving assists, any gamepad and mods.
+- **More:** 102 achievements, replays, TV cameras, photo mode, 8 languages, colour-blind modes, driving assists, any gamepad and mods.
 - **Platforms:** Windows, Mac and Linux (self-updating app), browser, Android and Steam Deck.
 
 ## How to play

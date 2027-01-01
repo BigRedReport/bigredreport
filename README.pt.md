@@ -25,6 +25,7 @@ Um port criado por fãs de **Big Red Racing** (Big Red Software, 1995) para comp
 ## Novidades
 
 - **Novo trailer oficial** (26 dez 2026): um voo pelos mapas renovados, a nova água, 1995 e hoje lado a lado, os novos veículos e os modos extra. [Vê-o no YouTube](https://www.youtube.com/watch?v=JNu5x-MKKQs).
+- **1.8.13:** partidas refeitas, rivais que atravessam a ponte na Suécia, polaco e neerlandês, capas novas e um pequeno inquérito.
 - **1.8.12:** cinco circuitos novos: Vietname, Osaca, Suécia, Marrocos e Peru.
 - **1.8.11:** novo circuito de água, Veneza, e pontos de controlo mais largos em Roma, Londres e Paris.
 - **1.8.10:** rivais corrigidos em Londres, Roma e Paris, helicópteros mais suaves e mensagens do chat que se podem editar ou apagar.
@@ -54,7 +55,7 @@ Todas as novidades: [CHANGELOG.md](CHANGELOG.md)
 - **Editor de mapas em 3D:** terreno, estrada, objetos e formas, para circuitos normais, Grand Prix, Drift, Karting, Motocross, Kanjo e arenas de Destruction Derby; publica os teus mapas e joga os da comunidade.
 - **A tua equipa:** cabeça e corpo do piloto, nome da equipa, mais de 40 logótipos ou o teu, cores RGB e mais de 35 buzinas.
 - **Câmaras e controlos:** perseguição, vista de cima, televisão e cabina, com interior e braços do piloto em todos os veículos; teclado, qualquer comando ou volante e pedais.
-- **Mais:** 102 conquistas, repetições, câmaras de TV, modo foto, 6 idiomas, modos para daltónicos, ajudas à condução, qualquer comando e mods.
+- **Mais:** 102 conquistas, repetições, câmaras de TV, modo foto, 8 idiomas, modos para daltónicos, ajudas à condução, qualquer comando e mods.
 - **Plataformas:** Windows, Mac e Linux (aplicação que se atualiza sozinha), navegador, Android e Steam Deck.
 
 ## Como jogar

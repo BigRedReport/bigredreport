@@ -4,7 +4,7 @@
 
 What's done and what's left. Found a bug? Report it in [Issues](../../issues) or on the [website](https://bigredreport.github.io/bigredreport/#fallos). What changed in each version is in the [changelog](CHANGELOG.md).
 
-*Updated 31 December 2026 (version 1.8.12).*
+*Updated 1 January 2027 (version 1.8.13).*
 
 ## Done
 - [x] **The whole game:** the 1995 tracks and vehicles, the CD music, the original rivals and the 1995 game in an emulator
@@ -18,7 +18,7 @@ What's done and what's left. Found a bug? Report it in [Issues](../../issues) or
 - [x] **Playing together:** split screen for up to 8, online for up to 12, LAN, friends, text and voice chat
 - [x] **2D and 3D map editor**, with community maps
 - [x] **Cameras:** interiors for every vehicle, TV cameras and photo mode
-- [x] **Gamepads, steering wheels and touch**, 6 languages, achievements and records
+- [x] **Gamepads, steering wheels and touch**, 8 languages, achievements and records
 - [x] **Windows, Mac, Linux, Steam Deck, Android and browser**, with automatic updates
 
 ## Up next
@@ -39,7 +39,7 @@ What's done and what's left. Found a bug? Report it in [Issues](../../issues) or
 
 Qué está hecho y qué falta. ¿Has visto un fallo? Cuéntalo en [Issues](../../issues) o en la [web](https://bigredreport.github.io/bigredreport/es.html#fallos). Los cambios de cada versión están en las [notas](NOTAS.md).
 
-*Actualizada el 31 de diciembre de 2026 (versión 1.8.12).*
+*Actualizada el 1 de enero de 2027 (versión 1.8.13).*
 
 ## Hecho
 - [x] **El juego completo:** los circuitos y vehículos de 1995, la música del CD, los rivales originales y el juego de 1995 en un emulador
@@ -53,7 +53,7 @@ Qué está hecho y qué falta. ¿Has visto un fallo? Cuéntalo en [Issues](../..
 - [x] **Para jugar con gente:** pantalla partida hasta 8, online hasta 12, red local, amigos y chat de texto y de voz
 - [x] **Editor de mapas en 2D y 3D**, con mapas de la comunidad
 - [x] **Cámaras** interiores en todos los vehículos, de televisión y modo foto
-- [x] **Mandos, volante y pantalla táctil**, 6 idiomas, logros y récords
+- [x] **Mandos, volante y pantalla táctil**, 8 idiomas, logros y récords
 - [x] **Windows, Mac, Linux, Steam Deck, Android y navegador**, con actualizaciones automáticas
 
 ## En lo que toca seguir
