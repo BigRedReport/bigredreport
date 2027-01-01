@@ -28,7 +28,7 @@ function collect([host, port], filters, ms = 9000) {
 }
 const pubRetained = (s, topic, payload) => { try { s.write(pkt(0x31, Buffer.concat([str(topic), Buffer.from(payload)]))); } catch (e) { } };
 
-const R = await Promise.all(BROKERS.map(b => collect(b, [T + 'lb/#', T + 'err/#', T + 'trki/#', T + 'trk/#', T + 'vote/#'])));
+const R = await Promise.all(BROKERS.map(b => collect(b, [T + 'lb/#', T + 'err/#', T + 'trki/#', T + 'trk/#', T + 'vote/#', T + 'enc/#'])));
 console.log('buzones:', R.map((r, i) => BROKERS[i][0] + ' ' + r.got.size).join(', '));
 
 // ---------- 1) clasificaciones ----------
@@ -64,6 +64,33 @@ console.log('circuitos con tiempos:', Object.keys(sorted).length);
   for (const { got } of R) for (const [topic, p] of got) { const m = topic.match(/^bigredracing\/v1\/vote\/([^/]+)\/([^/]+)$/); if (!m || !okId(m[1]) || !/^[a-z0-9]{4,12}$/.test(m[2])) continue; let j; try { j = JSON.parse(p); } catch (e) { continue; }
     if (!j || typeof j.v !== 'number') continue; const o = (VO[m[1]] = VO[m[1]] || {}), old = o[m[2]]; if (!old || (j.t || 0) >= old[1]) o[m[2]] = [Math.sign(j.v), j.t || 0]; }
   fs.writeFileSync('datos/votos.json', JSON.stringify(VO) + '\n'); console.log('votos:', Object.keys(VO).length); }
+
+// ---------- 1d) encuesta anónima: respuestas en datos/encuesta.json = { NÚMERO: { CLAVE: { a: respuestas, d: día } } } y resumen para leer en datos/ENCUESTA.md ----------
+{ const P = {   // pregunta: [texto, varias, { valor: respuesta }] (las mismas que juego/js/encuesta.js); lo que no encaje aquí se descarta
+    mapas: ['¿Te gustan los mapas nuevos?', 0, { mucho: 'Sí, mucho', bien: 'Están bien', no: 'No me convencen', sin: 'No los he probado' }],
+    cambiar: ['¿Qué cambiarías de los mapas?', 1, { largos: 'Muy largos', cortos: 'Muy cortos', baches: 'Muchos baches', lisos: 'Pocos baches', dificiles: 'Muy difíciles', faciles: 'Muy fáciles', saltos: 'Pocos saltos', otro: 'Otra cosa' }],
+    modos: ['¿Qué modos nuevos has probado?', 1, { gp: 'Grand Prix', f1: 'Fórmula 1', kart: 'Karting', drift: 'Drift', kanjo: 'Kanjo Loop', mx: 'Motocross y Baja', derby: 'Destruction Derby', locos: 'Modos locos', ninguno: 'Ninguno' }],
+    favorito: ['¿Cuál es tu modo favorito?', 0, { gp: 'Grand Prix', f1: 'Fórmula 1', kart: 'Karting', drift: 'Drift', kanjo: 'Kanjo Loop', mx: 'Motocross y Baja', derby: 'Destruction Derby', locos: 'Modos locos' }],
+    ritmo: ['¿Cómo prefieres las actualizaciones?', 0, { peq: 'Pequeñas y a menudo', gra: 'Grandes, aunque tarden más', igual: 'Me da igual' }],
+    mejorar: ['¿Qué mejorarías primero?', 1, { rend: 'Rendimiento', ia: 'Rivales', mapas: 'Mapas', modos: 'Modos de juego', cond: 'Conducción', online: 'Online', graf: 'Gráficos', sonido: 'Sonido y música', menus: 'Menús', otro: 'Otra cosa' }],
+    rivales: ['¿Cómo son los rivales?', 0, { faciles: 'Muy fáciles', bien: 'Están bien', dificiles: 'Muy difíciles', raro: 'Hacen cosas raras' }],
+    quiero: ['¿Qué mapas nuevos te gustaría ver?', 1, { ciudad: 'Ciudad', tierra: 'Tierra', agua: 'Agua', nieve: 'Nieve', heli: 'Helicóptero', espacio: 'Espacio' }] };
+  const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  // texto libre: sin correos, teléfonos, enlaces, menciones ni nada que se pueda convertir en código
+  const txt = s => typeof s === 'string' ? s.slice(0, 250).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, ' ').replace(/\S+@\S+\.\S+/g, '[correo]').replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[enlace]').replace(/\+?\d[\d \-.()]{7,}\d/g, '[número]').replace(/[<>`@|\\[\]*_#~]/g, c => c === '[' || c === ']' ? c : ' ').replace(/\s+/g, ' ').trim() : '';
+  const clean = a => { const o = {}; if (!a || typeof a !== 'object') return o; for (const k in P) { const [, multi, R] = P[k]; if (multi) { const L = Array.isArray(a[k]) ? [...new Set(a[k].filter(v => has(R, v)))] : []; if (k === 'mejorar') L.splice(2); if (L.length) o[k] = L; } else if (has(R, a[k])) o[k] = a[k]; } const t = txt(a.texto); if (t) o.texto = t; return o; };
+  let EN = {}; try { EN = JSON.parse(fs.readFileSync('datos/encuesta.json', 'utf8')); } catch (e) { }
+  const last = new Map();
+  for (const { got } of R) for (const [topic, p] of got) { const m = topic.match(/^bigredracing\/v1\/enc\/(\d{1,3})\/([a-z0-9]{10})$/); if (!m || p.length > 3000) continue; let j; try { j = JSON.parse(p); } catch (e) { continue; }
+    if (!j || typeof j.t !== 'number' || !(j.t > 1.7e12) || j.t > Date.now() + 864e5) continue; const k = m[1] + '/' + m[2], o = last.get(k); if (!o || j.t > o.t) last.set(k, { n: m[1], id: m[2], a: clean(j.a), t: j.t }); }
+  for (const r of last.values()) { if (!Object.keys(r.a).length) continue; const E = (EN[r.n] = EN[r.n] || {}), d = new Date(r.t).toISOString().slice(0, 10); if (!E[r.id] && Object.keys(E).length >= 5000) continue; if (!E[r.id] || d >= E[r.id].d) E[r.id] = { a: r.a, d }; }
+  if (Object.keys(EN).length) { fs.writeFileSync('datos/encuesta.json', JSON.stringify(EN) + '\n');
+    const n = Math.max(...Object.keys(EN).map(Number)), L = Object.values(EN[n]); let md = `# Resultados de la encuesta\n\nRespuestas anónimas de los jugadores. Se actualiza sola cada hora.\n\n**Personas que han contestado: ${L.length}**\n`;
+    for (const k in P) { const [q, multi, V] = P[k], C = L.filter(r => r.a[k]); if (!C.length) continue;
+      const rows = Object.entries(V).map(([v, t]) => [t, C.filter(r => multi ? r.a[k].includes(v) : r.a[k] === v).length]).sort((a, b) => b[1] - a[1]);
+      md += `\n## ${q}\n\n${C.length} ${C.length === 1 ? 'persona' : 'personas'}${multi ? ' (podían elegir varias)' : ''}\n\n| Respuesta | Votos | % |\n|---|---:|---:|\n` + rows.map(([t, c]) => `| ${t} | ${c} | ${Math.round(c / C.length * 100)} % |\n`).join(''); }
+    const X = L.filter(r => r.a.texto).sort((a, b) => b.d.localeCompare(a.d)); if (X.length) md += '\n## Lo que nos dicen\n\n' + X.map(r => `- ${r.d} · ${r.a.texto.replace(/[[\]]/g, '\\$&')}\n`).join('');
+    fs.writeFileSync('datos/ENCUESTA.md', md); console.log('encuesta:', L.length, 'respuestas'); } }
 
 // ---------- 2) avisos de fallos ----------
 const errs = new Map();   // huella -> { info, n, topics }

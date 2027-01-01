@@ -117,7 +117,7 @@
 
   // carpeta: File System Access API (recordable) o input webkitdirectory
   const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('brr', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = ko; });
-  const idbSet = async (k, v) => { const db = await idb(); return new Promise(ok => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = ok; }); };
+  const idbSet = async (k, v) => { const db = await idb(); return new Promise(ok => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); }); };   // (disco lleno o bloqueado: devuelve false; antes se quedaba esperando para siempre)
   const idbGet = async k => { const db = await idb(); return new Promise(ok => { const r = db.transaction('h').objectStore('h').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); };
   async function filesFromHandle(dir) {
     const out = [];
@@ -217,13 +217,13 @@
       const txt = BRR.text(A.get(t)).replace(/;[^\n]*/g, '');
       const L = [...txt.matchAll(/^\s*car\s+(\w+)/gm)].map(m => m[1].toUpperCase()).slice(0, 2).filter(n => n !== 'FEHELI' && files.has(n + '.VHC'));
       if (/^MOON[123]$/i.test(id)) { const u = L.indexOf('UFO'); if (u >= 0) L.splice(u, 1); }   // el ovni ya no es de serie en Marte, Venus y la Luna
-      if (/^CITY[1-467]$/i.test(id) && files.has('MINI.VHC') && !L.includes('BAMBINO')) L.push('BAMBINO');
-      if (/^CITY[1-4]$/i.test(id) && files.has('MINI.VHC') && !L.includes('AVISPA')) L.push('AVISPA');   // y la Avispa (escúter clásico, con el manejo del Mini)   // en la ciudad, también el Bambino (utilitario italiano de los 50)
+      if (/^CITY[1-7]$/i.test(id) && files.has('MINI.VHC') && !L.includes('BAMBINO')) L.push('BAMBINO');
+      if (/^CITY[1-7]$/i.test(id) && files.has('MINI.VHC') && !L.includes('AVISPA')) L.push('AVISPA');   // y la Avispa (escúter clásico, con el manejo del Mini)   // en la ciudad, también el Bambino (utilitario italiano de los 50)
       if (/^MOON[123]$/i.test(id) && files.has('JETCAR.VHC') && !L.includes('HOVERBIKE')) { const m = L.indexOf('JETCAR'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'HOVERBIKE'); }   // en Marte, Venus y la Luna, también la moto aérea (se maneja como el jet car)
-      if (/^RUF[1-4]$/i.test(id) && files.has('CAT.VHC') && !L.includes('CYBER')) { const m = L.indexOf('CAT'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'CYBER'); }   // en el desierto, también la ciberpickup (se conduce como el dumper)
+      if (/^RUF[1-5]$/i.test(id) && files.has('CAT.VHC') && !L.includes('CYBER')) { const m = L.indexOf('CAT'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'CYBER'); }   // en el desierto, también la ciberpickup (se conduce como el dumper)
       if (/^CHOPPER\d$/i.test(id) && files.has('COPTER.VHC') && !L.includes('MOWER')) { const m = L.indexOf('COPTER'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'MOWER'); }   // en los circuitos de helicóptero, también el cortacésped aéreo (vuela como el helicóptero ligero)
-      if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('QUAD')) { const m = L.indexOf('ATV'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'QUAD'); }   // en los circuitos de tierra, también el quad (pequeño, con la física del jeep)
-      if (/^DIRT[123]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');
+      if (/^DIRT[1-5]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('QUAD')) { const m = L.indexOf('ATV'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'QUAD'); }   // en los circuitos de tierra, también el quad (pequeño, con la física del jeep)
+      if (/^DIRT[1-5]$/i.test(id) && files.has('JEEP.VHC') && !L.includes('MONTES')) L.push('MONTES');
       /* la moto de cross ya no sale en DIRT1-3: es del modo Motocross */   // y el Montés 4x4 (utilitario 4x4, con la física del jeep)
       if (/^SNOW[1-4]$/i.test(id) && files.has('PLOUGH.VHC') && !L.includes('SNOWBIKE')) { const m = L.indexOf('PLOUGH'); L.splice(m >= 0 ? m + 1 : L.length, 0, 'SNOWBIKE'); }   // en la nieve, también la moto de nieve (corre y reacciona como el quitanieves)
       if (/^RIG\d$/i.test(id) && files.has('JEEP.VHC') && !L.includes('DEFENSOR')) L.push('DEFENSOR');   // en las plataformas, también el Defensor (todoterreno clásico, con la física del jeep)
@@ -675,14 +675,17 @@
   let view = 'home', qmode = 'quick', ttMode = false, freeMode = false, kjLibre = false, driftMode = false, driftNet = null;
   const sfx = n => { if (audio) { audio.init(); audio.play('SAMPLES/' + n + '.WAV', { vol: 0.5, bus: 'ui' }); } };
   // primera vez: el perfil necesita un nombre (sale en el chat, las salas online y las clasificaciones; antes salía «Piloto» y unas letras)
+  let nuevoHoy = false, encPend = false; const navRoot0 = () => ['askdlg', 'padkb', 'namedlg', 'bienv'].some(i => document.getElementById(i)) || !$('optpanel').hidden;
+  if ($('o_encu')) $('o_encu').onclick = () => { sfx('BEEP4'); BRR.encuesta.abrir(navFocus); };
   function askName() {
-    if (opt.netName && opt.bienv !== BIENV) welcome();   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
+    if (opt.netName && opt.bienv === BIENV && !nuevoHoy && BRR.encuesta) { if (!BRR.encuesta.vista()) { if (state === 'menu' && view === 'home' && !$('menu').hidden && $('loading').hidden && !navRoot0()) BRR.encuesta.abrir(navFocus); } else if (!encPend) { encPend = true; BRR.encuesta.pendiente(); } }   // después de actualizar: la encuesta, una sola vez (a quien juega por primera vez, otro día)
+    if (opt.netName && opt.bienv !== BIENV) { nuevoHoy = true; welcome(); }   // después de una actualización grande (o si se cerró el juego a medias): las preguntas, una sola vez
     if ((opt.netName || '').trim() || document.getElementById('namedlg')) return;
     const W = ['Rayo', 'Turbo', 'Nitro', 'Trueno', 'Bólido', 'Cometa', 'Halcón', 'Lobo', 'Tifón', 'Pistón'], sug = W[Math.random() * W.length | 0] + (10 + (Math.random() * 90 | 0));
     const d = document.createElement('div'); d.id = 'namedlg'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
     d.innerHTML = '<div style="background:#16181d;border:1px solid #3a3f4a;border-radius:12px;padding:22px;max-width:380px;width:100%;color:#eee;font-family:inherit"><h3 style="margin:0 0 8px">¿Cómo te llamas?</h3><p class="small" style="margin:0 0 14px;opacity:.8">Tu nombre de piloto sale en el chat, en las partidas online y en las clasificaciones. Lo puedes cambiar luego en tu perfil.</p><input id="namedlg_i" class="inp" maxlength="20" style="width:100%;box-sizing:border-box;font-size:18px"><div style="text-align:right;margin-top:14px"><button id="namedlg_ok" class="hbtn small2" style="width:auto">Aceptar</button></div></div>';
     document.body.appendChild(d); const i = $('namedlg_i'), ok = $('namedlg_ok'); i.value = sug; setTimeout(() => { i.focus(); i.select(); }, 50);
-    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
+    const done = () => { const n = i.value.replace(/[<>]/g, '').trim().slice(0, 20); if (!n) { i.focus(); return; } opt.netName = n; if (BRR_net.p2p) BRR_net.p2p.name = n; opt.bienv = 'falta'; nuevoHoy = true; save(); d.remove(); setTimeout(welcome, 150); try { $('pf_name').value = n; renderHomeProf(); } catch (e) { } };
     ok.onclick = done; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); };
   }
   // primera vez, después del nombre: preguntas para dejar el juego al gusto (bienvenida.js). Se aplican con los mismos controles de Opciones
@@ -1056,7 +1059,7 @@
   const NAV_CLOSE = { picker: 'pk_cancel', gpm: 'gp_close', comm: 'cm_close', rplist: 'rpl_close', friends: 'fr_close', garage: 'gr_close', reto: 'rt_close', donate: 'dn_close' };   // ventanas encima del menú y el botón que las cierra
   const navOver = () => Object.keys(NAV_CLOSE).find(id => $(id) && !$(id).hidden);
   function navRoot() {
-    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv']) if (document.getElementById(id)) return document.getElementById(id);
+    for (const id of ['askdlg', 'padkb', 'namedlg', 'bienv', 'encu']) if (document.getElementById(id)) return document.getElementById(id);
     if (photo && !$('photo').hidden) return null;
     if (!$('optpanel').hidden) return $('optpanel');
     { const id = navOver(); if (id) return $(id); }
@@ -1106,7 +1109,7 @@
   function ask(q) { return new Promise(ok => { const d = document.createElement('div'); d.id = 'askdlg'; d.innerHTML = '<div class="card"><p style="margin:0 0 16px;font-size:17px"></p><div class="grid2"><button class="main" data-r="1">Sí</button><button data-r="0">No</button></div></div>'; d.querySelector('p').textContent = q;
     const back = document.activeElement; d.end = r => { d.remove(); if (back && back.isConnected) navFocus(back); ok(r); }; d.onclick = e => { const b = e.target.closest('button'); if (b) d.end(b.dataset.r === '1'); }; document.body.appendChild(d); navFocus(d.querySelector('[data-r="0"]')); }); }
   function navBack() {
-    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } }
+    { const a = $('askdlg'), k = $('padkb'), n = $('namedlg'); if (a) { a.end(false); return; } if (k) { k.key('no'); return; } if (n) { $('namedlg_ok').click(); return; } if ($('bienv')) { $('bienv').atras(); return; } if ($('encu')) { $('encu').atras(); return; } }
     if (!$('optpanel').hidden) { $('optpanel').hidden = true; sfx('BEEP2'); navFocusFirst(navRoot()); return; }
     { const id = navOver(); if (id) { $(NAV_CLOSE[id]).click(); return; } }
     if (!$('vehpick').hidden) { $('vp_back').click(); return; }
@@ -1342,7 +1345,10 @@
       if (cT && cT.mx && cT._img && cT._img.suelo) trackMerge = trackMerge.filter(o => !/^(MXT_|PALMERA|CACTUS)/.test(o.n) || !cT._img.suelo.agua(o.x, o.z));   // ningún árbol dentro del mar
       { const nv = cT && (cT.mx || cT.hd) && BRR.MN.arbol && BRR.Bosque ? trackMerge.filter(o => BRR.Bosque.vale(o.n)) : []; for (const o of nv) o.nuevo = 1;
         bosque = nv.length ? new BRR.Bosque(R, nv.map(o => ({ ...o, y: lvl.terrain(o.x, o.z) + (o.y || 0) })), n => { const P = procKit(n).mb.groups.get('COLOR').pos; let r = 0, h = 0; for (let i = 0; i < P.length; i += 3) { r = Math.max(r, Math.hypot(P[i], P[i + 2])); h = Math.max(h, P[i + 1]); } return [r, h]; }) : null; }
+      { const PR = !cT && ((BRR.MAPAS || {})[level] || {}).propias; if (PR && BRR.VALLAS) { await BRR.vallasReady; for (const q of PR) trackMerge.push({ n: q.n, x: q.x, z: q.z, c: q.c, sn: q.sn, k: q.k, y: 0 }); } }   // mapas nuevos: algunas vallas de Big Red Report entre las del juego (mapas.js)
+      const PRt = (!cT && ((BRR.MAPAS || {})[level] || {}).propias) || [];
       trackFences = buildMerged(trackMerge); trackMerge = [];
+      if (trackFences.length) for (const q of PRt) { const P = [[-4, 0], [4, 0], [4, 2.1], [-4, 2.1]].map(([a, h]) => { const x = q.x + q.c * a, z = q.z + q.sn * a; return [x, lvl.terrain(x, z) + h, z]; }); trackFences[0].tris.push([P[0], P[1], P[2]], [P[0], P[2], P[3]]); }   /* chocan como las del juego */
       // pórticos de los controles en los circuitos propios (la pancarta de salida queda solo en la meta)
       if (cT) for (const g of lvl.checkpoints || []) { if (g.num === 0 && !cT.mx || cT.mx) continue;   /* (motocross: sin pórticos; los checkpoints son haces de luz, ver cpBeams) */ const M = [[g.ax[0], 0, g.az[0]], [0, 1, 0], [g.ax[2], 0, g.az[2]]], y = lvl.terrain(g.c[0], g.c[2]);
         const GW = cT.mx ? (cT.w || 12) + 10 : cT.ws && lvl.halfAt ? Math.round(lvl.halfAt(g.c[0], g.c[2]) * 2) : cT.w || 14, chk = !!cT.mx && g.num === 0;   /* motocross: postes más separados (la pista es ancha y con saltos) y la salida a cuadros */
@@ -1508,6 +1514,17 @@
   }
   // parrilla: plazas del script (lateral, atrás, giro); los jugadores salen detrás
   function groundY(x, z) { const h = BRR.raycast(lvl, [x, 200, z], [0, -1, 0], 400); return h ? 200 - h.t : lvl.terrain(x, z); }
+  // mapas cuya parrilla no era una parrilla (San Francisco, en una sola fila; los planetas, en corro): de tres en tres. [primera fila (m desde la salida), separación entre columnas, entre filas]
+  const PARR3 = { CITY3: [6, 5.6, 8], MOON1: [-10, 6.3, 7], MOON2: [2, 6.2, 7.5], MOON3: [-3, 6.2, 7.5] };
+  // cajones pintados en el suelo: uno por coche (como poco, los 6 del original), en los mapas que los traían
+  let cajUp = null;
+  function pintaCajones(slots, fw, rt, gx, gz) {
+    if (cajUp) { R.free(cajUp); cajUp = null; } if (!lvl.cajones) return; const S = BRR.S, mb = new BRR.MeshBuilder(null), g = mb.group('COLOR#meta'), col = lvl.env === 'SNOW' ? [.10, .17, .30] : [.80, .80, .78], an = .22; g.uv = null; g.col = g.col || []; g.nrm = g.nrm || [];   /* en la nieve, azul oscuro: en blanco no se verían */
+    const xs = [...new Set(slots.map(q => Math.round(q[0] / 64)))].sort((a, b) => a - b), sep = xs.length > 1 ? Math.min(...xs.slice(1).map((v, i) => v - xs[i]).filter(v => v > 2)) : 8, m = Math.min(3.7, Math.max(2, sep / 2 - .5)), del = /^RIG/.test(lvl.name) ? 3.4 : 2.6;
+    for (const [dx, dz, da = 0] of slots) { if (Math.abs(da) > 1000) continue; const cx = (gx + rt[0] * dx + fw[0] * dz) * S, cz = -(gz + rt[1] * dx + fw[1] * dz) * S;
+      const pinta = (x0, x1, y0, y1) => { const nx = Math.ceil((x1 - x0) / .5), ny = Math.ceil((y1 - y0) / .5); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => { const a = x0 + (x1 - x0) * p / nx, b = y0 + (y1 - y0) * q / ny, x = cx + rt[0] * a + fw[0] * b, z = cz - rt[1] * a - fw[1] * b; return [x, lvl.terrain(x, z) + (lvl.sube || .02) + .01, z]; }); for (const k of [0, 1, 2, 0, 2, 3]) { g.pos.push(...P[k]); g.nrm.push(0, 1, 0); g.col.push(...col); g.lay.push(1); } } };
+      pinta(-m, m, del - an, del); pinta(-m, -m + an, del - 1.4, del - an); pinta(m - an, m, del - 1.4, del - an); }
+    if (g.pos.length) cajUp = R.upload(mb, true); }
   function placeGrid() {
     if (lvl.collider.clearDyn) lvl.collider.clearDyn(); for (const h of humans) { h.ramp = null; h.pipe = null; h.stunt = null; } netRamps.clear();
     trackPipes.forEach((q, k) => lvl.collider.setDyn('tp' + k, makePipe().tris.map(t => t.map(v => V.add(q.p, BRR.mv(q.R, v)))), 'RAMP'));
@@ -1523,6 +1540,7 @@
     const slots = lvl.gridSlots.length ? lvl.gridSlots.slice() : [[256, 0, 0], [-256, -256, 0]]; if (slots.length < 2) slots.push([-slots[0][0] || -256, slots[0][1] - 256, 0]);
     /* de la séptima en adelante: la misma parrilla del mapa, hacia atrás (mismas columnas y misma separación). Si ahí no hay sitio (un hangar detrás, una cuesta, orilla), la plaza libre más cercana que sí lo tenga.
        Antes iban de tres en tres, a cuatro metros unos de otros, y con 12 coches salían pegados o encima */
+    const P3 = PARR3[lvl.name], conRec = !netRace && rivals.some(r => r.replay); if (P3 && !conRec) { slots.length = 0; for (let k = 0; k < all.length + 2; k++) slots.push([[0, -P3[1], P3[1]][k % 3] * 64, (P3[0] - (k / 3 | 0) * P3[2]) * 64, 0]); }   // de tres en tres, unos detrás de otros
     { const n0 = slots.length, U = 64, need = all.length + 2, y0 = groundY(lvl.start.x, lvl.start.z), W = (dx, dz) => [(gx + rt[0] * dx + fw[0] * dz) * S, -(gz + rt[1] * dx + fw[1] * dz) * S], t0 = (lvl.surface(...W(slots[0][0], slots[0][1])) || {}).type;
       const vale = (dx, dz) => { const [x, z] = W(dx, dz); if (slots.some(q => Math.abs(q[0] - dx) < 5.5 * U && Math.abs(q[1] - dz) < 6.5 * U && Math.hypot(q[0] - dx, q[1] - dz) < 6.5 * U)) return false; const g = lvl.terrain(x, z); if (Math.abs(g - y0) > 2.2 || lvl.hole && lvl.hole(x, z) || (lvl.surface(x, z) || {}).type !== t0) return false;
         const h = BRR.raycast(lvl, [x, g + 6, z], [0, -1, 0], 9); if (h && h.t < 5.6) return false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (BRR.objRay(lvl, [x, g + .8, z], [a, 0, b], 3) < 3) return false; return true; };
@@ -1536,10 +1554,11 @@
     let nx = 0; for (const c of all) if (!slotOf.has(c)) { while (taken.has(nx)) nx++; slotOf.set(c, nx); taken.add(nx); }
     const gy0 = groundY(lvl.start.x, lvl.start.z);
     all.forEach(c => { let [dx, dz, da = 0] = slots[slotOf.get(c)];
-      for (let t = 0; t < 6; t++) { const ox2 = gx + rt[0] * dx + fw[0] * dz, oz2 = gz + rt[1] * dx + fw[1] * dz; if (Math.abs(groundY(ox2 * S, -oz2 * S) - gy0) < 3) break; dx *= 0.5; dz = dz * 0.7; }   // no salir fuera de la plataforma/pista
+      if (!P3 || conRec) for (let t = 0; t < 6; t++) { const ox2 = gx + rt[0] * dx + fw[0] * dz, oz2 = gz + rt[1] * dx + fw[1] * dz; if (Math.abs(groundY(ox2 * S, -oz2 * S) - gy0) < 3) break; dx *= 0.5; dz = dz * 0.7; }   // no salir fuera de la plataforma/pista
       const ox = gx + rt[0] * dx + fw[0] * dz, oz = gz + rt[1] * dx + fw[1] * dz;
-      c.reset(ox * S, -oz * S, lvl.start.yaw - da * 2 * Math.PI / 65536);
+      c.reset(ox * S, -oz * S, lvl.start.yaw - da * 2 * Math.PI / 65536, P3 && !conRec ? lvl.terrain(ox * S, -oz * S) : undefined);   /* (en Marte, dentro del túnel y no en el techo) */
       const r = rivals.find(q => q.car === c); if (r && r.replay) r.replay.setStart(ox, oz, (lvl.start.a16 || 0) + da); });
+    pintaCajones(slots.slice(0, Math.max(6, all.length)), fw, rt, gx, gz);
     if (replayBand) replayBand.reset();
     for (const r of rivals) { r.race.reset(); if (r.ai) r.ai.reset(); r.hornStart = r.hornFin = false; r.rankWas = null; }
     for (const h of humans) { h.race.reset(); h.cam.init = false; h.cam.posInit = false; h.done = false; h.q('done').hidden = true; h.q('msg').hidden = true; }
@@ -1982,7 +2001,7 @@
     store[w.a] = list.filter(x => x != null); save(); applyBindings(); kWait = null; renderKeys();
   }
   /* menú: Esc hace lo mismo que el botón «Volver» (o «Cerrar») visible de la ventana que esté por encima */
-  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || state !== 'menu' || kWait) return;
+  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || state !== 'menu' || kWait) return; if ($('encu')) { e.preventDefault(); $('encu').atras(); return; }
     const vis = el => el && !el.hidden && !el.disabled && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
     const B = [...document.querySelectorAll('button')].filter(b => vis(b) && (/^◀/.test(b.textContent.trim()) || /_(back|close)$/.test(b.id) || b.dataset.go === 'back' || b.textContent.trim() === 'Cerrar' || (b.classList.contains('optbtn') && b.classList.contains('main'))));
     if (B.length) { e.preventDefault(); B[B.length - 1].click(); } });
@@ -3791,7 +3810,7 @@
     if (!rpRec || rpRec.frames.length < 10 || rpRec.savedId) return rpRec && rpRec.savedId; const F = rpRec.frames, st = F[0].length, all = new Float32Array(F.length * st); F.forEach((f, i) => all.set(f, i * st));
     const id = Date.now().toString(36), info = rpRec.info || rpInfo(), h0 = humans[0], pos = h0 ? Math.max(1, order.findIndex(o => o.h === h0) + 1) : 0;
     const rec = { v: 1, id, date: Date.now(), ...info, stride: st, n: F.length, frames: all, dur: F[F.length - 1][0] - F[0][0], pos, time: h0 && h0.race.finishT != null ? h0.race.finishT : null };
-    await idbSet('rp_' + id, rec); let L = await rpList(); L.unshift({ id, date: rec.date, level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: all.byteLength });
+    if (!await idbSet('rp_' + id, rec)) throw new Error('disco'); let L = await rpList(); L.unshift({ id, date: rec.date, level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: all.byteLength });
     while (L.length > 40) { const old = L.pop(); try { await idbSet('rp_' + old.id, null); } catch (e) { } }
     await idbSet('rp_list', L); rpRec.savedId = id; return id;
   }
@@ -3812,7 +3831,7 @@
     const b = atob(j.frames), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     const rec = { ...j, frames: new Float32Array(u.buffer), id: Date.now().toString(36) }; delete rec.brr; if (rec.frames.length < rec.stride * rec.n) throw new Error('Repetición incompleta');
     rec.cars = rec.cars.slice(0, 16).map(c => ({ veh: String(c.veh || '').replace(/[^A-Z0-9_]/gi, '').slice(0, 12), team: Math.max(1, Math.min(6, c.team | 0)), paint: /^#[0-9a-f]{6}$/i.test(c.paint || '') ? c.paint : null, gar: c.gar && typeof c.gar === 'object' ? c.gar : null, logo: typeof c.logo === 'number' || typeof c.logo === 'string' ? c.logo : null, name: String(c.name || '').slice(0, 24), tname: c.tname ? String(c.tname).slice(0, 24) : null }));
-    await idbSet('rp_' + rec.id, rec); const L = await rpList(); L.unshift({ id: rec.id, date: rec.date || Date.now(), level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos: rec.pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: rec.frames.byteLength, imported: 1 }); await idbSet('rp_list', L.slice(0, 60));
+    if (!await idbSet('rp_' + rec.id, rec)) throw new Error('disco'); const L = await rpList(); L.unshift({ id: rec.id, date: rec.date || Date.now(), level: rec.level, kind: rec.kind, laps: rec.laps, n: rec.cars.length, dur: rec.dur, pos: rec.pos, time: rec.time, veh: rec.cars[0] && rec.cars[0].veh, size: rec.frames.byteLength, imported: 1 }); await idbSet('rp_list', L.slice(0, 60));
   }
   async function rpRenderList() {
     const L = await rpList(), el = $('rpl_body');
@@ -4406,7 +4425,7 @@
           const Ry = [[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], Rt = q.t === 'rep' ? mm3(Ry, [[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]]) : Ry;
           R.draw(pickB[q.t === 'rep' ? 'rep' : 'nitro'], BRR.M4.fromRT(Rt.map(r => r.map(x => x * 1.1)), [q.p[0], y, q.p[2]])); } }
       if (animDraws.length) { const t = performance.now() / 1000, rc = humans[0] && humans[0].race, LV = window.BRR_LIGHTSV != null ? window.BRR_LIGHTSV : (!rc || rc.phase !== 'countdown' ? LIGHT_GO : rc.cd > 2 ? LIGHT_SEQ[0] : rc.cd > 1 ? LIGHT_SEQ[1] : LIGHT_SEQ[2]);
-        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) { R.detalleKJ(2); R.draw(trackDerby.up); R.detalleKJ(0); } if (trackTraffic) trackTraffic.draw(BRR.M4); for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
+        for (const d of animDraws) { if (d.a === -2) { if (d.v === LV) R.draw(d.b); continue; } const A = lvl.anims[d.a]; if (A && A.seq[Math.floor(t * 25 / Math.max(1, A.speed)) % A.seq.length] === d.v) R.draw(d.b); } }   /* (semáforos de salida: con la cuenta atrás) */ props.draw(cam.pos, far); if (trackDerby) { R.detalleKJ(2); R.draw(trackDerby.up); R.detalleKJ(0); } if (trackTraffic) trackTraffic.draw(BRR.M4); for (const q of netRamps.values()) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackPipes) R.draw(makePipe().up, BRR.M4.fromRT(q.R, q.p)); for (const q of trackProcs) if (camDist(q.p) < far + 40) R.draw(q.up, BRR.M4.fromRT(q.R, q.p)); if (cajUp) R.draw(cajUp); for (const q of trackFences) if (camDist(q.c) < far + 80) R.draw(q.up); if (bosque) bosque.dibuja(cam.pos, far); for (const q of trackBridges) R.draw(q.up); for (const q of humans) { if (q.ramp) R.draw(q.ramp.up, BRR.M4.fromRT(q.ramp.R, q.ramp.p)); if (q.pipe) R.draw(q.pipe.up, BRR.M4.fromRT(q.pipe.R, q.pipe.p)); }
       const kjA = c => { if (c.kjTun && R.ambient) { R.ambient(BRR.kanjo.AMB_SKY, BRR.kanjo.AMB_GND); return true; } return false; };   // Kanjo: dentro de los túneles los coches se bañan de luz amarilla
       for (const hh of humans) { const ka = kjA(hh.car); drawCar(hh.car, hh.draw, hh === h && ['capo', 'parachoques'].includes(h.camMode || opt.cam) ? (h.camMode || opt.cam) : false, hh === humans[0] ? carDraw : hh.dd); if (ka) R.ambient(); }
       for (const r of rivals) { const d2 = (r.car.p[0] - cam.pos[0]) ** 2 + (r.car.p[2] - cam.pos[2]) ** 2; if (d2 < far * far) { const ka = kjA(r.car); drawCar(r.car, r.draw, false, r.dd); if (ka) R.ambient(); } }
@@ -4474,7 +4493,7 @@
     // la física de un coche se rompió y se recuperó sola: no se molesta al jugador, pero se manda el dato (una vez) para encontrar la causa
     { let once = false; BRR.onPhysBreak = info => { if (once) return; once = true; try { if (BRR.cloud) BRR.cloud.report({ msg: 'Física recuperada: ' + info.car + ' (' + info.bad + ')', stack: JSON.stringify(info), ver: BRR.VERSION || '?', where: netRace ? 'Online' : humans.length > 1 ? 'Pantalla partida' : 'En carrera', track: lvl ? lvl.name + (car ? ' · ' + car.def.name : '') : '', ua: navigator.userAgent.slice(0, 160), lang: BRR.lang ? BRR.lang() : '' }); } catch (x) { } }; }
     const netErr = m => /Failed to fetch|NetworkError|Load failed|network error|ERR_INTERNET|aborted|play method is not allowed|play\(\) failed because the user|play\(\) request was interrupted/i.test(String(m || ''));   /* sin conexión: no es un fallo del juego (aviso #17) */
-    addEventListener('unhandledrejection', e => { if (typeof Event !== 'undefined' && e.reason instanceof Event) return; if (e.reason && (e.reason.name === 'NotAllowedError' || e.reason.name === 'AbortError')) return;   /* el navegador no deja reproducir sonido o vídeo hasta que se toca la pantalla: no es un fallo (#44) */   /* fallo de conexión o de carga (chat, nube…): no es un fallo del juego (#23) */ const m = e.reason && (e.reason.message || e.reason.name || e.reason); if (netErr(m)) return; report(typeof m === 'string' ? m : 'Promesa rechazada: ' + String(m), (e.reason && e.reason.stack) || 'sin pila · ' + what(e.reason)); }); }
+    addEventListener('unhandledrejection', e => { if (typeof Event !== 'undefined' && e.reason instanceof Event) return; if (e.reason && (e.reason.name === 'NotAllowedError' || e.reason.name === 'AbortError' || e.reason.name === 'UnknownError' && !/\n/.test(e.reason.stack || ''))) return;   /* UnknownError sin pila («Internal error.»): fallo pasajero del propio navegador o del disco, no del juego (#72) */   /* el navegador no deja reproducir sonido o vídeo hasta que se toca la pantalla: no es un fallo (#44) */   /* fallo de conexión o de carga (chat, nube…): no es un fallo del juego (#23) */ const m = e.reason && (e.reason.message || e.reason.name || e.reason); if (netErr(m)) return; report(typeof m === 'string' ? m : 'Promesa rechazada: ' + String(m), (e.reason && e.reason.stack) || 'sin pila · ' + what(e.reason)); }); }
   // instalable como app (solo en la versión web; abriendo el archivo directamente no se puede)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = $('o_install'); if (b) b.hidden = false; });

@@ -182,9 +182,11 @@
     const getModel = n => { if (!modelCache.has(n)) { const b = find(n + '.3DW'); modelCache.set(n, b ? (b.faces ? b : BRR.parse3DW(b)) : null); } return modelCache.get(n); };
 
     progress('terreno');
-    const H = find(mapn + '.MPH'), C = find(mapn + '.MPC'), T = find(mapn + '.CHT');
+    const H = find(mapn + '.MPH'), T = find(mapn + '.CHT'); let C = find(mapn + '.MPC');
+    let metaSF = false; if (level === 'CITY3' && BRR.NAT && (BRR.MN || {}).obj) { C = C.slice(); for (let z = 160; z < 166; z++) for (let x = 130; x < 156; x++) if (C[z * 256 + x] === 200) { C[z * 256 + x] = 0; metaSF = true; } }   // San Francisco: las casillas blancas de la meta (8 m cada una) pasan a asfalto y la meta se pinta como en los demás mapas
     const mt = script.match(/^\s*texes\s+(\w+?)(\d)\s+(\d+)/m);
     const pages = []; for (let k = 0; k < +mt[3]; k++) pages.push(find(`${mt[1]}${+mt[2] + k}.TM`));
+    const pancartas = [], sube = /^CITY[567]$/.test(level) ? .115 : .02;   /* (Londres, Roma y París: la calzada va 7 cm por encima del terreno) */ let cajones = 0;   // piezas de los cajones de salida del mapa
     const mb = new BRR.MeshBuilder(pal), mbT = new BRR.MeshBuilder(pal); mb.hd = true; mb.glassFix = env === 'CITY'; let mbAnimSolid = null; const mbN = Object.assign(new BRR.MeshBuilder(pal), { trozos: true }), MNu = BRR.MN || {}, nuevos = (MNu.arbol || MNu.obj || MNu.edif || MNu.amb) && BRR.NAT && !files.brrCustom && !level.includes('~'), ocupado = [], semN = { n: 0 }, LISA = new Set([224, 240, 13]), nuevosS = BRR.SUELOS && BRR.SUELOS[level] && !files.brrCustom, metas = [];   /* LISA: colores de relleno del original (lila, rosa, amarillo) que se veían bajo la meta */ if (BRR.NAT) BRR.NAT.nivel = level;   /* árboles, plantas y objetos nuevos (natural.js, pista.js) */   // (las piezas animadas: aquí solo para chocar con ellas)   // objetos / terreno
     // atlas del terreno: cada baldosa de 32x32 con 8 px de borde replicado (evita mezclar baldosas al hacer mipmaps)
     // "palanim velocidad,primero,último": colores de la paleta que el original hace rotar (agua, luces)
@@ -381,6 +383,8 @@
       if (name === 'START') { const pm = getModel('ST_POSTS'), bm = m; if (pm) { const pTop = Math.min(...pm.verts.filter(Boolean).map(v => v[1])), bTop = Math.min(...bm.verts.filter(Boolean).map(v => v[1]));
         let best = null; for (const q of posts) { if (q[3]) continue; const d = Math.hypot(q[0] - ox, q[2] - oz); if (d > 300 && d < 2600 && (best === null || q[1] + pTop < best)) best = q[1] + pTop; }
         if (best !== null && oy + bTop - best > 64) oy = best - bTop; } }   // pancarta en el suelo con los postes altos (CITY3): sube hasta lo alto de los postes
+      /* pancarta de salida entre dos semáforos: a ras de su techo, por encima de las luces (en casi todos los mapas iba a media altura y las tapaba) */
+      if (/^START\d?$/.test(name) && MNu.obj && nuevos) { const sl = posts.filter(q => q[3] && Math.hypot(q[0] - ox, q[2] - oz) < 1500); if (sl.length > 1) oy = Math.min(oy, Math.min(...sl.map(q => q[1])) - 352); }
       if (name === 'START') banners.push({ c: BRR.toGL(ox, oy, oz), ax: [R[0][0], -R[1][0], -R[2][0]] });   // pancartas de salida/control (la salida lanzada de la contrarreloj pasa por la más cercana al control 0)
       if ((cls === 4 || cls === 5 || cls === 10 || SOFT.test(name) || /^ROADSIGN/.test(name)) && !(env === 'MOON' && /TOWER/.test(name) && animBitsOf(name))) {   // derribable: instancia aparte (la tele de Venus no: es fija y animada)
         props.push({ name, cls, mv: /^ROADSIGN/.test(name) ? 64 | dat[i + 19] : null, o: BRR.toGL(ox, oy, oz), R: [[R[0][0], -R[0][1], -R[0][2]], [-R[1][0], R[1][1], R[1][2]], [-R[2][0], R[2][1], R[2][2]]], r: Math.max(0.4, m.radius * S * 0.5) });
@@ -476,6 +480,9 @@
       // esquinas de las pirámides de Egipto: son la otra mitad de una casilla del terreno; con los suelos nuevos se pintan como parte de él (sueltas, se les notaba el color y parecían flotar)
       if (name === 'PYRACORN' && MNu.suelo && nuevosS) { const g = mbT.group('COLOR#su'); if (!g.col) { g.col = []; g.uv = null; } g.nrm = g.nrm || []; for (const f of m.faces) { const P = f.idx.slice(0, 3).map(k => pyr(m.verts[k])), a = BRR.V.cross(BRR.V.sub(P[1], P[0]), BRR.V.sub(P[2], P[0])), Q = a[1] < 0 ? [P[0], P[2], P[1]] : P; for (const p of Q) { g.pos.push(p[0], p[1] + .012, p[2]); g.nrm.push(...vnorm(Math.round(p[0] / (CELL * S)), Math.round(-p[2] / (CELL * S)))); g.col.push(.7, .58, .4); g.lay.push(0); } }
         (mbAnimSolid || (mbAnimSolid = new BRR.MeshBuilder(pal))).addModel(m, pyr, findTM, (a, b, c) => col.add(a, b, c, name)); nobj++; continue; }
+      // cajones de la parrilla: el dibujo original (32×10 píxeles estirados a 8 m) se veía borroso y dentado; los pinta main.js (pintaCajones), uno por coche, como líneas de verdad
+      if (/^START\d?$/.test(name) && nuevos && MNu.obj) pancartas.push(m.verts.filter(Boolean).map(xf0));
+      if (name === 'S_LINES' && nuevos && MNu.obj) { cajones++; nobj++; continue; }
       if (name === 'S_GRID' && nuevos && MNu.obj) { metas.push(m.verts.filter(Boolean).map(xf0)); nobj++; continue; }   // la meta se pinta entera al final
       // caballetes de los puentes de agua: solo chocan los dos postes (los tirantes en aspa cerraban el paso al aerodeslizador)
       if (solid && name === 'SUPP' && env === 'WATER') for (const sg of [-1, 1]) { const P = [[-.16, sg * .75 - .16], [.16, sg * .75 - .16], [.16, sg * .75 + .16], [-.16, sg * .75 + .16]], lo = P.map(([x, z]) => { const g = xfm([x, 0, z]); return [g[0], Math.min(g[1], groundAt(g[0] / S, -g[2] / S)) - .4, g[2]]; }), hi = P.map(([x, z]) => xfm([x, 1.4, z])); for (let k = 0; k < 4; k++) { const q = (k + 1) % 4; col.add(lo[k], lo[q], hi[q], name); col.add(lo[k], hi[q], hi[k], name); } }
@@ -523,13 +530,18 @@
           } } }
     }
     // meta a cuadros nueva: un solo ajedrez seguido, sin huecos ni trozos amarillos (el original la hacía con piezas sueltas y casillas de relleno a la vista)
-    if (metas.length) { const Z = new Set(), W = CELL * S, q = W / 4, kz = (x, z) => z * 1024 + x; for (const P of metas) { const a = [0, 2].map(i => [Math.min(...P.map(p => p[i])), Math.max(...P.map(p => p[i]))]); for (let x = Math.round(a[0][0] / q); x < Math.round(a[0][1] / q); x++) for (let z = Math.round(-a[1][1] / q); z < Math.round(-a[1][0] / q); z++) Z.add(kz(x, z)); }
-      // casillas de relleno que asomaban al lado: también a cuadros (si están en llano)
-      const lisa = i => { const t = T[512 + C[i]], h = hAt(i & 255, i >> 8); return (t === 255 || (t / 48 | 0) >= pages.length) && LISA.has(T[C[i]]) && Math.max(...[[1, 0], [1, 1], [0, 1]].map(([a, b]) => Math.abs(hAt((i & 255) + a, (i >> 8) + b) - h))) < 1.2; };
-      for (let n = 0; n < 2; n++) for (const k of [...Z]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (k & 1023) + a, z = (k >> 10) + b; if (Z.has(kz(x, z)) || !lisa((z >> 2) * 256 + (x >> 2))) continue; for (let u = 0; u < 4; u++) for (let v = 0; v < 4; v++) Z.add(kz((x & ~3) + u, (z & ~3) + v)); }
+    /* San Francisco: la meta original eran casillas de 8 m (blancas y negras); aquí, asfalto liso y la misma franja que los demás */
+    const gr = (script.match(/^grid\s+&([0-9A-Fa-f]+),\s*&([0-9A-Fa-f]+),\s*&([0-9A-Fa-f]+)/m) || []).slice(1).map(v => parseInt(v, 16)), W0 = CELL * S;
+    if (level === 'CITY3' && metaSF) cajones = 6;
+    /* línea de meta igual en todos los mapas: 4 filas de cuadros de 1,5 m bajo la pancarta, de poste a poste (antes, cuadros de 2 m y hasta 16 m de fondo; en San Francisco, de 8 m; en Italia no había) */
+    const caja = L => [0, 2].map(k => L.flat().map(p => k ? -p[2] : p[0])).map(v => [Math.min(...v), Math.max(...v)]), medio = b => b.map(v => (v[0] + v[1]) / 2), g0 = gr.length ? [gr[0] * S, gr[1] * S] : null;
+    const pan = g0 && pancartas.map(P => caja([P])).map(b => ({ b, d: Math.hypot(medio(b)[0] - g0[0], medio(b)[1] - g0[1]) })).filter(q => q.d < 60).sort((p, q) => p.d - q.d)[0];
+    if (metas.length || pan && nuevos && MNu.obj && env !== 'WATER' && env !== 'MOON' && !/^CHOPPER/.test(level)) { const ejeX = Math.round((gr[2] || 0) / 16384) % 2 === 1, la = ejeX ? 1 : 0, av = 1 - la, Q = 1.5, franjas = [];   /* ejeX: se sale hacia ±x */
+      for (const P of metas.map(P => ({ P, v: medio(caja([P]))[av] })).sort((p, q) => p.v - q.v)) { const u = franjas[franjas.length - 1]; if (u && P.v - u.v < 14) { u.L.push(P.P); u.v = P.v; } else franjas.push({ L: [P.P], v: P.v }); }   /* (en Italia hay tres franjas a lo largo de la recta) */
+      for (const fr of franjas.length ? franjas : [null]) { const M0 = fr ? caja(fr.L) : pan.b, cerca = pan && Math.abs(medio(pan.b)[av] - medio(M0)[av]) < 15, lat = cerca ? [fr ? Math.max(M0[la][0], pan.b[la][0]) : pan.b[la][0], fr ? Math.min(M0[la][1], pan.b[la][1]) : pan.b[la][1]] : M0[la], cA = medio(M0)[av], nl = Math.max(2, Math.round((lat[1] - lat[0]) / Q)), l0 = (lat[0] + lat[1] - nl * Q) / 2, d0 = cA - 2 * Q, a0 = 0, a1 = ejeX ? 4 : nl, b0 = 0, b1 = ejeX ? nl : 4, ox0 = ejeX ? d0 : l0, oz0 = ejeX ? l0 : d0;
       let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, g = mbN.group('COLOR#meta'); g.uv = null; g.col = g.col || []; g.nrm = g.nrm || [];
-      const h = (x, z) => { const fx = x / W, fz = z / W, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, a = hAt(ix, iz), b = hAt(ix + 1, iz), c = hAt(ix + 1, iz + 1), d = hAt(ix, iz + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (d - a) + u * (c - d); };
-      for (const k of Z) { const a = k & 1023, b = k >> 10, r = .93 + rn() * .1, cc = (a + b) & 1 ? [.80 * r, .80 * r, .78 * r] : [.045 * r, .045 * r, .05 * r], P = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([x, z]) => [x * q, h(x * q, z * q) + .015, -z * q]); if (Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1])) > .7) continue;   /* (por los taludes no sube) */ for (const j of [0, 1, 2, 0, 2, 3]) { g.pos.push(...P[j]); g.nrm.push(0, 1, 0); g.col.push(...cc); g.lay.push(1); } } }
+      const h = (x, z) => { const fx = x / W0, fz = z / W0, ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, a = hAt(ix, iz), b = hAt(ix + 1, iz), c = hAt(ix + 1, iz + 1), d = hAt(ix, iz + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (d - a) + u * (c - d); };
+      for (let a = a0; a < a1; a++) for (let b = b0; b < b1; b++) { const r = .93 + rn() * .1, cc = (a + b) & 1 ? [.80 * r, .80 * r, .78 * r] : [.045 * r, .045 * r, .05 * r], P = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([x, z]) => [ox0 + x * Q, h(ox0 + x * Q, oz0 + z * Q) + sube, -oz0 - z * Q]); if (Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1])) > .55) continue;   /* (por los taludes no sube) */ for (const j of [0, 1, 2, 0, 2, 3]) { g.pos.push(...P[j]); g.nrm.push(0, 1, 0); g.col.push(...cc); g.lay.push(1); } } } }
     col.finish();
     // cámaras de televisión del original (líneas fixcam x, altura sobre el suelo, z)
     const hx = t => { const m = t.trim().match(/^(-?)&?([0-9A-Fa-f]+)$/); if (!m) return NaN; return (m[1] ? -1 : 1) * parseInt(m[2], t.includes('&') ? 16 : 10); };
@@ -585,7 +597,7 @@
           else { hb.addModel({ verts: q, faces: [{ tex: sp.tex, uv: sp.uv, idx: [0, 1, 2, 3], two: true }] }, v => v, findTM, null, 1); horizon = hb; } } } }
     const lvl = {
       name: level, lamps, signs, banners, palAnim: palA, fixcams, env, pal, mesh: mb, meshN: nuevos ? mbN : null, terrainMesh: mbT, collider: col, sun: sunDir(), hgt, sky: SKY_GRAD[level] ? SKY_GRAD[level][0].map(x => x / 255) : (SKY_LV[level] || SKY[env] || SKY.CITY), skyGrad: SKY_GRAD[level] || null, nobj, horizon, anims: ANIMS, animMeshes: [...animMB].map(([k, b]) => ({ a: +k.split(':')[0], v: +k.split(':')[1], mb: MNu.obj && nuevos && !(/MOON/.test(env)) ? BRR.NAT.aclara(b) : b })),
-      checkpoints, props, course, courseW, courseV, gridSlots, laps: lapsM ? +lapsM[1] : 3, nitros: nitM ? +nitM[1] : 3, startPos: [gx * S, 0, -gz * S],
+      checkpoints, props, cajones, sube, course, courseW, courseV, gridSlots, laps: lapsM ? +lapsM[1] : 3, nitros: nitM ? +nitM[1] : 3, startPos: [gx * S, 0, -gz * S],
       getModelV, start: { x: gx * S, z: -gz * S, yaw: -ga, a16: parseInt(g[3], 16) }, find, getModel, srcs, script, rampas, objRaw: () => { const o = []; for (let i = 0; i + 22 <= dat.length; i += 22) { const m = getModel(names[dat[i]]), Vs = m ? m.verts.filter(Boolean) : []; o.push({ n: names[dat[i]], cls: dat[i + 20], b19: dat[i + 19], b21: dat[i + 21], raw: [...dat.slice(i, i + 22)], x: dv.getInt32(i + 1, true) * S, y: -dv.getInt32(i + 5, true) * S, z: -dv.getInt32(i + 9, true) * S, g: groundAt(dv.getInt32(i + 1, true), dv.getInt32(i + 9, true)), ymin: Vs.length ? -Math.max(...Vs.map(v => v[1])) * S : 0, ymax: Vs.length ? -Math.min(...Vs.map(v => v[1])) * S : 0 }); } return o; },   // (depuración)
       size: 256 * CELL * S,
     };

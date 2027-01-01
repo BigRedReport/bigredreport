@@ -391,7 +391,7 @@
     }
     reset(x, z, yaw, yHint) {
       // superficie: desde arriba (salida) o, al recolocar, la más cercana por debajo de la altura actual (no encima de un edificio)
-      let y = this.lvl.terrain(x, z);
+      let y = this.lvl.terrain(x, z); const tb = this.lvl.tablero ? this.lvl.tablero(x, z) : null; if (tb != null) yHint = tb + .5;   // sobre un puente: al tablero, no debajo
       const top = yHint != null ? Math.max(y, yHint) + 3 : y + 60;
       const hit = BRR.raycast(this.lvl, [x, top, z], [0, -1, 0], top - y + 10); if (hit) y = top - hit.t;
       const low = Math.min(...this.W.map(w => w.c[1] - w.radius));

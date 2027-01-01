@@ -15,7 +15,7 @@
     if (m === 'g' && n < 562 && abs(x - TOR[0]) < 66 && abs(n - TOR[1]) < 62) m = 's'; if (m === 'g' && n > 684 && n < 806 && x > 516 && x < 790 && (abs(n - 746) < 9 || abs((x - 560) % 90) < 7)) m = 's';
     if (e < -5) m = 'd'; else if (e < 6.5 && m !== 'b') m = 'b'; if (hypot(x - ARC[0], n - ARC[1]) < 52 && e >= -5) m = 'b'; if (d < 7.9 && e > 2) m = 'r'; return { h, m }; };
 
-  BRR.MAPAS.CITY7 = { rec: 'CITY7B', base: 'CITY2', ciudad: 1, nombre: { es: 'París', en: 'Paris', fr: 'Paris', de: 'Paris', it: 'Parigi', pt: 'Paris' }, dif: 2, globo: [2.35, 48.86], musica: 'CITY1', voz: 'RUF3', sinIntro: 1, serie: 3, coches: ['MINI', 'BEETLE', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 5200,
+  BRR.MAPAS.CITY7 = { rec: 'CITY7B', base: 'CITY2', ciudad: 1, nombre: { es: 'París', en: 'Paris', fr: 'Paris', de: 'Paris', it: 'Parigi', pt: 'Paris', nl: 'Parijs', pl: 'Paryż' }, dif: 2, globo: [2.35, 48.86], musica: 'CITY1', voz: 'RUF3', sinIntro: 1, serie: 3, coches: ['MINI', 'BEETLE', 'FEHELI'], vueltas: 3, parrilla: 18, ritmo: 5200,
     pares: ['gd', 'gs', 'gw', 'gr', 'gb', 'ds', 'dw', 'dr', 'db', 'rw', 'rb', 'sb'],
     texto: 'Por dentro del arco, bajo la torre y de un salto sobre el Sena, hasta la colina de los pintores.',
     luz: 'light &3200,-&2000', salida: /^(S_LINES|S_GRID|S_LIGHTS|START|ST_POSTS)$/, controles: [0, .21, .307, .514, .68, .845], anchoControl: 48, relieve, roca: .9,

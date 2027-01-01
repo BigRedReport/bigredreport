@@ -3,7 +3,7 @@
 "use strict";
 (function () {
   const BRR = window.BRR = window.BRR || {};
-  BRR.LANGS = { es: 'Español', en: 'English', fr: 'Français', de: 'Deutsch', it: 'Italiano', pt: 'Português' };
+  BRR.LANGS = { es: 'Español', en: 'English', fr: 'Français', de: 'Deutsch', it: 'Italiano', pt: 'Português', nl: 'Nederlands', pl: 'Polski' };
   BRR.I18N = BRR.I18N || {};
   const pick = () => {
     try { const s = localStorage.getItem('brr_lang'); if (s && BRR.LANGS[s]) return s; } catch (e) { }
